@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>식권 어디서 써?</title>
+<style>
+  :root {
+    --bg: #f5f7f1;
+    --text: #122e28;
+    --sub: #516960;
+    --accent: #08664c;
+    --line: #d8e2d9;
+    --card: #ffffff;
+    --radius: 18px;
+    --max-w: 1040px;
+    --font: "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { word-break: keep-all; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .wrap {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+  }
+  .page-label {
+    font-size: 13px;
+    color: var(--sub);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.25;
+  }
+  .lede {
+    font-size: 17px;
+    color: var(--text);
+    line-height: 1.65;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .creator {
+    font-size: 14px;
+    color: var(--sub);
+    margin-bottom: 36px;
+  }
+  .creator strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .item {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    margin-bottom: 16px;
+  }
+  .item-num {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-right: 10px;
+    vertical-align: middle;
+  }
+  .item-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    display: inline-block;
+    vertical-align: middle;
+    margin-bottom: 14px;
+  }
+  .item-body {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .item-body p {
+    margin-bottom: 8px;
+  }
+  .item-body p:last-child { margin-bottom: 0; }
+  .item-body .example {
+    color: var(--sub);
+    font-size: 14px;
+  }
+  /* 표 */
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 10px;
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+    line-height: 1.55;
+    min-width: 680px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    background: var(--bg);
+    color: var(--sub);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  td:first-child { white-space: nowrap; font-weight: 600; color: var(--text); }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .badge-quant {
+    background: #ddf3e5;
+    color: #08624a;
+  }
+  .badge-qual {
+    background: #e4ebfa;
+    color: #335b9f;
+  }
+  /* 모바일 */
+  @media (max-width: 390px) {
+    .wrap { padding: 24px 14px 40px; }
+    h1 { font-size: 30px; }
+    .lede { font-size: 15px; }
+    .item { padding: 18px 16px; }
+    .item-title { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="page-label">주제 페이지</div>
+  <h1>식권 어디서 써?</h1>
+  <p class="lede">먹고 싶은 것과 출발지를 적으면, 비플페이 식권이 되는 가게 3곳과 고른 이유가 나온다.</p>
+  <p class="creator">만든 사람 <strong>정민수</strong></p>
+
+  <div class="item">
+    <span class="item-num">1</span><span class="item-title">사용자</span>
+    <div class="item-body">
+      <p>SeSAC 금천캠퍼스에서 비플페이 식권(하루 12,000원)으로 점심을 먹는 교육생</p>
+    </div>
+  </div>
+
+  <div class="item">
+    <span class="item-num">2</span><span class="item-title">목적</span>
+    <div class="item-body">
+      <p>식권이 안 되는 가게까지 걸어갔다가 돌아오는 일을 없앤다</p>
+    </div>
+  </div>
+
+  <div class="item">
+    <span class="item-num">3</span><span class="item-title">입력</span>
+    <div class="item-body">
+      <p>(1) 추천 질문 한 문장과 출발지. <span class="example">예: 500m 안에서 따뜻한 국물</span></p>
+      <p>(2) 결제 제보 한 문장. <span class="example">예: 가비당 안 됐어요</span></p>
+    </div>
+  </div>
+
+  <div class="item">
+    <span class="item-num">4</span><span class="item-title">출력</span>
+    <div class="item-body">
+      <p>(1) 추천 가게 최대 3곳의 이름, 거리, 메뉴, 가격, 결제 상태, 마지막 확인일, 고른 이유</p>
+      <p>(2) 제보 뒤 바뀐 결제 상태와 안내 문장</p>
+      <p>결과 화면은 app/index.html 하나</p>
+    </div>
+  </div>
+
+  <div class="item">
+    <span class="item-num">5</span><span class="item-title">제약조건</span>
+    <div class="item-body">
+      <p>제보한 사람의 이름과 디스코드 ID는 저장하지 않는다</p>
+      <p>대화만으로 가게 상태를 바꾸지 않고 규칙을 통과한 제보로만 바꾼다</p>
+      <p>모르는 값은 미확인으로 둔다</p>
+      <p>외부 라이브러리 없이 HTML 한 파일로 만든다</p>
+    </div>
+  </div>
+
+  <div class="item">
+    <span class="item-num">6</span><span class="item-title">성공 기준</span>
+    <div class="item-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px">구분</th>
+              <th>지표</th>
+              <th style="width:130px">지금 값</th>
+              <th style="width:170px">목표 값</th>
+              <th>재는 방법</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-quant">정량</span></td>
+              <td>결제 안 되는 가게가 섞인 비율</td>
+              <td>20곳 중 4곳 (20%)</td>
+              <td>추천 가게 중 0곳 (0%)</td>
+              <td>시험 질문 10개로 추천받은 가게의 결제 상태를 한 곳씩 확인</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-quant">정량</span></td>
+              <td>제보를 바르게 읽은 건수</td>
+              <td>아직</td>
+              <td>10건 중 9건 이상</td>
+              <td>eval/cases.csv 10건의 기대 답과 비교</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-quant">정량</span></td>
+              <td>위치를 확인한 가게</td>
+              <td>20곳 중 15곳 (75%)</td>
+              <td>20곳 중 18곳 (90%)</td>
+              <td>금천구 음식점 인허가 자료의 이름·주소와 대조</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-quant">정량</span></td>
+              <td>가게를 정하는 시간</td>
+              <td>아직</td>
+              <td>비플페이 지도로 찾을 때의 절반 이하</td>
+              <td>교육생 5명이 같은 조건으로 두 방법을 써 보고 스톱워치로 잰 값의 중간값</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-qual">정성</span></td>
+              <td>추천 설명의 품질</td>
+              <td>아직</td>
+              <td>30점 중 27점 이상</td>
+              <td>추천 답 10건마다 세 가지(질문에 맞는 이유, 모르는 가격은 모른다고 말함, 확인일 표시)를 1점씩 채점</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-qual">정성</span></td>
+              <td>추천을 믿고 갈 수 있는 정도</td>
+              <td>아직</td>
+              <td>5점 중 평균 4.0점 이상</td>
+              <td>교육생 5명. 1점 못 믿겠다, 3점 전화로 확인하고 가겠다, 5점 바로 가겠다</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-qual">정성</span></td>
+              <td>제보하기 쉬운 정도</td>
+              <td>아직</td>
+              <td>5점 중 평균 4.0점 이상</td>
+              <td>교육생 5명. 1점 중간에 그만뒀다, 3점 끝냈지만 헷갈렸다, 5점 설명 없이 한 번에 끝냈다</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="item">
+    <span class="item-num">7</span><span class="item-title">제외 범위</span>
+    <div class="item-body">
+      <p>실제 결제, 로그인, 개인 취향 저장</p>
+      <p>서버 저장, 디스코드 봇 연결, 오후 9시 메일 발송은 발표 뒤에 한다</p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

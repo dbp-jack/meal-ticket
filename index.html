@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>과제 현황판 · 식권 어디서 써? · 정민수</title>
+<style>
+:root{
+  --dark:#103e34;--ink:#122e28;--brand:#08664c;--lime:#d6f483;
+  --muted:#516960;--paper:#f5f7f1;--line:#d8e2d9;
+  --green:#12805c;--amber:#e8a134;--red:#d75a46;
+}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  letter-spacing:-.025em;word-break:keep-all;line-height:1.55;
+}
+#dash{display:grid;grid-template-columns:clamp(246px,20vw,290px) minmax(0,1fr);min-height:100vh}
+aside{
+  position:sticky;top:0;height:100vh;box-sizing:border-box;
+  padding:36px 19px 28px;background:var(--dark);color:#fff;
+  display:flex;flex-direction:column;
+}
+.brand{font-size:22px;font-weight:800;display:flex;gap:10px;align-items:center}
+.brand svg{width:34px;color:var(--lime)}
+.brand-sub{font-size:14px;color:#a9c7b5;margin-top:6px;padding-left:44px}
+.tab-list{margin:22px 0 1px;flex:1;display:flex;flex-direction:column;gap:4px}
+.tab{
+  display:flex;align-items:center;gap:11px;padding:15px 14px;
+  font-size:16px;font-weight:650;color:#d1e5db;border-radius:13px;
+  text-decoration:none;transition:background .15s,color .15s;
+}
+.tab:hover{color:#fff}
+.tab.selected{background:var(--lime);color:#123e30;font-weight:800}
+.tab .idx{margin-left:auto;font-size:13px;opacity:.7}
+.footer-brand{font-size:15px;font-weight:800;color:#fff;margin-top:auto;padding-top:22px;border-top:1px solid rgba(255,255,255,.12)}
+.footer-sub{font-size:13px;color:#8aa79a;margin-top:4px;padding-left:44px}
+
+main{padding:0 clamp(26px,3.8vw,72px) 40px;max-width:1500px;box-sizing:border-box}
+.section{display:none}
+.section.active{display:block}
+.top{
+  min-height:86px;display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid var(--line);padding-bottom:14px;
+}
+.top-title{font-size:20px;font-weight:800;color:var(--dark);letter-spacing:-.02em}
+.top-meta{font-size:14px;color:var(--muted);text-align:right}
+.top-meta .name{font-weight:800;color:var(--ink)}
+.top-date{margin-right:10px}
+
+.lead{margin:34px 0 24px}
+.lead h1{margin:0;font-size:clamp(30px,2.6vw,45px);letter-spacing:-.05em;color:var(--dark)}
+.lead p{margin:10px 0 0;font-size:17px;color:var(--muted)}
+
+.hero{display:grid;grid-template-columns:1fr 1.04fr;background:#fff;border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.pitch{padding:clamp(24px,3vw,48px)}
+.pitch .small{font-size:14px;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;margin-bottom:10px}
+.pitch h2{font-size:clamp(30px,2.85vw,53px);letter-spacing:-.064em;line-height:1.24;margin:14px 0}
+.pitch h2 em{font-style:normal;color:var(--brand)}
+.pitch p{font-size:16px;color:var(--ink);margin:0}
+.pitch .buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-flex;font-size:16px;font-weight:750;background:var(--brand);color:#fff;padding:13px 19px;border-radius:11px;text-decoration:none}
+.btn.alt{background:#e7eee6;color:#123e30}
+.map-wrap{position:relative;background:#e5ecdf;min-height:340px;overflow:hidden}
+.map-wrap svg{width:100%;height:100%;display:block}
+.map-legend{
+  position:absolute;left:16px;top:16px;
+  padding:8px 13px;border-radius:10px;
+  background:#fff;font-size:14px;font-weight:700;
+  white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.10);
+}
+.map-credit{
+  position:absolute;right:12px;bottom:10px;
+  font-size:12px;color:#425e53;background:#ffffffcc;
+  padding:3px 7px;border-radius:6px;
+}
+.map-wrap{position:relative;background:#e5ecdf;min-height:340px;overflow:hidden}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:19px 16px;text-align:left;font-size:16px;border-top:1px solid var(--line);vertical-align:top}
+thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weight:600}
+.tag{display:inline-block;font-size:14px;font-weight:700;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.tag.done{color:#08624a;background:#ddf3e5}
+.tag.wait{background:#fff1d3;color:#885106}
+.tag.plan{background:#e4ebfa;color:#335b9f}
+
+.bar-wrap{padding:20px 24px}
+.bar-row{display:flex;align-items:center;gap:16px;margin-bottom:4px}
+.bar-track{flex:1;height:20px;border-radius:6px;overflow:hidden;display:flex}
+.bar-track .seg{background:var(--green)}
+.bar-track .seg.amber{background:var(--amber)}
+.bar-track .seg.red{background:var(--red)}
+.bar-label{font-size:14px;color:var(--muted);white-space:nowrap}
+.bar-count{font-size:24px;font-weight:800;color:var(--ink);white-space:nowrap}
+
+.bar-legend{display:flex;gap:16px;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--muted)}
+
+.box.stat{margin-top:20px;padding:24px 28px}
+.box.stat .sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.box.stat .sh h2{margin:0;font-size:19px}
+.box.stat .sh small{color:var(--muted);font-size:14px}
+.box.stat .sbar{display:flex;gap:4px;height:14px;margin:18px 0}
+.box.stat .sbar i{border-radius:99px;display:inline-block}
+.box.stat dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0}
+.box.stat dl>div{display:flex;justify-content:space-between;align-items:baseline;padding:0 22px;border-left:1px solid var(--line)}
+.box.stat dl>div:first-child{padding-left:0;border-left:0}
+.box.stat dt{display:flex;gap:9px;align-items:center;font-size:16px}
+.box.stat dt i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.box.stat dd{margin:0}
+.box.stat dd b{font-size:30px}
+@media (max-width:740px){
+  .box.stat dl>div{display:block;text-align:center;padding:0 6px}
+}
+
+.help-cards{display:grid;gap:14px}
+.help-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px}
+.help-card h3{font-size:17px;font-weight:700;color:var(--dark);margin:0 0 8px}
+.help-card p{font-size:15px;color:var(--ink);margin:0 0 12px}
+.help-card .q{font-size:16px;font-weight:800;color:var(--green)}
+
+.result-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.result-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.result-card .rname{font-size:16px;font-weight:700;color:var(--dark)}
+.result-card .rdesc{font-size:14px;color:var(--muted);margin-bottom:6px}
+.result-card .rstatus{font-size:14px;font-weight:700;color:var(--muted);text-align:right}
+.result-card .rstatus a{color:var(--brand);font-weight:700}
+
+/* 990px 이하 */
+@media (max-width:990px){
+  #dash{grid-template-columns:1fr}
+  aside{
+    position:static;height:auto;
+    flex-direction:row;flex-wrap:wrap;gap:8px;
+    padding:14px 16px;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .brand{display:inline-flex;width:auto;gap:10px}
+  .brand-sub{display:block;width:auto;padding-left:0;margin:4px 0 0 44px;font-size:13px}
+  .tab-list{flex-direction:row;flex-wrap:nowrap;margin:10px 0 0;width:auto;flex:0 0 auto}
+  .tab{flex:0 0 auto}
+  .footer-brand{border-top:0;border-left:1px solid rgba(255,255,255,.12);border-top-left-radius:0;padding-top:16px;margin-top:4px}
+  .footer-sub{padding-left:44px}
+  .result-row{grid-template-columns:1fr}
+}
+
+/* 740px 이하 */
+@media (max-width:740px){
+  table thead{display:none}
+  table tbody,tr,td{display:block;width:100%}
+  table tr{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:10px;background:#fff}
+  table td{padding:12px 16px;border-top:1px solid var(--line);border-bottom:0}
+  table td:first-child{border-top-left-radius:12px;border-top-right-radius:12px;background:#e7eee6;color:#425e53;font-weight:700;font-size:14px;padding-top:14px}
+  table td:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+  .td-label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+  th[scope="col"]::before,td::before{content:attr(data-label)}
+  td[colspan]{text-align:center}
+  .top{flex-direction:column;gap:6px;align-items:flex-start;min-height:auto;padding-bottom:12px}
+  .top-meta{text-align:left}
+  .hero{grid-template-columns:1fr}
+  .map-wrap{min-height:260px}
+  .result-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="dash">
+
+<aside>
+  <div class="brand">
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M3 12a6 6 0 0 1 6-6h30a6 6 0 0 1 6 6v7a5 5 0 0 0 0 10v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6v-7a5 5 0 0 0 0-10z" fill="currentColor"/>
+      <path d="M12 24h24c-1 6-5 10-12 10s-11-4-12-10Zm6-5c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6" stroke="#103e34" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>식권 어디서 써?</span>
+  </div>
+  <div class="brand-sub">SeSAC 금천캠퍼스</div>
+
+  <nav class="tab-list" aria-label="현황판 메뉴">
+    <a class="tab selected" href="#overview" data-section="overview">
+      과제 한 줄<span class="idx">01</span>
+    </a>
+    <a class="tab" href="#metrics" data-section="metrics">
+      지금과 목표<span class="idx">02</span>
+    </a>
+    <a class="tab" href="#schedule" data-section="schedule">
+      로드맵<span class="idx">03</span>
+    </a>
+    <a class="tab" href="#help" data-section="help">
+      막힌 것과 도움이 필요한 것<span class="idx">04</span>
+    </a>
+    <a class="tab" href="#work" data-section="work">
+      결과물 링크<span class="idx">05</span>
+    </a>
+  </nav>
+
+  <div class="footer-brand">SeSAC × Upstage</div>
+  <div class="footer-sub">AX 컨설턴트 양성과정</div>
+</aside>
+
+<main>
+
+<!-- 01 과제 한 줄 -->
+<section class="section active" id="overview">
+  <div class="top">
+    <div class="top-title">과제 현황판</div>
+    <div class="top-meta">
+      <span class="top-date">2026. 12. 29.</span>
+      담당자 <span class="name">정민수</span>
+    </div>
+  </div>
+
+  <div class="lead">
+    <h1>과제 한 줄</h1>
+  </div>
+
+  <div class="hero">
+    <div class="pitch">
+      <div class="small">금천캠퍼스 교육생을 위한 점심 지도</div>
+      <h2>오늘 점심, 어디서<br><em>비플식권</em>을 쓸 수 있을까?</h2>
+      <p>교육생이 직접 결제해 본 기록으로 가까운 식당을 추천하고, 결제에 실패했다는 제보가 들어오면 그 매장을 추천에서 뺍니다.</p>
+      <div class="buttons">
+        <a class="btn" href="topic.html">주제 페이지 보기</a>
+        <a class="btn alt" href="#work">결과물 링크</a>
+      </div>
+    </div>
+    <div class="map-wrap">
+      <svg viewBox="-220 -177 760 492" preserveAspectRatio="xMidYMid slice" aria-label="금천캠퍼스 주변 식당 지도 예시">
+        <rect x="-220" y="-177" width="760" height="492" fill="#e5ecdf"/>
+        <path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M211,-19 405,-3M221,-150 417,-156M192,252 371,266M279,-14 288,-118 372,-229M253,304 507,335M288,-118 567,-92M271,84 392,97 557,139M261,195 534,236M275,37 562,78M249,353 266,136M108,123 123,-27M188,-22 12,-36 -42,-1M134,-226 56,-356M204,-221 134,-226 -41,-118M283,-66 565,-41M85,-195 70,-32M-42,-1 -95,33 -291,40M123,-27 134,-226M162,308 -47,114 -184,-104M-101,280 -95,33"/>
+        <path fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M609,205 386,146 198,131M-213,256 160,335M108,123 42,97 -5,55 -129,-138 -271,-354"/>
+        <path fill="none" stroke="#f7e3ae" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="M185,340 188,302 198,131 221,-158 237,-354M160,335 173,156 186,8 212,-317"/>
+
+        <g font-weight="700" font-size="21" style="letter-spacing:-.03em">
+          <g transform="translate(220,0)">
+            <circle r="17" fill="#103e34"/>
+            <circle r="6" fill="#d6f483"/>
+            <rect x="26" y="-21" width="184" height="42" rx="13" fill="#fff"/>
+            <text x="40" y="7" fill="#122e28">SeSAC 금천캠퍼스</text>
+          </g>
+          <g transform="translate(100,192)">
+            <circle r="19" fill="#12805c" stroke="#fff" stroke-width="4"/>
+            <text text-anchor="middle" y="7" fill="#fff">1</text>
+            <rect x="28" y="-21" width="182" height="42" rx="13" fill="#fff"/>
+            <text x="42" y="7" fill="#122e28">정든소문난순대국</text>
+          </g>
+          <g transform="translate(385,112)">
+            <circle r="19" fill="#12805c" stroke="#fff" stroke-width="4"/>
+            <text text-anchor="middle" y="7" fill="#fff">2</text>
+            <rect x="-138" y="-21" width="110" height="42" rx="13" fill="#fff"/>
+            <text x="-124" y="7" fill="#122e28">진영면옥</text>
+          </g>
+        </g>
+      </svg>
+      <div class="map-legend">‘따뜻한 국물’ 추천 예시</div>
+      <div class="map-credit">© OpenStreetMap 기여자</div>
+    </div>
+  </div>
+
+  <div class="box stat">
+    <div class="sh">
+      <h2>매장 20곳의 결제 상태</h2>
+      <small>교육생 이용 기록·제보 기준</small>
+    </div>
+    <div class="sbar">
+      <i style="flex:14;background:var(--green)"></i>
+      <i style="flex:2;background:var(--amber)"></i>
+      <i style="flex:4;background:var(--red)"></i>
+    </div>
+    <dl>
+      <div>
+        <dt><i style="background:var(--green)"></i>결제 가능</dt>
+        <dd><b>14</b> 곳</dd>
+      </div>
+      <div>
+        <dt><i style="background:var(--amber)"></i>확인 필요</dt>
+        <dd><b>2</b> 곳</dd>
+      </div>
+      <div>
+        <dt><i style="background:var(--red)"></i>결제 불가</dt>
+        <dd><b>4</b> 곳</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<!-- 02 지금과 목표 -->
+<section class="section" id="metrics">
+  <div class="top">
+    <div class="top-title">과제 현황판</div>
+    <div class="top-meta">
+      <span class="top-date">2026. 12. 29.</span>
+      담당자 <span class="name">정민수</span>
+    </div>
+  </div>
+
+  <div class="lead">
+    <h1>지금과 목표</h1>
+    <p>숫자로 재는 것과 사람이 매기는 것을 나눠 봅니다.</p>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">구분</th>
+          <th scope="col">지표</th>
+          <th scope="col">지금 값</th>
+          <th scope="col">목표 값</th>
+          <th scope="col">재는 방법</th>
+          <th scope="col">점수</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="구분"><span class="tag done">정량</span></td>
+          <td data-label="지표">결제 안 되는 가게가 섞인 비율</td>
+          <td data-label="지금 값">20곳 중 4곳 (20%)</td>
+          <td data-label="목표 값">추천 가게 중 0곳 (0%)</td>
+          <td data-label="재는 방법">시험 질문 10개로 추천받은 가게의 결제 상태를 한 곳씩 확인</td>
+          <td data-label="점수">아직</td>
+        </tr>
+        <tr>
+          <td data-label="구분"><span class="tag done">정량</span></td>
+          <td data-label="지표">제보를 바르게 읽은 건수</td>
+          <td data-label="지금 값">아직</td>
+          <td data-label="목표 값">10건 중 9건 이상</td>
+          <td data-label="재는 방법">eval/cases.csv 10건의 기대 답과 비교</td>
+          <td data-label="점수">1차 아직<br>2차 아직</td>
+        </tr>
+        <tr>
+          <td data-label="구분"><span class="tag done">정량</span></td>
+          <td data-label="지표">위치를 확인한 가게</td>
+          <td data-label="지금 값">20곳 중 15곳 (75%)</td>
+          <td data-label="목표 값">20곳 중 18곳 (90%)</td>
+          <td data-label="재는 방법">금천구 음식점 인허가 자료의 이름·주소와 대조</td>
+          <td data-label="점수"><span class="tag wait">3곳 부족</span></td>
+        </tr>
+        <tr>
+          <td data-label="구분"><span class="tag done">정량</span></td>
+          <td data-label="지표">가게를 정하는 시간</td>
+          <td data-label="지금 값">아직</td>
+          <td data-label="목표 값">비플페이 지도로 찾을 때의 절반 이하</td>
+          <td data-label="재는 방법">교육생 5명이 같은 조건으로 두 방법을 써 보고 스톱워치로 잰 값의 중간값</td>
+          <td data-label="점수">아직</td>
+        </tr>
+        <tr>
+          <td data-label="구분"><span class="tag plan">정성</span></td>
+          <td data-label="지표">추천 설명의 품질</td>
+          <td data-label="지금 값">아직</td>
+          <td data-label="목표 값">30점 중 27점 이상</td>
+          <td data-label="재는 방법">추천 답 10건마다 세 가지(질문에 맞는 이유, 모르는 가격은 모른다고 말함, 확인일 표시)를 1점씩 채점</td>
+          <td data-label="점수">아직</td>
+        </tr>
+        <tr>
+          <td data-label="구분"><span class="tag plan">정성</span></td>
+          <td data-label="지표">추천을 믿고 갈 수 있는 정도</td>
+          <td data-label="지금 값">아직</td>
+          <td data-label="목표 값">5점 중 평균 4.0점 이상</td>
+          <td data-label="재는 방법">교육생 5명. 1점 못 믿겠다, 3점 전화로 확인하고 가겠다, 5점 바로 가겠다</td>
+          <td data-label="점수">아직</td>
+        </tr>
+        <tr>
+          <td data-label="구분"><span class="tag plan">정성</span></td>
+          <td data-label="지표">제보하기 쉬운 정도</td>
+          <td data-label="지금 값">아직</td>
+          <td data-label="목표 값">5점 중 평균 4.0점 이상</td>
+          <td data-label="재는 방법">교육생 5명. 1점 중간에 그만뒀다, 3점 끝냈지만 헷갈렸다, 5점 설명 없이 한 번에 끝냈다</td>
+          <td data-label="점수">아직</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 03 로드맵 -->
+<section class="section" id="schedule">
+  <div class="top">
+    <div class="top-title">과제 현황판</div>
+    <div class="top-meta">
+      <span class="top-date">2026. 12. 29.</span>
+      담당자 <span class="name">정민수</span>
+    </div>
+  </div>
+
+  <div class="lead">
+    <h1>로드맵</h1>
+    <p>Solar Works에서 교안 순서대로 만들고, Day 6에 발표합니다.</p>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">일정</th>
+          <th scope="col">목표</th>
+          <th scope="col">작업 내용</th>
+          <th scope="col">상태</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="일정">Day 2</td>
+          <td data-label="목표">주제와 에이전트 팀 정하기</td>
+          <td data-label="작업 내용">요구사항 일곱 가지와 성공 기준을 정하고 담당 일곱 개를 만든다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">Day 3</td>
+          <td data-label="목표">검수 단위로 나눠 맡기기</td>
+          <td data-label="작업 내용">가게 자료, 규칙, 화면을 나눠 만들고 평가 담당이 통과 기준과 대조한다</td>
+          <td data-label="상태"><span class="tag wait">진행 중</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">Day 4</td>
+          <td data-label="목표">10건 채점하고 고치기</td>
+          <td data-label="작업 내용">제보 10건을 채점하고 한 가지를 고쳐 다시 채점한다</td>
+          <td data-label="상태"><span class="tag plan">예정</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">Day 5</td>
+          <td data-label="목표">현황판과 발표 화면</td>
+          <td data-label="작업 내용">현황판을 갱신하고 발표 첫 화면과 로드맵 화면을 만든다</td>
+          <td data-label="상태"><span class="tag plan">예정</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">Day 6</td>
+          <td data-label="목표">7분 발표</td>
+          <td data-label="작업 내용">과제 소개, 추천과 제보 시연, 이후 계획 순서로 발표한다</td>
+          <td data-label="상태"><span class="tag plan">예정</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 04 막힌 것과 도움이 필요한 것 -->
+<section class="section" id="help">
+  <div class="top">
+    <div class="top-title">과제 현황판</div>
+    <div class="top-meta">
+      <span class="top-date">2026. 12. 29.</span>
+      담당자 <span class="name">정민수</span>
+    </div>
+  </div>
+
+  <div class="lead">
+    <h1>막힌 것과 도움이 필요한 것</h1>
+  </div>
+
+  <div class="help-cards">
+    <div class="help-card">
+      <h3>1) 같은 이름의 매장 중 어디에서 결제했을까?</h3>
+      <p>20곳 중 15곳은 위치를 확인했습니다. 진미식당을 포함한 4곳은 지점을 추정했고, 북창동순두부 독산점은 위치를 찾지 못했습니다.</p>
+      <p class="q">교육생에게 방문한 지점의 도로명이나 건물명을 확인받고 싶습니다.</p>
+    </div>
+    <div class="help-card">
+      <h3>2) 가격을 모르는 가게도 예산 안에 있다고 볼 수 있을까?</h3>
+      <p>확인된 가격이 12,000원을 넘을 때만 추천에서 뺍니다. 가격이 없는 가게는 ‘가격 미확인’으로 나올 수 있습니다.</p>
+      <p class="q">가격을 모르는 가게는 따로 보여 주는 게 좋을까요?</p>
+    </div>
+    <div class="help-card">
+      <h3>3) 한 제보에 가게가 두 곳이라면?</h3>
+      <p>‘진미식당은 되고 가비당은 안 돼요’처럼 두 결과를 한 줄에 쓰면 결제에 실패한 가게를 잘못 연결할 수 있습니다.</p>
+      <p class="q">가게별로 나눠 확인받는 방식과 한 곳씩 입력받는 방식 중 어느 쪽이 편할까요?</p>
+    </div>
+  </div>
+</section>
+
+<!-- 05 결과물 링크 -->
+<section class="section" id="work">
+  <div class="top">
+    <div class="top-title">과제 현황판</div>
+    <div class="top-meta">
+      <span class="top-date">2026. 12. 29.</span>
+      담당자 <span class="name">정민수</span>
+    </div>
+  </div>
+
+  <div class="lead">
+    <h1>결과물 링크</h1>
+  </div>
+
+  <div class="result-row">
+    <div class="result-card">
+      <div class="rname">주제 페이지</div>
+      <div class="rdesc">요구사항 일곱 가지와 성공 기준</div>
+      <a class="rstatus" href="topic.html">topic.html로 이동 →</a>
+    </div>
+    <div class="result-card">
+      <div class="rname">식권 서비스</div>
+      <div class="rdesc">찾기, 추천, 제보 화면</div>
+      <div class="rstatus">준비 중 <span class="tag wait">준비 중</span></div>
+    </div>
+    <div class="result-card">
+      <div class="rname">채점 결과</div>
+      <div class="rdesc">제보 10건의 1차와 2차 점수</div>
+      <div class="rstatus">준비 중</div>
+    </div>
+    <div class="result-card">
+      <div class="rname">발표 첫 화면</div>
+      <div class="rdesc">문제와 바꾸고 싶은 숫자</div>
+      <div class="rstatus">준비 중</div>
+    </div>
+    <div class="result-card">
+      <div class="rname">발표 로드맵</div>
+      <div class="rdesc">일주일 뒤부터 세 달 뒤까지</div>
+      <div class="rstatus">준비 중</div>
+    </div>
+    <div class="result-card">
+      <div class="rname">GitHub 저장소</div>
+      <div class="rdesc">작업 파일과 기록</div>
+      <a class="rstatus" href="https://github.com/dbp-jack/meal-ticket" target="_blank" rel="noopener">https://github.com/dbp-jack/meal-ticket 새 창으로 열기 →</a>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var sections = {
+    overview: document.getElementById('overview'),
+    metrics: document.getElementById('metrics'),
+    schedule: document.getElementById('schedule'),
+    help: document.getElementById('help'),
+    work: document.getElementById('work')
+  };
+  var tabs = document.querySelectorAll('.tab');
+
+  function setActive(name){
+    Object.keys(sections).forEach(function(k){
+      sections[k].classList.toggle('active', k === name);
+    });
+    tabs.forEach(function(t){
+      t.classList.toggle('selected', t.dataset.section === name);
+    });
+    if(location.hash !== '#' + name){
+      history.replaceState(null, '', '#' + name);
+    }
+  }
+
+  function pickFromHash(){
+    var h = location.hash.replace('#','');
+    if(sections[h]) return h;
+    return 'overview';
+  }
+
+  var saved = sessionStorage.getItem('dash-section');
+  if(saved && sections[saved]){
+    setActive(saved);
+  } else {
+    setActive(pickFromHash());
+  }
+
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(e){
+      e.preventDefault();
+      var name = t.dataset.section;
+      setActive(name);
+      sessionStorage.setItem('dash-section', name);
+    });
+  });
+
+  window.addEventListener('hashchange', function(){
+    setActive(pickFromHash());
+  });
+})();
+</script>
+</body>
+</html>
