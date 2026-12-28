@@ -49,7 +49,7 @@ const Share = {
       this.note('제보는 모두 함께 봐요.');
       if (this.take(state)) this.redraw();
     }
-    catch (e) { if (this.rev < 0) this.note('지금은 서버에 연결되지 않아 처음 목록을 보여 드려요.'); }
+    catch (e) { this.note(this.rev < 0 ? '지금은 서버에 연결되지 않아 처음 목록을 보여 드려요.' : '서버와 연결이 잠시 끊겨 마지막으로 받은 목록을 보여 드려요.'); }
   },
 
   /* 서버 없이 쓸 때: 이 브라우저에 쌓고 같은 규칙으로 계산한다 */

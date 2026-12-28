@@ -18,3 +18,16 @@
 | 5 | 통과 기준 대조 | work/tasks.md, app/index.html | work/review.md | 1~4번마다 맞음 또는 불일치와 이유를 한 줄씩 적는다 | 식권 리뷰 담당 | 없음 |
 | 6 | 10건 시험 | eval/cases.csv, src/rules.js | work/run1.csv, eval/score.html | 10건 모두 기대 답과 실제 답이 나란히 있다 | 식권 평가 담당 | 식권 제보 읽기 |
 | 7 | 틀린 것 하나 고치고 다시 시험 | work/run1.csv | src/rules.js, work/run2.csv, app/index.html | 같은 10건에서 1차보다 점수가 오르고 맞던 것이 틀리지 않는다 | 식권 로직 담당, 식권 평가 담당 | 식권 제보 읽기 |
+
+## 3차: 함께 보는 저장 서버, 런치봇, 메일
+
+| 번호 | 작업 | 입력 | 출력 | 통과 기준 | 담당 | 스킬 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 제보 규칙 고치기 | src/rules.js | src/rules.js, src/state.js | 결제 가능이던 곳은 한 명이 안 됐다고 하면 확인 필요, 두 명이면 결제 불가가 된다. 10건 시험의 답이 2차와 같다 | 식권 로직 담당 | 없음 |
+| 9 | 제보를 쌓는 서버 | src/rules.js, src/state.js | server/clean.js, server/db.js, server/lunch.js, server/web.js, api/state.js, api/report.js, api/cancel.js | 제보와 취소가 한 줄씩 쌓이고 지워지지 않는다. 사람 이름과 연락처는 저장되지 않는다 | 식권 개발 담당 | 없음 |
+| 10 | 화면을 서버에 연결 | src 폴더 | src/share.js, app/index.html | 한 브라우저에서 보낸 제보가 다른 브라우저에도 보인다. 내 컴퓨터에서 서버 없이 열면 그 브라우저에만 저장한다 | 식권 개발 담당 | 없음 |
+| 11 | 런치봇 명령 | server/lunch.js | server/bot.js, api/discord.js, tools/discord-setup.js | /추천이 웹과 같은 곳을 고른다. /제보는 위치부터 묻고, 누르면 바로 반영된다 | 식권 개발 담당 | 없음 |
+| 12 | 밤 9시 메일 | server/lunch.js | server/mail.js, api/mail.js | 결제가 안 되는 매장을 한 통에 담고 하루에 한 통만 보낸다. 비플페이 주소로는 보내지 않는다 | 식권 개발 담당 | 없음 |
+| 13 | 서버, 런치봇, 메일 검사 | server 폴더 | server/test.js | 검사 66개가 모두 통과한다 | 식권 평가 담당 | 없음 |
+
+DB와 디스코드 연결은 계정이 준비된 뒤에 합니다.
