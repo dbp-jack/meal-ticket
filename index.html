@@ -37,7 +37,7 @@ aside{
 .footer-sub{font-size:13px;color:#8aa79a;margin-top:4px;padding-left:44px}
 
 main{padding:0 clamp(26px,3.8vw,72px) 40px;max-width:1500px;box-sizing:border-box}
-.section{display:none}
+.section{display:none;scroll-margin-top:400px}
 .section.active{display:block}
 .top{
   min-height:86px;display:flex;justify-content:space-between;align-items:center;
@@ -127,9 +127,6 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
 .result-card .rstatus a{color:var(--brand);font-weight:700}
 
 th:last-child,td:last-child{white-space:nowrap}
-.result-card a.rstatus{color:var(--brand);text-decoration:none}
-.result-card a.rstatus:hover{text-decoration:underline}
-
 .result-card a.rstatus{color:var(--brand);text-decoration:none}
 .result-card a.rstatus:hover{text-decoration:underline}
 
@@ -572,6 +569,7 @@ th:last-child,td:last-child{white-space:nowrap}
       var name = t.dataset.section;
       setActive(name);
       sessionStorage.setItem('dash-section', name);
+      window.scrollTo(0, 0);
     });
   });
 
