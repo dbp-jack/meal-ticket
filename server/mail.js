@@ -1,0 +1,51 @@
+// mail.js: 결제가 안 되는 매장을 모아 하루에 한 통 보낸다. 비플페이로 보내기는 승인받기 전이라 시험 주소로만 보낸다
+const R = require('../src/rules.js');
+const MODE = 'test', WEB = 'https://meal-ticket-opal.vercel.app/app/';
+const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// 담을 매장: 안 됐다는 제보가 있고 지금도 결제가 확인되지 않은 곳. 이미 보낸 제보는 뺀다
+function queue(stores, events) {
+  const done = new Map();
+  for (const e of events) if (e.type === 'mail' && e.data.step === 'sent' && e.data.mode === MODE) for (const x of e.data.items) done.set(x.id, Math.max(x.upto, done.get(x.id) ?? -1));
+  return stores.filter(s => s.no > 0 && !R.usable(s)).map(s => {
+    const no = s.log.filter(x => x.res === 'no').pop(), last = no || s.log[s.log.length - 1] || {};
+    return { id: s.id, name: s.name, addr: s.addr || '확인 필요', day: last.date || '', upto: no ? no.id : 0 };
+  }).filter(x => x.upto > (done.get(x.id) ?? -1));
+}
+
+function letter(rows, day) {
+  const subject = `[시험] [비플식권] 결제가 안 되는 매장 ${rows.length}곳 확인 요청 (${R.md(day)})`;
+  const hello = '안녕하세요. SeSAC 금천캠퍼스 교육생입니다. 비플식권 결제가 안 된 매장을 알려드립니다. 가맹 상태와 지도 정보를 확인해 주세요.';
+  const cell = 'padding:10px 12px;border-bottom:1px solid #e8ede7;text-align:left;';
+  const text = [hello, '', ...rows.map(x => `- ${x.name} | ${x.addr} | ${R.md(x.day)}`), '', `교육생 제보 전체: ${WEB}`].join('\n');
+  const html = `<div style="max-width:600px;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:15px;line-height:1.6;color:#16201a"><p>${esc(hello)}</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#ebf0ea">${['매장', '주소', '확인한 날'].map(t => `<th style="${cell}">${t}</th>`).join('')}</tr>${rows.map(x => `<tr><td style="${cell}font-weight:600">${esc(x.name)}</td><td style="${cell}">${esc(x.addr)}</td><td style="${cell}white-space:nowrap">${esc(R.md(x.day))}</td></tr>`).join('')}</table><p><a href="${WEB}" style="color:#0a854a">교육생 제보 전체 보기</a></p></div>`;
+  return { subject, text, html };
+}
+
+// 지메일로 보낸다. 주소와 앱 비밀번호는 Vercel에만 있다
+async function viaGmail(mail) {
+  const t = require('nodemailer').createTransport({ service: 'gmail', auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+  await t.sendMail({ from: { name: '식권 어디서 써?', address: process.env.GMAIL_USER }, to: process.env.MAIL_TO, ...mail });
+}
+
+async function sendDaily(lunch, post = viaGmail) {
+  const to = process.env.MAIL_TO || '', no = why => ({ sent: false, why });
+  if (!to || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) return no('메일 주소나 비밀번호가 없음');
+  if (/bizzeropay/i.test(to)) return no('비플페이로 보내기는 아직 승인받지 않음');
+  const { stores, events } = await lunch.now(), day = lunch.day(), today = events.filter(e => e.type === 'mail' && e.day === day && e.data.mode === MODE);
+  if (today.some(e => e.data.step === 'sent')) return no('오늘 이미 보냄');
+  const rows = queue(stores, events);
+  if (!rows.length) return no('새로 알릴 매장이 없음');
+
+  // 보내기 전에 먼저 자리를 맡는다. 두 번 겹쳐 실행돼도 한 통만 나간다
+  const items = rows.map(({ id, upto }) => ({ id, upto })), add = data => lunch.db.add([{ type: 'mail', day, data: { mode: MODE, items, ...data } }]);
+  const tries = today.filter(e => e.data.step === 'failed').length;
+  try { await add({ step: 'start', claim: `${day}:${MODE}:${tries}` }); }
+  catch (e) { if (e.code === '23505') return no('지금 보내는 중'); throw e; }
+  try { await post(letter(rows, day)); }
+  catch (e) { await add({ step: 'failed', code: String(e.code || e.name) }); return no('보내지 못함: ' + (e.code || e.name)); }
+  await add({ step: 'sent' });
+  return { sent: true, count: rows.length, stores: rows.map(x => x.name) };
+}
+
+module.exports = { queue, letter, sendDaily };

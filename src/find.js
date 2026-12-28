@@ -23,12 +23,12 @@ ACT.place = v => { S.origin = { ...PLACES[Number(v)] }; S.modal = false; render(
 ACT.open = v => { S.open = !(S.open && S.sel === v && isWeb()); S.sel = v; render(); };
 ACT.close = () => { S.open = false; render(); };
 ACT.view = v => { S.view = v; S.open = false; render(); };
-ACT.locate = () => {
-  const fail = () => toast('위치를 찾지 못했어요. 위치 허용을 확인해 주세요.');
+ACT.locate = (v, b, then = () => {}) => {
+  const fail = () => { toast('위치를 찾지 못했어요. 위치 허용을 확인해 주세요.'); then(); };
   if (!navigator.geolocation) { fail(); return; }
   navigator.geolocation.getCurrentPosition(p => {
     const at = { lat: p.coords.latitude, lon: p.coords.longitude };
-    if (Rules.meters(at, DATA.campus) > 2000) { toast('캠퍼스에서 2km 안에서만 찾을 수 있어요.'); return; }
-    S.origin = { name: '내 위치', addr: '지금 있는 곳', me: true, ...at }; S.modal = false; render();
+    if (Rules.meters(at, DATA.campus) > 2000) { toast('캠퍼스에서 2km 안에서만 찾을 수 있어요.'); then(); return; }
+    S.origin = { name: '내 위치', addr: '지금 있는 곳', me: true, ...at }; S.modal = false; render(); then();
   }, fail, { enableHighAccuracy: true, timeout: 8000 });
 };

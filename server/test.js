@@ -1,0 +1,126 @@
+// test.js: 저장 서버, 런치봇, 메일의 규칙 검사. 사용법: node server/test.js
+// 진짜 DB와 메일은 쓰지 않는다. 기억 속에만 쌓았다가 끝나면 사라진다
+process.env.LUNCH_SECRET = 'test-only';
+const R = require('../src/rules.js'), State = require('../src/state.js'), DATA = require('../src/data.js');
+const { makeLunch, whoOf } = require('./lunch.js'), { cleanName, cleanMenu } = require('./clean.js'), { handle, COMMANDS } = require('./bot.js'), { sendDaily, queue } = require('./mail.js');
+
+let good = 0, bad = 0;
+const ok = (name, pass, more = '') => { if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify(more)}`); };
+const same = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), { 나온값: a, 기대값: b });
+
+// 기억 속 저장소. 진짜 DB처럼 같은 취소와 같은 메일 자리는 두 번 받지 않는다
+function memory() {
+  const rows = [], twice = () => { throw Object.assign(new Error('이미 있음'), { code: '23505' }); };
+  return { rows, all: async () => rows.map(r => ({ ...r })), add: async list => {
+    for (const x of list) if (rows.some(r => (x.type === 'cancel' && r.type === 'cancel' && r.ref === x.ref) || (x.type === 'mail' && x.data.claim && r.type === 'mail' && r.data.claim === x.data.claim))) twice();
+    return list.map(x => { rows.push({ ref: null, store: null, who: null, via: null, ...x, id: rows.length + 1 }); return rows.length; });
+  } };
+}
+const start = (at = '2026-12-29T03:00:00Z') => { const t = { at: new Date(at) }, db = memory(); return { t, db, lunch: makeLunch(db, () => t.at) }; };
+const one = (s, id) => s.stores.find(x => x.id === id);
+
+(async () => {
+  // 1. 상태 바꾸는 규칙: 지금 상태, 차례로 온 제보, 기대하는 상태
+  const mk = (status, more = {}) => ({ id: 'x', name: 'x', status, no: 0, log: [], menus: [], ...more });
+  const run = (s, list) => list.reduce((c, r) => R.reflect(c, r, '2026-12-29').after, s).status;
+  for (const [name, s, list, want] of [
+    ['결제 가능 + 됐어요', mk('ok'), ['ok'], 'ok'], ['결제 가능 + 안 됐어요 1명', mk('ok'), ['no'], 'check'], ['결제 가능 + 안 됐어요 2명', mk('ok'), ['no', 'no'], 'no'],
+    ['가능 1명 + 됐어요', mk('one'), ['ok'], 'ok'], ['가능 1명 + 안 됐어요', mk('one'), ['no'], 'check'],
+    ['모름 + 됐어요 1명', mk('check'), ['ok'], 'one'], ['모름 + 됐어요 2명', mk('check'), ['ok', 'ok'], 'ok'], ['모름 + 안 됐어요', mk('check'), ['no'], 'no'],
+    ['엇갈림 + 됐어요 1명', mk('ok'), ['no', 'ok'], 'check'], ['엇갈림 + 됐어요 2명', mk('ok'), ['no', 'ok', 'ok'], 'ok'], ['엇갈림 + 안 됐어요', mk('check', { no: 1, mixed: true }), ['no'], 'no'],
+    ['결제 불가 + 됐어요 1명', mk('no', { no: 1 }), ['ok'], 'check'], ['결제 불가 + 됐어요 2명', mk('no', { no: 1 }), ['ok', 'ok'], 'ok'], ['결제 불가 + 안 됐어요', mk('no', { no: 1 }), ['no'], 'no'],
+    ['몰라요는 상태를 바꾸지 않음', mk('ok'), ['check'], 'ok'],
+  ]) same('규칙: ' + name, run(s, list), want);
+
+  // 2. 제보, 같은 사람, 취소, 고치기
+  { const { lunch, db } = start(), a = whoOf('web', 'a'), b = whoOf('web', 'b');
+    same('처음에는 가게 20곳', (await lunch.state()).stores.length, 20);
+    const r1 = await lunch.report({ store: 's02', result: 'no', menu: '순대국', price: 9000, spot: 'yes' }, a, '웹');
+    same('안 됐어요 1명이면 확인 필요', [r1.before, r1.after], ['ok', 'check']);
+    const r2 = await lunch.report({ store: 's02', result: 'no' }, a, '웹');
+    same('같은 사람이 또 보내도 한 번만 센다', [r2.dup, r2.after], [true, 'check']);
+    same('다른 사람이 보내면 결제 불가', (await lunch.report({ store: 's02', result: 'no' }, b, '웹')).after, 'no');
+    ok('남의 제보는 취소할 수 없다', Boolean((await lunch.cancel(r1.id, b, '웹')).error));
+    await lunch.cancel(r1.id, a, '웹'); await lunch.cancel(r2.id, a, '웹');
+    same('취소하면 다시 계산한다', one(await lunch.state(), 's02').status, 'check');
+    ok('두 번 취소할 수 없다', Boolean((await lunch.cancel(r1.id, a, '웹')).error));
+    const r3 = await lunch.report({ store: 's03', result: 'no' }, a, '웹'), r4 = await lunch.report({ store: 's03', result: 'ok', replace: r3.id }, a, '웹');
+    same('고치면 앞의 제보는 취소된다', [r4.after, one(r4.state, 's03').no], ['ok', 0]);
+    ok('기록은 지우지 않고 쌓는다', db.rows.filter(x => x.type === 'report').length === 5 && db.rows.filter(x => x.type === 'cancel').length === 3, db.rows.length);
+    ok('누가 보냈는지는 밖으로 나가지 않는다', !JSON.stringify(await lunch.state()).includes(a) && !JSON.stringify(r4).includes(a)); }
+
+  // 3. 새 가게, 위치, 메뉴
+  { const { lunch } = start(), [a, b, c] = ['a', 'b', 'c'].map(x => whoOf('web', x)), at = { lat: 37.4712, lon: 126.8982 };
+    const n = await lunch.report({ name: '가산초밥', addr: '시흥대로 399', result: 'ok', menu: '모둠초밥', price: 12000, spot: at }, a, '웹'), s = one(n.state, n.store);
+    same('새 가게는 가능 제보 1명으로 추가', [n.before, n.after, s.name, s.lat, s.menus[0].price], [null, 'one', '가산초밥', 37.4712, 12000]);
+    const m = await lunch.report({ name: '가산 초밥', result: 'ok', spot: { lat: 37.47121, lon: 126.89821 } }, b, '웹');
+    same('같은 이름의 가까운 가게에는 더한다', [m.store === n.store, m.after, m.state.stores.length], [true, 'ok', 21]);
+    await lunch.cancel(n.id, a, '웹');
+    same('처음 제보를 취소해도 남은 제보로 가게가 남는다', one(await lunch.state(), n.store).status, 'one');
+    await lunch.cancel(m.id, b, '웹');
+    same('제보를 모두 취소하면 목록에서 빠진다', (await lunch.state()).stores.length, 20);
+    same('새 가게에 안 됐어요면 결제 불가', (await lunch.report({ name: '없던가게', result: 'no' }, a, '웹')).after, 'no');
+    ok('2km 밖의 위치는 받지 않는다', Boolean((await lunch.report({ store: 's01', result: 'ok', spot: { lat: 37.56, lon: 126.97 } }, a, '웹')).error));
+    same('추정이던 위치는 맞다고 하면 확인으로 바뀐다', one((await lunch.report({ store: 's03', result: 'ok', spot: 'yes' }, a, '웹')).state, 's03').check, '확인');
+    const far = { lat: 37.4730, lon: 126.8990 }, first = one((await lunch.report({ store: 's01', result: 'ok', spot: far }, a, '웹')).state, 's01'), second = one((await lunch.report({ store: 's01', result: 'ok', spot: far }, c, '웹')).state, 's01');
+    same('확인된 위치는 두 명이 찍어야 바뀐다', [first.lat, second.lat], [37.471582, 37.473]);
+    const eat = one((await lunch.report({ store: 's02', result: 'ok', menu: '순대국', price: 9500 }, c, '웹')).state, 's02');
+    same('같은 메뉴의 가격은 새 제보로 바뀐다', [eat.menus.length, eat.menus[0].price, eat.price], [1, 9500, 9500]); }
+
+  // 4. 잘못된 값
+  { const { lunch, db } = start(), a = whoOf('web', 'a');
+    for (const [name, x] of [['결과 없음', { store: 's01' }], ['없는 가게', { store: 'zz', result: 'ok' }], ['이름 없는 새 가게', { name: ' ', result: 'ok' }], ['숫자가 아닌 위치', { store: 's01', result: 'ok', spot: { lat: 'x', lon: 'y' } }]]) ok('받지 않음: ' + name, Boolean((await lunch.report(x, a, '웹')).error));
+    same('이상한 가격은 비운다', one((await lunch.report({ store: 's04', result: 'ok', menu: '쭈꾸미', price: 99999999 }, a, '웹')).state, 's04').menus[0].price, null);
+    for (let i = 0; i < 40; i++) await lunch.report({ store: 's05', result: 'ok' }, a, '웹');
+    same('한 사람은 하루에 30건까지', db.rows.length, 30); }
+
+  // 5. 사람 이름과 연락처. 모두 지어낸 이름이다
+  const keep = [];
+  for (const t of ['홍길동이 추천한 가산분식', '홍길동님이랑 같이 간 가산분식', '홍길동 쌤이 알려준 가산분식', '가산분식 <@123456789012345678>', '가산분식 010-1234-5678', '가산분식 test@example.com']) keep.push(cleanName(t));
+  for (const t of ['홍길동이 먹은 김치찌개', '김치찌개, 홍길동님', '홍길동정식', '제가 시킨 순대국 @hong']) keep.push(cleanMenu(t));
+  ok('저장할 글 10개에 이름과 연락처가 없다', !/홍길동|\d{6}|@|010/.test(keep.join(' ')), keep);
+  same('가게 이름과 메뉴는 그대로 남는다', [cleanName('우리집 김치찌개'), cleanName('이모네식당'), cleanMenu('제육볶음, 된장찌개')], ['우리집 김치찌개', '이모네식당', '제육볶음, 된장찌개']);
+
+  // 6. 런치봇: 명령, 단추, 웹과 같은 답
+  { const { lunch, db } = start(), user = id => ({ member: { user: { id } }, application_id: '1', token: 't' });
+    const cmd = (name, o = {}, id = '111') => handle({ type: 2, data: { name, options: Object.entries(o).map(([name, value]) => ({ name, value })) }, ...user(id) }, lunch);
+    const tap = (custom_id, id = '111', flags = 64) => handle({ type: 3, data: { custom_id }, message: { flags }, ...user(id) }, lunch);
+    const said = async p => { const { later } = await p; return later(); }, ids = m => m.components.flatMap(r => r.components).map(b => b.custom_id).filter(Boolean);
+    same('디스코드 확인 요청에 답한다', (await handle({ type: 1 }, lunch)).now, { type: 1 });
+    const soup = await said(cmd('추천', { 조건: '500m 안에서 따뜻한 국물' }));
+    same('/추천은 웹과 같은 곳을 고른다', soup.embeds[0].fields.map(f => f.name), ['1. 정든소문난순대국', '2. 진영면옥']);
+    ok('/추천에 결제 안 되는 곳이 없다', (await Promise.all([['한식', 1000], ['분식', 1000], ['카페', 500], ['중식', 1000]].map(([종류, 거리]) => said(cmd('추천', { 종류, 거리 }))))).every(m => (m.embeds[0].fields || []).every(f => R.usable(DATA.stores.find(s => f.name.endsWith(s.name))))));
+    const list = (await handle({ type: 4, data: { options: [{ name: '가게', value: '쭈꾸미', focused: true }] }, ...user('111') }, lunch)).now.data.choices;
+    same('가게 이름을 적으면 목록이 나온다', list.map(x => x.value).sort(), ['s04', 's05']);
+    const mine = await cmd('제보', { 가게: 's02', 결과: 'no', 메뉴: '순대국', 가격: 9000 }); same('/제보는 나에게만 보인다', mine.now.data.flags, 64);
+    const ask = await mine.later(); same('/제보는 위치부터 묻는다', [ask.embeds[0].title, db.rows.length], ['여기 맞나요?', 0]);
+    const done = await said(tap(ids(ask)[0])); same('누르면 바로 반영된다', [db.rows.length, one(await lunch.state(), 's02').status, db.rows[0].via], [1, 'check', '런치봇']);
+    ok('디스코드 번호를 그대로 저장하지 않는다', !JSON.stringify(db.rows).includes('111') && db.rows[0].who.length === 32);
+    ok('/확인은 웹과 같은 상태를 알려 준다', (await said(cmd('확인', { 가게: '정든순대국' }))).embeds[0].description.includes('결제 확인 필요'));
+    ok('남은 취소할 수 없다', (await said(tap(ids(done)[0], '222'))).embeds[0].title.includes('내가 보낸'));
+    await said(tap(ids(done)[0])); same('제보 취소를 누르면 돌아온다', one(await lunch.state(), 's02').status, 'ok');
+    ok('목록에 없는 가게는 웹으로 이어 준다', (await said(cmd('제보', { 가게: '가산초밥', 결과: 'ok' }))).components[0].components[0].url.includes('new='));
+    ok('단추 값은 100자까지', ids(await said(cmd('제보', { 가게: 's01', 결과: 'ok', 메뉴: '아주긴메뉴이름'.repeat(4), 가격: 12000 }))).every(x => x.length <= 100));
+    const far = (await said(cmd('제보', { 가게: '아주긴새가게이름'.repeat(5), 결과: 'ok', 메뉴: '아주긴메뉴이름'.repeat(4), 가격: 12000 }))).components[0].components[0].url, wide = (await said(cmd('추천', { 조건: '따뜻한 국물 '.repeat(14) }))).components[0].components.map(b => b.url || '');
+    ok('링크는 512자까지', [far, ...wide].every(u => u.length <= 512), far.length);
+    process.env.DISCORD_CHANNEL_ID = '9'; const other = await cmd('추천'); delete process.env.DISCORD_CHANNEL_ID;
+    ok('정한 채널이 아니면 나에게만 안내한다', !other.later && other.now.data.flags === 64);
+    ok('명령 이름과 설명이 디스코드 길이에 맞다', COMMANDS.every(c => c.description.length <= 100 && c.options.every(o => o.description.length <= 100 && (o.choices || []).length <= 25))); }
+
+  // 7. 메일: 진짜로 보내지 않고 보낼 내용만 받는다
+  { const { lunch, t } = start(), out = [], post = async m => { out.push(m); };
+    Object.assign(process.env, { GMAIL_USER: 'from@example.com', GMAIL_APP_PASSWORD: 'x', MAIL_TO: 'help@bizzeropay.com' });
+    ok('비플페이 주소로는 보내지 않는다', !(await sendDaily(lunch, post)).sent && !out.length);
+    process.env.MAIL_TO = 'me@example.com';
+    ok('실패하면 기록하고 다음에 다시 담는다', !(await sendDaily(lunch, async () => { throw Object.assign(new Error(), { code: 'EAUTH' }); })).sent && queue((await lunch.now()).stores, (await lunch.now()).events).length === 4);
+    const first = await sendDaily(lunch, post); same('결제 불가 네 곳을 한 통에 담는다', [first.count, out.length], [4, 1]);
+    ok('제목에 시험이라고 적는다', out[0].subject.startsWith('[시험]'), out[0].subject);
+    ok('같은 날 두 번 실행해도 한 통', !(await sendDaily(lunch, post)).sent && out.length === 1);
+    t.at = new Date('2026-12-30T12:00:00Z'); ok('새 제보가 없으면 보내지 않는다', !(await sendDaily(lunch, post)).sent && out.length === 1);
+    await lunch.report({ store: 's06', result: 'no' }, whoOf('web', 'z'), '웹'); same('새로 안 된 곳만 담는다', (await sendDaily(lunch, post)).stores, ['본죽&비빔밥']);
+    t.at = new Date('2026-12-31T12:00:00Z'); await lunch.report({ store: 's07', result: 'no' }, whoOf('web', 'z'), '웹');
+    const both = await Promise.all([sendDaily(lunch, post), sendDaily(lunch, post)]); same('겹쳐 실행돼도 한 통', both.filter(x => x.sent).length, 1); }
+
+  console.log(`\n통과 ${good}, 실패 ${bad}`);
+  process.exit(bad ? 1 : 0);
+})();

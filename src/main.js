@@ -31,4 +31,4 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 addEventListener('resize', render);
 const clock = () => { const n = new Date(); $('.clk').textContent = n.getHours() + ':' + String(n.getMinutes()).padStart(2, '0'); };
 document.body.insertAdjacentHTML('afterbegin', Food.defs);
-clock(); setInterval(clock, 10000); render();
+clock(); setInterval(clock, 10000); render(); Share.start();

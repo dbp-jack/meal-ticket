@@ -4,3 +4,6 @@
 .DS_Store
 .solar-work/
 .solar-work-exports/
+.vercel
+.env*
+node_modules/

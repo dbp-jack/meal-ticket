@@ -518,86 +518,27 @@ const Rules = (() => {
   };
 
   // ── 7) reflect(s, result, day) ────────────────────────────────────
+  // 결제 결과 하나로 가게 상태를 바꾼다. okNew는 마지막 '안 됐어요' 뒤에 쌓인 '됐어요' 수
   const reflect = (s, result, day) => {
-    const before = { ...s };
-    const copy = {
-      ...s,
-      okNew: s.okNew || 0,
-      mixed: s.mixed || false,
-      no: s.no || 0,
-      log: s.log ? [...s.log] : [],
-    };
-
+    const before = s.status;
+    const a = { ...s, okNew: s.okNew || 0, no: s.no || 0, mixed: !!s.mixed, log: [...(s.log || [])] };
     if (result === 'ok') {
-      copy.okNew = (copy.okNew || 0) + 1;
-      copy.last = day;
-
-      if (before.status === 'ok') {
-        // 그대로 ok
-      } else if (before.status === 'one') {
-        copy.status = 'ok';
-      } else if (before.status === 'check') {
-        if (copy.mixed) {
-          copy.status = 'ok';
-        } else {
-          copy.status = 'one';
-        }
-      } else if (before.status === 'no') {
-        if (copy.okNew === 1) {
-          copy.status = 'check';
-          copy.mixed = true;
-        } else if (copy.okNew >= 2) {
-          copy.status = 'ok';
-          copy.no = 0;
-          copy.mixed = false;
-        }
-      }
+      a.okNew += 1;
+      a.last = day;
+      if (before === 'one' || (before !== 'ok' && a.okNew >= 2)) a.status = 'ok';
+      else if (before === 'check' && !a.mixed) a.status = 'one';
+      else if (before === 'no') { a.status = 'check'; a.mixed = true; }
     } else if (result === 'no') {
-      copy.no = (copy.no || 0) + 1;
-      copy.okNew = 0;
-
-      if (before.status === 'ok' || before.status === 'one') {
-        if (copy.no < 2) {
-          copy.status = 'check';
-          copy.mixed = true;
-        } else {
-          copy.status = 'no';
-        }
-      } else if (before.status === 'no') {
-        // 그대로 no
-      } else if (before.status === 'check') {
-        // check 상태에서 no 제보: no가 2 이상이면 no로
-        if (copy.no >= 2) {
-          copy.status = 'no';
-        }
-        // no가 1이면 check 유지 (mixed는 이미 true일 수 있음)
-      }
-    } else if (result === 'check') {
-      // 상태 바꾸지 않음
+      a.no += 1;
+      a.okNew = 0;
+      // 되던 곳은 한 명이면 확인 필요, 두 명이면 결제 불가. 모르던 곳은 바로 결제 불가
+      a.status = (before === 'ok' || before === 'one') && a.no < 2 ? 'check' : 'no';
+      if (a.status === 'check') a.mixed = true;
     }
-
-    // 다시 ok가 되면 no=0, mixed=false (위에서 이미 처리했지만 명시적으로)
-    if (copy.status === 'ok') {
-      copy.no = 0;
-      copy.mixed = false;
-    }
-
-    // log 추가
-    let logText = '';
-    if (result === 'ok') logText = '비플페이 결제됨';
-    else if (result === 'no') logText = '비플페이 결제 안 됨';
-    else if (result === 'check') logText = '결제 여부는 모름';
-
-    copy.log.push({ date: day || '', text: logText });
-
-    // before와 after 비교용 상태만 남김
-    const beforeStatus = { ...s };
-    const after = {
-      ...copy,
-      status: copy.status,
-    };
-
-    return { before: beforeStatus, after };
+    // 다시 결제 가능이 되면 '안 됐어요'를 처음부터 센다
+    if (a.status === 'ok' && before !== 'ok') { a.no = 0; a.mixed = false; }
+    a.log.push({ date: day || '', text: { ok: '비플페이 결제됨', no: '비플페이 결제 안 됨', check: '결제 여부는 모름' }[result] });
+    return { before: { ...s }, after: a };
   };
 
   return {

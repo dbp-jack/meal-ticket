@@ -28,7 +28,7 @@ const vStore = (s, side) => {
   html += `<div class="dh">
     ${chip(k)}
     <h2>${esc(s.name)}</h2>
-    <p>${esc(s.cat)}${s.main ? ', ' + esc(s.main) : ''}</p>
+    <p>${esc([s.cat, s.main].filter(Boolean).join(', '))}</p>
     <div class="meta">
       ${walkSpan}
       <span>${icon('clock')}${esc(Rules.when(s))}</span>
@@ -79,12 +79,12 @@ const vStore = (s, side) => {
     for (const m of s.menus) {
       const mKey = Food.pick(m.name, s.cat);
       const mThumb = Food.thumb(mKey, 'xs');
-      let priceEl, extra = '';
+      let priceEl, extra = m.day ? `<small class="by">교육생 제보 ${esc(Rules.md(m.day))}</small>` : '';
       if (m.price != null) {
         const over = m.price - DATA.ticket;
         if (over > 0) {
           priceEl = `<b class="num">${esc(Rules.won(m.price))}</b>`;
-          extra = `<small>식권을 넘는 ${esc(Rules.won(over))}은 비플머니로 내요</small>`;
+          extra += `<small>식권을 넘는 ${esc(Rules.won(over))}은 비플머니로 내요</small>`;
         } else {
           priceEl = `<b class="num">${esc(Rules.won(m.price))}</b>`;
         }
@@ -110,7 +110,7 @@ const vStore = (s, side) => {
     const isEst = s.check === '추정';
     const adCls = isEst ? 'w' : '';
     const noteCls = isEst ? 'w' : 'g';
-    const noteText = isEst ? '같은 이름이 여러 곳이라 확인이 필요해요' : '위치를 확인했어요';
+    const noteText = isEst ? (s.fresh || s.moves ? '교육생이 지도에 찍은 위치예요. 한 명 더 확인하면 확정돼요' : '같은 이름이 여러 곳이라 확인이 필요해요') : '위치를 확인했어요';
     html += `<div class="ad ${adCls}">${icon('pin')}<span>${esc(s.addr)}<small class="${noteCls}">${esc(noteText)}</small></span></div>`;
   } else {
     html += `<p class="hint">아직 정확한 위치를 몰라요. 다녀왔다면 제보로 알려 주세요.</p>`;
@@ -136,10 +136,11 @@ const vStore = (s, side) => {
       const t = e.text || '';
       const date = e.date ? Rules.md(e.date) : '';
       let cls = 'memo';
-      if (t.includes('안 됨') || t.includes('안 됐')) cls = 'no';
+      if (e.res) cls = e.res;
+      else if (t.includes('안 됨') || t.includes('안 됐')) cls = 'no';
       else if (t.includes('언급 없음')) cls = 'check';
       else if (t.includes('결제')) cls = 'ok';
-      html += `<li class="${cls}"><time>${esc(date)}</time><span>${esc(t)}</span></li>`;
+      html += `<li class="${cls}"><time>${esc(date)}</time><span>${esc(t)}${e.via === '런치봇' ? '<small>런치봇으로 알림</small>' : ''}</span></li>`;
     }
   }
   html += `</ol></section>`;

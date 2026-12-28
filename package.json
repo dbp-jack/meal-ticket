@@ -1,0 +1,14 @@
+{
+  "name": "meal-ticket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "식권 어디서 써? 저장 서버와 런치봇",
+  "scripts": {
+    "test": "node server/test.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "@vercel/functions": "4.0.8",
+    "nodemailer": "11.4.1"
+  }
+}

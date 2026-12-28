@@ -1,0 +1,99 @@
+/* share.js: 제보를 저장 서버와 주고받는다. 내 컴퓨터에서 서버 없이 열면 이 브라우저에만 저장한다 */
+const FIRST = JSON.parse(JSON.stringify(DATA.stores));
+/* 이 브라우저에 남기는 것: 가 볼게요 목록, 같은 사람인지 알 임의 값, 서버 없이 쓸 때의 제보. 이름은 저장하지 않는다 */
+const BOX = {
+  mem: {},
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return this.mem[k] || []; } },
+  set(k, v) { this.mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+};
+const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+const typing = () => /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName);
+
+const Share = {
+  on: true,
+  home: !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname),
+  url: location.hostname.endsWith('github.io') ? 'https://meal-ticket-opal.vercel.app' : '',
+  rev: -1,
+  later: false,
+
+  note(text) { $('.note').textContent = `${text} 제보자 이름은 저장하지 않아요.`; },
+  key() {
+    let [k] = BOX.get('ticketKey');
+    if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); BOX.set('ticketKey', [k]); }
+    return k;
+  },
+  async call(name, body) {
+    let r;
+    try { r = await fetch(`${this.url}/api/${name}`, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-lunch-key': this.key() }, body: JSON.stringify(body) } : {}); }
+    catch (e) { throw new Error('서버에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
+    const out = await r.json().catch(() => ({ error: '처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.' }));
+    if (out.error) throw new Error(out.error);
+    return out;
+  },
+
+  /* 받은 상태로 가게 목록을 바꾼다. 지난 추천 답에 있는 가게도 새 상태를 보여 준다 */
+  take(state) {
+    if (state.rev <= this.rev) return false;
+    this.rev = state.rev;
+    DATA.stores.splice(0, DATA.stores.length, ...state.stores);
+    for (const t of S.log) if (t.res) for (const x of [...t.res.top, ...t.res.left]) x.s = storeById(x.s.id) || x.s;
+    return true;
+  },
+  /* 글자를 적는 중이면 다 적은 뒤에 다시 그린다 */
+  redraw() { this.later = typing(); if (!this.later) render(); },
+  async pull(first) {
+    if (!this.on || (document.hidden && !first)) return;
+    try {
+      const state = await this.call('state');
+      if (!this.on) return;
+      this.note('제보는 모두 함께 봐요.');
+      if (this.take(state)) this.redraw();
+    }
+    catch (e) { if (this.rev < 0) this.note('지금은 서버에 연결되지 않아 처음 목록을 보여 드려요.'); }
+  },
+
+  /* 서버 없이 쓸 때: 이 브라우저에 쌓고 같은 규칙으로 계산한다 */
+  keep(list) {
+    BOX.set('ticketEvents', list);
+    const r = State.replay(FIRST, list);
+    this.take({ rev: list.length, stores: r.stores });
+    return r.note;
+  },
+  async send(x) {
+    if (this.on) { const r = await this.call('report', x); this.take(r.state); return r; }
+    const list = BOX.get('ticketEvents'), id = list.length + (x.replace ? 2 : 1), s = x.store ? storeById(x.store) : null;
+    const shop = s && !s.fresh ? {} : { shop: s ? { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon } : { name: x.name, addr: x.addr, ...(x.spot || {}) } };
+    if (x.replace) list.push({ id: id - 1, type: 'cancel', ref: x.replace });
+    list.push({ id, type: 'report', store: s ? s.id : 'n' + id, who: 'me', via: '웹', day: today(), data: { result: x.result, menu: x.menu, price: x.price, spot: x.spot, ...shop } });
+    return { id, ...this.keep(list).get(id) };
+  },
+  async undo(id) {
+    if (this.on) { const r = await this.call('cancel', { id }); this.take(r.state); return; }
+    const list = BOX.get('ticketEvents');
+    this.keep([...list, { id: list.length + 1, type: 'cancel', ref: id }]);
+  },
+
+  /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?new=새 가게 이름 */
+  link() {
+    const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report'), more = () => ({ result: ['ok', 'no', 'check'].find(k => k === q.get('result')) || null, menu: q.get('menu') || '', price: q.get('price') ? Rules.won(q.get('price')) : '' });
+    if (id && !storeById(id)) toast('가게를 찾지 못했어요.');
+    else if (q.get('store')) ACT.open(id);
+    else if (q.get('report')) { startReport(id); Object.assign(S.rep, more()); render(); }
+    if (q.get('new')) { S.tab = 'report'; S.rep = { ...newReport(), manual: true, name: q.get('new'), ...more() }; render(); }
+    if (q.get('q')) { const go = () => ask(q.get('q')); if (q.get('here')) ACT.locate(null, null, go); else go(); }
+    if (location.search) history.replaceState(null, '', location.pathname);
+  },
+  async start() {
+    /* 새 상태를 받은 뒤에 링크를 이어 간다. 서버가 느리면 2.5초만 기다린다 */
+    await Promise.race([this.pull(true), new Promise(go => setTimeout(go, 2500))]);
+    if (this.home && this.rev < 0) { this.on = false; this.note('제보는 이 브라우저에만 저장돼요.'); this.keep(BOX.get('ticketEvents')); this.redraw(); }
+    this.link();
+    if (!this.on) return;
+    /* 쓰는 동안에는 1분마다 새 제보를 받는다. 5분 동안 만지지 않으면 쉰다 */
+    let used = Date.now();
+    for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => { used = Date.now(); });
+    setInterval(() => { if (Date.now() - used < 300000) this.pull(); }, 60000);
+    document.addEventListener('visibilitychange', () => this.pull());
+  },
+};
+document.addEventListener('focusout', () => { if (Share.later) setTimeout(() => Share.redraw(), 200); });
