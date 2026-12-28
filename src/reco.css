@@ -1,0 +1,14 @@
+.chat{padding:2px 0 14px} .hi{padding:8px 22px 14px}
+.hi h2,.ask1 h2{font-size:22px;font-weight:800;letter-spacing:-.05em;line-height:1.35} .hi p,.ask1 p{color:var(--ink2);font-size:14px;margin-top:3px}
+.ideas{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+.ideas button{display:grid;gap:10px;justify-items:start;padding:14px;border-radius:24px;background:#fff;box-shadow:var(--sh1);animation:up .5s var(--e) backwards;animation-delay:calc(var(--n)*45ms);transition:transform .3s var(--e),box-shadow .3s} .ideas button:active{transform:scale(.97)} .ideas .th{width:58px;height:58px;border-radius:18px} .ideas b{font-size:15px;font-weight:750}
+.turn{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-top:12px} .turn .list{padding-bottom:4px}
+.bub{max-width:292px;padding:12px 16px;border-radius:22px;font-size:14.5px;animation:up .4s var(--e)}
+.bub.me{justify-self:end;margin-right:16px;background:var(--g);color:#fff;border-bottom-right-radius:7px;font-weight:600} .bub.bot{justify-self:start;margin-left:16px;background:#fff;box-shadow:var(--sh1);border-bottom-left-radius:7px}
+.bub b{font-size:15.5px;font-weight:750} .bub p{color:var(--ink2);font-size:13.5px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} .tag{padding:2px 9px;border-radius:9px;background:var(--fill);font-size:12.5px;font-weight:600;color:var(--ink2)} .acts{margin-top:10px}
+.dots{display:flex;gap:5px;align-items:center;height:44px} .dots i{width:7px;height:7px;border-radius:50%;background:var(--ink3);animation:blink 1.1s infinite} .dots i:nth-child(2){animation-delay:.14s} .dots i:nth-child(3){animation-delay:.28s}
+.askbar{position:relative;z-index:2;margin-top:-26px;padding:30px 16px 12px;background:linear-gradient(#f6f8f500,var(--bg) 26px);pointer-events:none} .askbar>*{pointer-events:auto}
+.quick{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 9px;padding:2px 16px;scrollbar-width:none} .quick button{flex:none;height:33px;padding:0 13px;border-radius:99px;background:#fff;box-shadow:var(--sh1);font-size:13px;font-weight:600;color:var(--ink2)}
+.askbar .in{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 18px;border-radius:99px;background:#fff;box-shadow:var(--sh2)} .askbar input{flex:1;height:40px}
+.askbar .in button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--g);color:#fff;transition:transform .2s var(--e)} .askbar .in button:active{transform:scale(.9)} .askbar .in:focus-within,.find:focus-within{box-shadow:0 0 0 2px var(--g),var(--sh1)}

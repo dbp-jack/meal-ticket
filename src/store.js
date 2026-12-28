@@ -1,0 +1,167 @@
+// 가게 정보 화면 — vStore(s, side)
+const vStore = (s, side) => {
+  const A = Food.of(s);
+  const d = dOf(s);
+  const k = s.status;
+  const good = Rules.usable(s);
+  const art = Food.ART[A] || Food.ART.plate;
+  const bgGrad = art[0];
+
+  // 1) hero
+  const closeLabel = side ? '닫기' : '목록으로';
+  const closeIcon = side ? 'close' : 'back';
+  const rbClass = side ? 'rb r' : 'rb';
+
+  let html = `<div class="hero" style="background:linear-gradient(165deg,${esc(bgGrad)})">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><use href="#f-${esc(A)}"/></svg>
+    <button class="${rbClass}" data-act="close" aria-label="${esc(closeLabel)}">${icon(closeIcon)}</button>
+  </div>`;
+
+  // 2) dbody
+  html += `<div class="dbody">`;
+
+  // ── dh
+  const walkSpan = d != null
+    ? `<span>${icon('walk')}<b class="num">${esc(Rules.distText(d))}</b> 걸어서 약 ${Rules.walkMin(d)}분</span>`
+    : `<span>${icon('pin')}위치 확인 중</span>`;
+
+  html += `<div class="dh">
+    ${chip(k)}
+    <h2>${esc(s.name)}</h2>
+    <p>${esc(s.cat)}${s.main ? ', ' + esc(s.main) : ''}</p>
+    <div class="meta">
+      ${walkSpan}
+      <span>${icon('clock')}${esc(Rules.when(s))}</span>
+    </div>
+  </div>`;
+
+  // ── tk
+  const tkCls = k;
+
+  if (good) {
+    const pSrc = s.price ?? s.ref ?? null; // 실제 숫자 값 (null 가능)
+    const pText = Rules.priceText(s); // 표시용 문자열
+
+    let big, small;
+    if (pSrc != null) {
+      big = pText;
+      const pNum = s.price ?? s.ref;
+      if (pNum < DATA.ticket) small = '식권 안에서 결제돼요';
+      else if (pNum === DATA.ticket) small = '식권과 딱 맞아요';
+      else small = `${Rules.won(pNum - DATA.ticket)}은 비플머니로 내요`;
+    } else {
+      big = '가격 미확인';
+      small = '하루 12,000원까지예요';
+    }
+
+    html += `<div class="tk ${tkCls}">
+      <div><small>오늘 식권 12,000원</small><b class="num">${esc(big)}</b></div>
+      <span>${esc(small)}</span>
+    </div>`;
+  } else {
+    // good이 아니면 이유를 먼저 알리고, 가까운 결제되는 곳 두 곳을 보여준다
+    const [big, small] = k === 'no' ? ['식권이 안 돼요', `${s.no || 1}명이 안 된다고 알렸어요`] : ['아직 몰라요', '가기 전에 물어보세요'];
+    html += `<div class="tk ${tkCls}"><div><small>오늘 식권 12,000원</small><b class="num">${big}</b></div><span>${small}</span></div>`;
+    const origin = d != null ? s : S.origin;
+    const rec = Rules.recommend(DATA.stores, origin, { dist: 1000, words: [] });
+    const topTwo = rec.top.slice(0, 2);
+    html += `<section><h3>가까운 결제되는 곳</h3><div class="rows">`;
+    for (const item of topTwo) {
+      html += row(item.s, item.d);
+    }
+    html += `</div></section>`;
+  }
+
+  // ── 메뉴
+  html += `<section><h3>메뉴</h3>`;
+  if (s.menus && s.menus.length > 0) {
+    html += `<div class="menus">`;
+    for (const m of s.menus) {
+      const mKey = Food.pick(m.name, s.cat);
+      const mThumb = Food.thumb(mKey, 'xs');
+      let priceEl, extra = '';
+      if (m.price != null) {
+        const over = m.price - DATA.ticket;
+        if (over > 0) {
+          priceEl = `<b class="num">${esc(Rules.won(m.price))}</b>`;
+          extra = `<small>식권을 넘는 ${esc(Rules.won(over))}은 비플머니로 내요</small>`;
+        } else {
+          priceEl = `<b class="num">${esc(Rules.won(m.price))}</b>`;
+        }
+      } else {
+        priceEl = `<b class="num none">가격 미확인</b>`;
+      }
+      html += `<div>${mThumb}<span>${esc(m.name)}${extra}</span>${priceEl}</div>`;
+    }
+    html += `</div>`;
+    html += `<p class="hint">${esc(s.src)} 기준이에요. 가게에서 다를 수 있어요.</p>`;
+  } else {
+    html += `<p class="hint">아직 확인한 메뉴가 없어요. 먹어 봤다면 알려 주세요.</p>`;
+  }
+  const mapQuery = encodeURIComponent('독산동 ' + s.name);
+  html += `<div class="links"><a href="https://map.kakao.com/link/search/${mapQuery}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div></section>`;
+
+  // ── 위치
+  html += `<section><h3>위치</h3>`;
+  if (d != null) {
+    if (!side) {
+      html += `<div class="mm" id="mini"></div>`;
+    }
+    const isEst = s.check === '추정';
+    const adCls = isEst ? 'w' : '';
+    const noteCls = isEst ? 'w' : 'g';
+    const noteText = isEst ? '같은 이름이 여러 곳이라 확인이 필요해요' : '위치를 확인했어요';
+    html += `<div class="ad ${adCls}">${icon('pin')}<span>${esc(s.addr)}<small class="${noteCls}">${esc(noteText)}</small></span></div>`;
+  } else {
+    html += `<p class="hint">아직 정확한 위치를 몰라요. 다녀왔다면 제보로 알려 주세요.</p>`;
+  }
+  html += `</section>`;
+
+  // ── 결제할 때 (good인 경우만)
+  if (good) {
+    html += `<section class="tipbox"><h3>결제할 때</h3><p>주문하기 전에 "비플페이 식권 되나요?"라고 물어보세요. 12,000원을 넘으면 넘는 금액은 비플머니로 같이 결제돼요. 키오스크에서는 이 방법이 안 돼요.</p></section>`;
+  }
+
+  // ── 비플페이 결제 경험
+  html += `<section class="did"><h3>비플페이로 결제해 봤나요?</h3><div class="two">
+    <button class="btn sub no" data-act="quick" data-v="no">${icon('no')}안 됐어요</button>
+    <button class="btn sub ok" data-act="quick" data-v="ok">${icon('ok')}됐어요</button>
+  </div></section>`;
+
+  // ── 결제 기록
+  html += `<section><h3>결제 기록</h3><ol class="hist">`;
+  if (s.log && s.log.length > 0) {
+    const rev = [...s.log].reverse();
+    for (const e of rev) {
+      const t = e.text || '';
+      const date = e.date ? Rules.md(e.date) : '';
+      let cls = 'memo';
+      if (t.includes('안 됨') || t.includes('안 됐')) cls = 'no';
+      else if (t.includes('언급 없음')) cls = 'check';
+      else if (t.includes('결제')) cls = 'ok';
+      html += `<li class="${cls}"><time>${esc(date)}</time><span>${esc(t)}</span></li>`;
+    }
+  }
+  html += `</ol></section>`;
+
+  // ── 참고
+  if (s.note) {
+    html += `<section><h3>참고</h3><p class="hint">${esc(s.note)}</p></section>`;
+  }
+
+  html += `</div>`; // dbody 끝
+
+  // 3) foot (위치를 알면)
+  if (d != null) {
+    const oName = encodeURIComponent(S.origin.name);
+    const sName = encodeURIComponent(s.name);
+    const footCls = good ? 'btn' : 'btn sub';
+    html += `<div class="foot"><a class="${footCls}" href="https://map.kakao.com/link/by/walk/${oName}/${S.origin.lat}/${S.origin.lon}/${sName}/${s.lat}/${s.lon}" target="_blank" rel="noopener">${icon('way')}카카오맵으로 길찾기</a></div>`;
+  }
+
+  return html;
+};
+
+ACT.quick = (v) => {
+  if (typeof startReport === 'function') startReport(S.sel, v);
+};

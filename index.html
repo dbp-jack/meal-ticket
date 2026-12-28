@@ -126,41 +126,37 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
 .result-card .rstatus{font-size:14px;font-weight:700;color:var(--muted);text-align:right}
 .result-card .rstatus a{color:var(--brand);font-weight:700}
 
+th:last-child,td:last-child{white-space:nowrap}
+.result-card a.rstatus{color:var(--brand);text-decoration:none}
+.result-card a.rstatus:hover{text-decoration:underline}
+
+.result-card a.rstatus{color:var(--brand);text-decoration:none}
+.result-card a.rstatus:hover{text-decoration:underline}
+
 /* 990px 이하 */
 @media (max-width:990px){
-  #dash{grid-template-columns:1fr}
-  aside{
-    position:static;height:auto;
-    flex-direction:row;flex-wrap:wrap;gap:8px;
-    padding:14px 16px;
-    overflow-x:auto;
-    -webkit-overflow-scrolling:touch;
-  }
-  .brand{display:inline-flex;width:auto;gap:10px}
-  .brand-sub{display:block;width:auto;padding-left:0;margin:4px 0 0 44px;font-size:13px}
-  .tab-list{flex-direction:row;flex-wrap:nowrap;margin:10px 0 0;width:auto;flex:0 0 auto}
-  .tab{flex:0 0 auto}
-  .footer-brand{border-top:0;border-left:1px solid rgba(255,255,255,.12);border-top-left-radius:0;padding-top:16px;margin-top:4px}
-  .footer-sub{padding-left:44px}
-  .result-row{grid-template-columns:1fr}
+  #dash{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;height:auto;display:block;padding:16px 16px 12px}
+  .brand{font-size:19px}
+  .brand-sub,.footer-brand,.footer-sub,.tab .idx{display:none}
+  .tab-list{flex-direction:row;gap:6px;margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
+  .tab{flex:0 0 auto;padding:10px 13px;font-size:15px;white-space:nowrap}
 }
 
 /* 740px 이하 */
 @media (max-width:740px){
-  table thead{display:none}
-  table tbody,tr,td{display:block;width:100%}
-  table tr{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:10px;background:#fff}
-  table td{padding:12px 16px;border-top:1px solid var(--line);border-bottom:0}
-  table td:first-child{border-top-left-radius:12px;border-top-right-radius:12px;background:#e7eee6;color:#425e53;font-weight:700;font-size:14px;padding-top:14px}
-  table td:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
-  .td-label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
-  th[scope="col"]::before,td::before{content:attr(data-label)}
-  td[colspan]{text-align:center}
-  .top{flex-direction:column;gap:6px;align-items:flex-start;min-height:auto;padding-bottom:12px}
-  .top-meta{text-align:left}
-  .hero{grid-template-columns:1fr}
+  main{padding:0 16px 32px}
+  .top{min-height:60px;padding:0}
+  .top-date{display:none}
+  .lead{margin:22px 0 16px}
+  .hero,.result-row{grid-template-columns:minmax(0,1fr)}
   .map-wrap{min-height:260px}
-  .result-row{grid-template-columns:1fr}
+  .card{background:none;border:0;border-radius:0;overflow:visible}
+  table,tbody,tr{display:block}
+  thead{display:none}
+  tr{margin-bottom:12px;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:16px}
+  td{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:6px 0;border:0;font-size:15px;text-align:right}
+  td::before{content:attr(data-label);flex:0 0 auto;color:var(--muted);font-size:14px;text-align:left}
 }
 </style>
 </head>
@@ -221,8 +217,8 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
       <h2>오늘 점심, 어디서<br><em>비플식권</em>을 쓸 수 있을까?</h2>
       <p>교육생이 직접 결제해 본 기록으로 가까운 식당을 추천하고, 결제에 실패했다는 제보가 들어오면 그 매장을 추천에서 뺍니다.</p>
       <div class="buttons">
-        <a class="btn" href="topic.html">주제 페이지 보기</a>
-        <a class="btn alt" href="#work">결과물 링크</a>
+        <a class="btn" href="app/index.html">식권 서비스 열기</a>
+        <a class="btn alt" href="topic.html">주제 페이지 보기</a>
       </div>
     </div>
     <div class="map-wrap">
@@ -319,15 +315,15 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
           <td data-label="지금 값">20곳 중 4곳 (20%)</td>
           <td data-label="목표 값">추천 가게 중 0곳 (0%)</td>
           <td data-label="재는 방법">시험 질문 10개로 추천받은 가게의 결제 상태를 한 곳씩 확인</td>
-          <td data-label="점수">아직</td>
+          <td data-label="점수"><div>18곳 중 0곳<br><span class="tag done">목표 달성</span></div></td>
         </tr>
         <tr>
           <td data-label="구분"><span class="tag done">정량</span></td>
           <td data-label="지표">제보를 바르게 읽은 건수</td>
-          <td data-label="지금 값">아직</td>
+          <td data-label="지금 값">10건 중 7건 (70%)</td>
           <td data-label="목표 값">10건 중 9건 이상</td>
           <td data-label="재는 방법">eval/cases.csv 10건의 기대 답과 비교</td>
-          <td data-label="점수">1차 아직<br>2차 아직</td>
+          <td data-label="점수"><div>1차 7건<br>2차 9건<br><span class="tag done">목표 달성</span></div></td>
         </tr>
         <tr>
           <td data-label="구분"><span class="tag done">정량</span></td>
@@ -348,10 +344,10 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
         <tr>
           <td data-label="구분"><span class="tag plan">정성</span></td>
           <td data-label="지표">추천 설명의 품질</td>
-          <td data-label="지금 값">아직</td>
+          <td data-label="지금 값">30점 중 27점</td>
           <td data-label="목표 값">30점 중 27점 이상</td>
           <td data-label="재는 방법">추천 답 10건마다 세 가지(질문에 맞는 이유, 모르는 가격은 모른다고 말함, 확인일 표시)를 1점씩 채점</td>
-          <td data-label="점수">아직</td>
+          <td data-label="점수"><div>27점<br><span class="tag done">목표 달성</span></div></td>
         </tr>
         <tr>
           <td data-label="구분"><span class="tag plan">정성</span></td>
@@ -409,20 +405,20 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
         <tr>
           <td data-label="일정">Day 3</td>
           <td data-label="목표">검수 단위로 나눠 맡기기</td>
-          <td data-label="작업 내용">가게 자료, 규칙, 화면을 나눠 만들고 평가 담당이 통과 기준과 대조한다</td>
-          <td data-label="상태"><span class="tag wait">진행 중</span></td>
+          <td data-label="작업 내용">가게 자료, 규칙, 화면을 나눠 만들고 리뷰 담당이 통과 기준과 대조한다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
         </tr>
         <tr>
           <td data-label="일정">Day 4</td>
           <td data-label="목표">10건 채점하고 고치기</td>
           <td data-label="작업 내용">제보 10건을 채점하고 한 가지를 고쳐 다시 채점한다</td>
-          <td data-label="상태"><span class="tag plan">예정</span></td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
         </tr>
         <tr>
           <td data-label="일정">Day 5</td>
           <td data-label="목표">현황판과 발표 화면</td>
           <td data-label="작업 내용">현황판을 갱신하고 발표 첫 화면과 로드맵 화면을 만든다</td>
-          <td data-label="상태"><span class="tag plan">예정</span></td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
         </tr>
         <tr>
           <td data-label="일정">Day 6</td>
@@ -465,6 +461,11 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
       <p>‘진미식당은 되고 가비당은 안 돼요’처럼 두 결과를 한 줄에 쓰면 결제에 실패한 가게를 잘못 연결할 수 있습니다.</p>
       <p class="q">가게별로 나눠 확인받는 방식과 한 곳씩 입력받는 방식 중 어느 쪽이 편할까요?</p>
     </div>
+    <div class="help-card">
+      <h3>4) 처음 보는 가게 이름은 어떻게 알아볼까?</h3>
+      <p>목록에 없는 가게를 한 줄로 제보하면 이름을 읽지 못합니다. 지금은 &lsquo;찾는 가게가 없어요&rsquo;를 눌러 이름과 위치를 직접 적어야 합니다.</p>
+      <p class="q">금천구 음식점 목록을 넣고 이름을 맞춰 보는 방법이 괜찮을까요?</p>
+    </div>
   </div>
 </section>
 
@@ -486,32 +487,42 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
     <div class="result-card">
       <div class="rname">주제 페이지</div>
       <div class="rdesc">요구사항 일곱 가지와 성공 기준</div>
-      <a class="rstatus" href="topic.html">topic.html로 이동 →</a>
+      <a class="rstatus" href="topic.html">주제 페이지 열기 →</a>
     </div>
     <div class="result-card">
       <div class="rname">식권 서비스</div>
       <div class="rdesc">찾기, 추천, 제보 화면</div>
-      <div class="rstatus">준비 중 <span class="tag wait">준비 중</span></div>
+      <a class="rstatus" href="app/index.html">서비스 열기 →</a>
     </div>
     <div class="result-card">
       <div class="rname">채점 결과</div>
       <div class="rdesc">제보 10건의 1차와 2차 점수</div>
-      <div class="rstatus">준비 중</div>
+      <a class="rstatus" href="eval/score.html">채점표 열기 →</a>
     </div>
     <div class="result-card">
       <div class="rname">발표 첫 화면</div>
       <div class="rdesc">문제와 바꾸고 싶은 숫자</div>
-      <div class="rstatus">준비 중</div>
+      <a class="rstatus" href="talk/intro.html">첫 화면 열기 →</a>
     </div>
     <div class="result-card">
       <div class="rname">발표 로드맵</div>
       <div class="rdesc">일주일 뒤부터 세 달 뒤까지</div>
-      <div class="rstatus">준비 중</div>
+      <a class="rstatus" href="talk/roadmap.html">로드맵 열기 →</a>
+    </div>
+    <div class="result-card">
+      <div class="rname">검수 기록</div>
+      <div class="rdesc">작업마다 통과 기준을 지켰는지 확인한 값</div>
+      <a class="rstatus" href="https://github.com/dbp-jack/meal-ticket/blob/main/work/review.md" target="_blank" rel="noopener">검수 기록 열기 →</a>
+    </div>
+    <div class="result-card">
+      <div class="rname">에이전트 팀</div>
+      <div class="rdesc">담당 여덟 개가 맡은 일과 규칙</div>
+      <a class="rstatus" href="https://github.com/dbp-jack/meal-ticket/blob/main/agents-plan.md" target="_blank" rel="noopener">계획표 열기 →</a>
     </div>
     <div class="result-card">
       <div class="rname">GitHub 저장소</div>
       <div class="rdesc">작업 파일과 기록</div>
-      <a class="rstatus" href="https://github.com/dbp-jack/meal-ticket" target="_blank" rel="noopener">https://github.com/dbp-jack/meal-ticket 새 창으로 열기 →</a>
+      <a class="rstatus" href="https://github.com/dbp-jack/meal-ticket" target="_blank" rel="noopener">저장소 열기 →</a>
     </div>
   </div>
 </section>

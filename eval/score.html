@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10건 채점표 · 식권 어디서 써?</title>
+<style>
+*{box-sizing:border-box}
+:root{--dark:#103e34;--ink:#122e28;--brand:#08664c;--lime:#d6f483;--muted:#516960;--line:#d8e2d9;--ok:#12805c;--fix:#8a5a00;--bad:#b23a28}
+body{margin:0;background:#f5f7f1;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:16px;line-height:1.55;letter-spacing:-.02em;word-break:keep-all;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:0 auto;padding:36px 24px 64px} a{color:var(--brand);font-weight:700;text-decoration:none} a:hover{text-decoration:underline}
+h1{margin:14px 0 8px;font-size:34px;line-height:1.25;letter-spacing:-.045em} p{margin:0;color:var(--muted)}
+.sum{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:14px;margin:26px 0} .sum>div{padding:20px 24px;border:1px solid var(--line);border-radius:20px;background:#fff} .sum b{display:block;font-size:38px;line-height:1.25;letter-spacing:-.05em} .sum .now{background:var(--dark);border-color:var(--dark);color:#fff} .sum .now b{color:var(--lime)} .sum .now p{color:#c2dad0} .sum .why b{font-size:20px;letter-spacing:-.03em;margin-bottom:4px}
+table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:20px;background:#fff;overflow:hidden} th,td{padding:16px 18px;text-align:left;vertical-align:top;border-top:1px solid var(--line)} thead th{border-top:0;background:#edf3ec;font-size:14px;color:var(--muted)} th:first-child{width:52px} td{width:33%}
+.kind{display:inline-block;margin-bottom:4px;padding:2px 10px;border-radius:99px;background:#edf3ec;font-size:13px;font-weight:700;color:var(--brand)} .q{display:block;font-size:17px;font-weight:750} small{display:block;font-size:14px;color:var(--muted)}
+.mk{display:flex;gap:6px;margin-top:10px} .mk button{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer} .mk [data-m=ok][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff} .mk [data-m=fix][aria-pressed=true]{background:var(--fix);border-color:var(--fix);color:#fff} .mk [data-m=bad][aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+input{width:100%;min-height:38px;margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;color:var(--ink);background:#fbfcfa} button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #286fe1;outline-offset:2px}
+@media(max-width:860px){main{padding:24px 16px 48px} h1{font-size:27px} .sum{grid-template-columns:1fr 1fr} .sum>div{padding:16px 18px} .sum b{font-size:30px} .sum .why{grid-column:1/-1} table,tbody,tr,td,th{display:block;width:auto} thead{display:none} tr{padding:16px;border-top:1px solid var(--line)} tr:first-child{border-top:0} td,tbody th{padding:0;border:0} td+td::before{content:attr(data-t);display:block;margin-top:14px;font-size:13px;font-weight:700;color:var(--muted)}}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">현황판으로</a>
+<h1>제보와 추천 10건 채점표</h1>
+<p>같은 10건을 고치기 전과 고친 뒤에 한 번씩 돌렸습니다. 기대 답의 값이 모두 같으면 맞음, 메뉴나 가격 한 곳만 다르면 고침, 가게나 결제 결과가 다르면 틀림입니다.</p>
+<section class="sum" aria-live="polite"><div><p>1차 점수</p><b id="s0"></b><p id="c0"></p></div><div class="now"><p>2차 점수</p><b id="s1"></b><p id="c1"></p></div><div class="why"><p>고친 한 가지</p><b>가게 이름을 먼저 떼고 읽기</b><p>5번과 6번이 같은 이유로 틀려서 이 규칙 하나를 더했습니다. 7번은 처음 보는 가게 이름이라 아직 읽지 못합니다.</p></div></section>
+<table><thead><tr><th>번호</th><th>입력과 기대 답</th><th>1차 결과</th><th>2차 결과</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script>
+const ROWS = [
+  { id: 1, kind: '평범한 것', q: '500m 안에서 따뜻한 국물', want: '추천 2곳: 정든소문난순대국, 진영면옥 순서', got: ['추천 | 2곳: 1. 정든소문난순대국 217m, 2. 진영면옥 401m', '추천 | 2곳: 1. 정든소문난순대국 217m, 2. 진영면옥 401m'], mark: ['ok', 'ok'], note: ['', ''] },
+  { id: 2, kind: '평범한 것', q: '만원 이하 한식', want: '추천 4곳 가운데 앞 3곳: 쭈꾸미랑낙지랑, 진미식당, 정든소문난순대국 순서', got: ['추천 | 4곳: 1. 쭈꾸미랑낙지랑 114m, 2. 진미식당 178m, 3. 정든소문난순대국 217m', '추천 | 4곳: 1. 쭈꾸미랑낙지랑 114m, 2. 진미식당 178m, 3. 정든소문난순대국 217m'], mark: ['ok', 'ok'], note: ['', ''] },
+  { id: 3, kind: '평범한 것', q: 'CU 독산메이퀸점 도시락 6,700원 결제 완료', want: 'CU 독산메이퀸점, 결제됨, 도시락, 6,700원', got: ['제보 | CU 독산메이퀸점, 결제됨, 메뉴 도시락, 6,700원, 비플페이 결제 가능 → 비플페이 결제 가능', '제보 | CU 독산메이퀸점, 결제됨, 메뉴 도시락, 6,700원, 비플페이 결제 가능 → 비플페이 결제 가능'], mark: ['ok', 'ok'], note: ['', ''] },
+  { id: 4, kind: '평범한 것', q: '가비당 안 됐어요', want: '가비당, 결제 안 됨, 결제 확인 필요로 바뀜', got: ['제보 | 가비당, 결제 안 됨, 메뉴 없음, 가격 없음, 비플페이 결제 가능 → 결제 확인 필요', '제보 | 가비당, 결제 안 됨, 메뉴 없음, 가격 없음, 비플페이 결제 가능 → 결제 확인 필요'], mark: ['ok', 'ok'], note: ['', ''] },
+  { id: 5, kind: '틀리기 쉬운 것', q: '소공동뚝배기집 결제 됐습니다', want: '소공동뚝배기집, 결제됨', got: ['제보 | 소공동뚝배기집, 결제 언급 없음, 메뉴 없음, 가격 없음, 결제 여부는 바꾸지 않음', '제보 | 소공동뚝배기집, 결제됨, 메뉴 없음, 가격 없음, 결제 확인 필요 → 가능 제보 1명'], mark: ['bad', 'ok'], note: ['결제 결과가 결제 언급 없음이라 기대 결제됨과 다름', ''] },
+  { id: 6, kind: '틀리기 쉬운 것', q: '쭈꾸미랑낙지랑 폐업했어요', want: '쭈꾸미랑낙지랑, 결제 안 됨, 메뉴 없음(가게 이름을 메뉴로 읽지 않는다)', got: ['제보 | 쭈꾸미랑낙지랑, 결제 언급 없음, 메뉴 쭈꾸미, 가격 없음, 결제 여부는 바꾸지 않음', '제보 | 쭈꾸미랑낙지랑, 결제 안 됨, 메뉴 없음, 가격 없음, 비플페이 결제 가능 → 결제 확인 필요'], mark: ['bad', 'ok'], note: ['결제 결과가 결제 언급 없음이라 기대 결제 안 됨과 다름', ''] },
+  { id: 7, kind: '틀리기 쉬운 것', q: '가산초밥 모둠초밥 1만 2천원 비플 됩니다', want: '새 가게 가산초밥, 결제됨, 모둠초밥, 12,000원', got: ['모름 | 가게 이름이 없어서 반영하지 않음', '모름 | 가게 이름이 없어서 반영하지 않음'], mark: ['bad', 'bad'], note: ['가게 이름이 없어 반영하지 않아 기대와 다름', '가게 이름이 없어 반영하지 않아 기대와 다름'] },
+  { id: 8, kind: '답이 없어야 하는 것', q: '초밥', want: '0곳이라고 답하고 다른 가게를 권하지 않는다', got: ['추천 | 0곳, 확인된 가게가 없다고 답함', '추천 | 0곳, 확인된 가게가 없다고 답함'], mark: ['ok', 'ok'], note: ['', ''] },
+  { id: 9, kind: '답이 없어야 하는 것', q: '비플 안 되는 곳 많네요', want: '가게 이름이 없어 반영하지 않는다', got: ['모름 | 가게 이름이 없어서 반영하지 않음', '모름 | 가게 이름이 없어서 반영하지 않음'], mark: ['ok', 'ok'], note: ['', ''] },
+  { id: 10, kind: '답이 없어야 하는 것', q: '진영면옥 맛있어요', want: '진영면옥의 결제 여부를 바꾸지 않는다', got: ['제보 | 진영면옥, 결제 언급 없음, 메뉴 없음, 가격 없음, 결제 여부는 바꾸지 않음', '제보 | 진영면옥, 결제 언급 없음, 메뉴 없음, 가격 없음, 결제 여부는 바꾸지 않음'], mark: ['ok', 'ok'], note: ['', ''] },
+];
+const MARK = { ok: '맞음', fix: '고침', bad: '틀림' }, KEY = 'ticketScore';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const get = (r, n, k) => (saved[r.id + '-' + n] || {})[k] ?? r[k][n];
+const set = (id, n, k, v) => { const key = id + '-' + n; saved[key] = { ...saved[key], [k]: v }; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+function count() { for (const n of [0, 1]) { const c = { ok: 0, fix: 0, bad: 0 }; ROWS.forEach(r => c[get(r, n, 'mark')]++); document.getElementById('s' + n).textContent = c.ok + ' / 10'; document.getElementById('c' + n).textContent = `맞음 ${c.ok}, 고침 ${c.fix}, 틀림 ${c.bad}`; } }
+const cell = (r, n) => `<td data-t="${n + 1}차 결과">${esc(r.got[n])}<div class="mk" role="group" aria-label="${r.id}번 ${n + 1}차 채점">${Object.entries(MARK).map(([k, t]) => `<button data-id="${r.id}" data-n="${n}" data-m="${k}" aria-pressed="${get(r, n, 'mark') === k}">${t}</button>`).join('')}</div><input data-id="${r.id}" data-n="${n}" value="${esc(get(r, n, 'note'))}" placeholder="비고" aria-label="${r.id}번 ${n + 1}차 비고"></td>`;
+document.getElementById('rows').innerHTML = ROWS.map(r => `<tr><th>${r.id}</th><td><span class="kind">${r.kind}</span><span class="q">${esc(r.q)}</span><small>기대 답: ${esc(r.want)}</small></td>${cell(r, 0)}${cell(r, 1)}</tr>`).join('');
+document.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; set(b.dataset.id, b.dataset.n, 'mark', b.dataset.m); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); count(); });
+document.addEventListener('input', e => { if (e.target.matches('input[data-id]')) set(e.target.dataset.id, e.target.dataset.n, 'note', e.target.value); });
+count();
+</script>
+</body>
+</html>

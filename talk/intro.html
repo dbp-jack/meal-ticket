@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>과제 소개 · 식권 어디서 써? · 정민수</title>
+<style>
+*{box-sizing:border-box}
+:root{--dark:#103e34;--ink:#122e28;--brand:#08664c;--lime:#d6f483;--muted:#385549;--line:#c9d8ce}
+body{margin:0;color:var(--ink);background:#f6f8f2;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:24px;line-height:1.5;word-break:keep-all;letter-spacing:-.025em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,p,ol{margin:0} em{font-style:normal;color:var(--brand)} a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #286fe1;outline-offset:4px}
+.slide{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(16px,3vh,46px);min-height:100vh;min-height:100dvh;padding:clamp(22px,4vh,54px) 5vw}
+.top,.bottom,.nav,.brand,.btn,.back{display:flex;align-items:center} .top,.bottom{justify-content:space-between;gap:20px}
+.top{border-bottom:1px solid var(--line);padding-bottom:clamp(13px,2vh,28px)}
+.brand{gap:.5em;font-size:26px;font-weight:850;letter-spacing:-.055em;white-space:nowrap} .logo{width:1.95em;height:1.95em;flex:none;color:var(--dark)} .ln{stroke:var(--lime)}
+.word{font-weight:750;color:var(--brand)}
+h1{font-size:clamp(46px,min(5vw,8.4vh),104px);line-height:1.16;letter-spacing:-.06em;text-wrap:balance}
+p{font-size:clamp(24px,1.9vw,34px);line-height:1.45;color:var(--muted)}
+.nav{gap:24px} .back{min-height:48px;font-weight:700;color:var(--brand)} .btn{min-height:52px;padding:12px 26px;border-radius:13px;background:var(--brand);color:#fff;font-weight:750} .btn:hover{background:#075941} .back:hover{text-decoration:underline}
+.grid{display:grid;grid-template-columns:1.32fr 1fr;align-items:center;gap:4vw} .grid h1{margin:1.9vh 0 2.3vh} .grid p+p{margin-top:1.8vh}
+.ticket{border-radius:25px;background:var(--dark);color:#fff;box-shadow:0 13px 0 #dbeacd}
+.up{position:relative;padding:clamp(22px,3.8vh,52px) 2.7vw;border-bottom:2px dashed #ffffff78;font-weight:670} .up::before,.up::after{content:"";position:absolute;bottom:-17px;width:32px;height:32px;border-radius:50%;background:#f6f8f2} .up::before{left:-16px} .up::after{right:-16px}
+.up strong{display:block;font-size:clamp(58px,5.3vw,100px);line-height:1.18;letter-spacing:-.05em;white-space:nowrap;color:var(--lime)}
+.down{padding:clamp(15px,2.9vh,42px) 2.7vw} .down div{display:flex;justify-content:space-between;gap:10px} .down span{color:#e2ede8}
+.bar{height:clamp(22px,3.8vh,56px);margin-top:2.5vh;background:repeating-linear-gradient(90deg,#d8f0b1 0 3px,transparent 3px 6px,#d8f0b1 6px 7px,transparent 7px 10px,#d8f0b1 10px 15px,transparent 15px 17px,#d8f0b1 17px 19px,transparent 19px 23px)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8vw;padding:2vh 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)} .nums>div+div{padding-left:2.1vw;border-left:1px solid var(--line)} .nums span{display:block;color:var(--muted)} .nums b{display:block;font-size:clamp(26px,2.2vw,46px);line-height:1.4;letter-spacing:-.05em;color:var(--brand)}
+@media(max-width:760px){body{font-size:18px} .slide{gap:26px;padding:24px 20px} .brand{font-size:20px} h1{font-size:clamp(34px,9.6vw,44px)} p{font-size:18px} .bottom,.nav{flex-wrap:wrap;gap:12px 20px} .btn{padding:10px 20px} .grid,.nums{grid-template-columns:1fr} .up,.down{padding-inline:26px} .up strong{font-size:52px} .nums{gap:0} .nums>div+div{padding:12px 0 0;margin-top:12px;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<main class="slide">
+<header class="top"><div class="brand"><svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M3 12a6 6 0 0 1 6-6h30a6 6 0 0 1 6 6v7a5 5 0 0 0 0 10v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6v-7a5 5 0 0 0 0-10z" fill="currentColor"/><path class="ln" d="M12 24h24c-1 6-5 10-12 10s-11-4-12-10Zm6-5c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>식권 어디서 써?</div><span>SeSAC 금천캠퍼스 · 정민수</span></header>
+<div class="grid">
+<div><div class="word">금천캠퍼스 교육생의 점심시간</div>
+<h1>지도에는 있는데,<br><em>식권이 안 된다고요?</em></h1>
+<p>식당까지 걸어갔다가 결제가 안 되면 점심을 먹을 곳을 다시 찾아야 합니다.</p>
+<p><strong>교육생이 직접 결제한 기록</strong>을 모아 가까운 식당을 추천합니다.</p></div>
+<div class="ticket" aria-label="하루 식권 12,000원, 조사한 매장 20곳, 결제 성공 기록 14곳"><div class="up">오늘의 비플식권<strong>12,000원</strong></div><div class="down"><div><span>조사한 매장</span><b>20곳</b></div><div><span>결제 성공 기록</span><b>14곳</b></div><div class="bar" aria-hidden="true"></div></div></div>
+</div>
+<div class="nums">
+<div><span>결제가 안 되는 가게가 섞인 비율</span><b>20% → 추천에서 0%</b></div>
+<div><span>시험 10건 중 맞은 건수</span><b>1차 7건 → 2차 9건</b></div>
+<div><span>위치를 확인한 가게</span><b>15곳 → 목표 18곳</b></div>
+</div>
+<nav class="bottom" aria-label="이동"><a class="back" href="../index.html">현황판</a><div class="nav"><a class="back" href="roadmap.html">로드맵</a><a class="btn" href="../app/index.html">직접 보여주기</a></div></nav>
+</main>
+</body>
+</html>
