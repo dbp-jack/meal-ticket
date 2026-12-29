@@ -20,7 +20,7 @@ p{font-size:clamp(24px,1.9vw,34px);line-height:1.45;color:var(--muted)}
 .nav{gap:24px} .back{min-height:48px;font-weight:700;color:var(--brand)} .btn{min-height:52px;padding:12px 26px;border-radius:13px;background:var(--brand);color:#fff;font-weight:750} .btn:hover{background:#075941} .back:hover{text-decoration:underline}
 body{background:var(--dark);color:#fff} .top{border-color:#ffffff35} .top,.logo,.word,.back{color:var(--lime)} .ln{stroke:var(--dark)} .slide h1{font-size:clamp(40px,min(4vw,7.8vh),78px);margin-bottom:1.5vh} p{font-size:24px;color:#dceae2} .btn{background:var(--lime);color:var(--dark)} .btn:hover{background:#c8ea6c}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2.8vw;padding:0;list-style:none} .steps li{position:relative;padding-top:28px;border-top:2px solid #b2d3b6} .steps li::before{content:"";position:absolute;left:0;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 6px #295146}
-.steps h2{margin:1.5vh 0;font-size:clamp(28px,2.4vw,44px);line-height:1.28;letter-spacing:-.048em} .steps .word{font-size:clamp(24px,2.1vw,38px)} .steps .after{margin-top:1.4vh;font-weight:700;color:var(--lime)}
+.steps h2{margin:1.5vh 0;font-size:clamp(28px,2.4vw,44px);line-height:1.28;letter-spacing:-.048em} .steps .word{font-size:clamp(24px,2.1vw,38px)} .steps p+p{margin-top:1.2vh} .steps p b{color:#fff} .steps .after{font-weight:700;color:var(--lime)}
 @media(min-width:1600px){.steps p{font-size:min(1.5vw,34px)}}
 @media(max-width:760px){body{font-size:18px} .slide{gap:26px;padding:24px 20px} .brand{font-size:20px} p{font-size:18px} .bottom,.nav{flex-wrap:wrap;gap:12px 20px} .btn{padding:10px 20px} .slide h1{font-size:36px} .steps{grid-template-columns:1fr;gap:34px} .steps .word{font-size:20px} .steps h2{margin:6px 0;font-size:25px}}
 </style>
@@ -28,11 +28,11 @@ body{background:var(--dark);color:#fff} .top{border-color:#ffffff35} .top,.logo,
 <body>
 <main class="slide">
 <header class="top"><div class="brand"><svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M3 12a6 6 0 0 1 6-6h30a6 6 0 0 1 6 6v7a5 5 0 0 0 0 10v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6v-7a5 5 0 0 0 0-10z" fill="currentColor"/><path class="ln" d="M12 24h24c-1 6-5 10-12 10s-11-4-12-10Zm6-5c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>식권 어디서 써?</div><span>로드맵 · 정민수</span></header>
-<div><h1>다음 사람이 믿고 갈 수 있도록</h1><p>이제 제보를 모두 함께 봅니다. 앞으로는 말뜻을 더 알아듣고, 교육생과 점심시간에 직접 확인합니다.</p></div>
+<div><h1>추천 질문도 제보도, 뜻까지 알아듣게</h1><p>지금은 추천 질문 10건 중 7건, 제보 10건 중 8건을 바르게 읽습니다.</p></div>
 <ol class="steps">
-<li><span class="word">일주일 뒤</span><h2>말뜻 알아듣기</h2><p>틀린 5건 중 3건은 뜻을 알아야 읽히는 말이었습니다. 이런 문장만 Solar가 읽게 합니다.</p><p class="after">→ &lsquo;매운 거 말고&rsquo;도 알아듣습니다</p></li>
-<li><span class="word">한 달 뒤</span><h2>교육생과 함께 쓰기</h2><p>런치봇으로 받은 제보로 위치를 확인한 가게를 15곳에서 18곳으로 늘립니다.</p><p class="after">→ 처음 가도 지도를 믿고 찾아갑니다</p></li>
-<li><span class="word">세 달 뒤</span><h2>점심시간에 현장 검증</h2><p>교육생 5명이 가게를 정하는 시간을 재서, 비플페이 지도로 찾을 때와 비교합니다.</p><p class="after">→ 절반 이하로 줄었는지 알 수 있습니다</p></li>
+<li><span class="word">일주일 뒤</span><h2>말뜻 알아듣기</h2><p><b>추천 질문</b> ‘매운 거 말고’의 뜻과 ‘300m 안’을 읽습니다.</p><p><b>제보</b> ‘되는 줄 알았는데 아니래요’를 실패로 읽습니다.</p><p class="after">→ 각각 10건 중 9건 이상</p></li>
+<li><span class="word">한 달 뒤</span><h2>빠뜨리지 않기</h2><p><b>추천 질문</b> 적은 조건을 추천 이유에 모두 보여 줍니다.</p><p><b>제보</b> 새 가게 이름도 읽고, 두 곳이면 나눠 받습니다.</p><p class="after">→ 추천 설명 79% → 90% 이상</p></li>
+<li><span class="word">세 달 뒤</span><h2>실제 말로 다시 채점</h2><p><b>추천 질문</b> 교육생이 실제로 쓴 질문으로 채점합니다.</p><p><b>제보</b> 교육생이 실제로 쓴 제보로 채점합니다.</p><p class="after">→ 각각 90% 이상</p></li>
 </ol>
 <nav class="bottom" aria-label="이동"><a class="back" href="index.html#results">← 평가와 개선</a><div class="nav"><a class="back" href="index.html#demo">시연</a><a class="back" href="intro.html">처음으로</a><a class="btn" href="index.html">발표 목차</a></div></nav>
 </main>
