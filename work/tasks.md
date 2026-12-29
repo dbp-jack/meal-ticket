@@ -43,3 +43,4 @@ DB와 디스코드 시험 채널은 2026-12-29에 연결했습니다.
 | 18 | 런치봇 지도 링크 | server/bot.js, src/data.js | server/bot.js, server/test.js | 검사 70개가 모두 통과한다. /추천, /확인, /제보의 답에 카카오맵 링크와 걸어가는 길이 있다 | 식권 개발 담당 | 없음 |
 | 19 | 제보 취소 고치기 | server/lunch.js, src/share.js | server/lunch.js, src/share.js, server/test.js, app/index.html | 검사 73개가 모두 통과한다. 같은 제보를 두 번 보내고 한 번 취소하면 가게 상태가 처음으로 돌아오고, 다른 사람의 제보는 남는다 | 식권 개발 담당 | 없음 |
 | 20 | 밤 9시 메일 예약 켜기 | vercel.json, api/mail.js | vercel.json | 더한 줄이 한 줄뿐이고 Vercel에 예약이 등록된다. 받는 곳은 시험 주소뿐이다 | 식권 개발 담당 | 없음 |
+| 21 | 발표 파일을 PoC와 평가 항목에 맞추기 | topic.html, work/metric.csv, work/score20-rule.csv | talk/intro.html, talk/roadmap.html, talk/script.md | 화면 두 장이 각각 한 화면에 들어가고 가장 작은 글자가 24px 이상이다. 숫자가 topic.html과 같다. 대본의 시간표가 7분 안에서 평가 항목 5개를 차례로 다룬다 | Claude(Solar Works 밖에서 직접 고침) | 없음 |
