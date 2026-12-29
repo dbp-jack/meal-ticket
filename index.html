@@ -51,6 +51,9 @@ main{padding:0 clamp(26px,3.8vw,72px) 40px;max-width:1500px;box-sizing:border-bo
 .lead{margin:34px 0 24px}
 .lead h1{margin:0;font-size:clamp(30px,2.6vw,45px);letter-spacing:-.05em;color:var(--dark)}
 .lead p{margin:10px 0 0;font-size:17px;color:var(--muted)}
+.sub{margin:36px 0 16px}
+.sub h2{margin:0;font-size:24px;letter-spacing:-.04em;color:var(--dark)}
+.sub p{margin:8px 0 0;font-size:16px;color:var(--muted)}
 
 .hero{display:grid;grid-template-columns:1fr 1.04fr;background:#fff;border:1px solid var(--line);border-radius:24px;overflow:hidden}
 .pitch{padding:clamp(24px,3vw,48px)}
@@ -212,7 +215,7 @@ th:last-child,td:last-child{white-space:nowrap}
     <div class="pitch">
       <div class="small">금천캠퍼스 교육생을 위한 점심 지도</div>
       <h2>오늘 점심, 어디서<br><em>비플식권</em>을 쓸 수 있을까?</h2>
-      <p>교육생이 직접 결제해 본 기록으로 가까운 식당을 추천하고, 결제에 실패했다는 제보가 들어오면 그 매장을 추천에서 뺍니다.</p>
+      <p>교육생이 직접 결제해 본 기록으로 가까운 식당을 추천합니다. 결제에 실패했다는 제보가 들어오면 그 매장을 추천에서 빼고, 바뀐 상태를 모두 함께 봅니다.</p>
       <div class="buttons">
         <a class="btn" href="app/index.html">식권 서비스 열기</a>
         <a class="btn alt" href="topic.html">주제 페이지 보기</a>
@@ -316,11 +319,19 @@ th:last-child,td:last-child{white-space:nowrap}
         </tr>
         <tr>
           <td data-label="구분"><span class="tag done">정량</span></td>
-          <td data-label="지표">제보를 바르게 읽은 건수</td>
+          <td data-label="지표">추천과 제보를 바르게 읽은 건수</td>
           <td data-label="지금 값">10건 중 7건 (70%)</td>
           <td data-label="목표 값">10건 중 9건 이상</td>
           <td data-label="재는 방법">eval/cases.csv 10건의 기대 답과 비교</td>
           <td data-label="점수"><div>1차 7건<br>2차 9건<br><span class="tag done">목표 달성</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="구분"><span class="tag done">정량</span></td>
+          <td data-label="지표">처음 보는 문장까지 넣은 20건의 결과</td>
+          <td data-label="지금 값">20건 중 15건 (75%)</td>
+          <td data-label="목표 값">20건 중 18건 이상 (추천과 제보 각각 9건)</td>
+          <td data-label="재는 방법">eval/cases20.js 20건의 정답과 비교</td>
+          <td data-label="점수"><div>추천 7건<br>제보 8건<br><span class="tag wait">3건 부족</span></div></td>
         </tr>
         <tr>
           <td data-label="구분"><span class="tag done">정량</span></td>
@@ -365,6 +376,101 @@ th:last-child,td:last-child{white-space:nowrap}
       </tbody>
     </table>
   </div>
+  <div class="sub">
+    <h2>문장 20건을 네 가지로 채점</h2>
+    <p>규칙만으로 읽은 점수입니다. Solar를 연결한 뒤 같은 20건으로 다시 잽니다.</p>
+  </div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">방면</th>
+          <th scope="col">보는 것</th>
+          <th scope="col">추천 10건</th>
+          <th scope="col">제보 10건</th>
+          <th scope="col">전체</th>
+          <th scope="col">목표</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="방면"><b>이해</b></td>
+          <td data-label="보는 것">거리, 예산, 메뉴, 가게, 결제 결과를 칸마다 바르게 읽었나</td>
+          <td data-label="추천 10건">17칸 중 13칸</td>
+          <td data-label="제보 10건">24칸 중 21칸</td>
+          <td data-label="전체">41칸 중 34칸 (83%)</td>
+          <td data-label="목표"><div>90% 이상<br><span class="tag wait">부족</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="방면"><b>결과</b></td>
+          <td data-label="보는 것">맞는 가게가 맞는 순서로 나오고, 제보 뒤 상태가 맞나</td>
+          <td data-label="추천 10건">7건</td>
+          <td data-label="제보 10건">8건</td>
+          <td data-label="전체">20건 중 15건 (75%)</td>
+          <td data-label="목표"><div>각각 9건 이상<br><span class="tag wait">부족</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="방면"><b>안전</b></td>
+          <td data-label="보는 것">안 되는 가게를 추천하거나 결제 결과를 반대로 읽었나</td>
+          <td data-label="추천 10건">0건</td>
+          <td data-label="제보 10건">0건</td>
+          <td data-label="전체">위험한 오류 0건</td>
+          <td data-label="목표"><div>0건<br><span class="tag done">목표 달성</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="방면"><b>설명</b></td>
+          <td data-label="보는 것">고른 이유, 가격, 확인일이 나오나. 코드로 재서 위의 27점과는 방법이 다르다</td>
+          <td data-label="추천 10건">24점 중 19점</td>
+          <td data-label="제보 10건">재지 않음</td>
+          <td data-label="전체">24점 중 19점 (79%)</td>
+          <td data-label="목표"><div>90% 이상<br><span class="tag wait">부족</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sub">
+    <h2>틀린 5건과 고칠 방법</h2>
+    <p>5건 중 3건은 뜻을 알아야 읽을 수 있는 말이었습니다.</p>
+  </div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">문장</th>
+          <th scope="col">틀린 이유</th>
+          <th scope="col">고칠 방법</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="문장">매운 거 말고 한식</td>
+          <td data-label="틀린 이유">&lsquo;말고&rsquo;를 몰라 오히려 매운 가게를 골랐다</td>
+          <td data-label="고칠 방법"><span class="tag plan">Solar로 뜻 읽기</span></td>
+        </tr>
+        <tr>
+          <td data-label="문장">속 풀리는 뜨거운 거</td>
+          <td data-label="틀린 이유">국물을 찾는 말인 줄 몰라 14곳이 나왔다</td>
+          <td data-label="고칠 방법"><span class="tag plan">Solar로 뜻 읽기</span></td>
+        </tr>
+        <tr>
+          <td data-label="문장">롯데리아 결제되는 줄 알았는데 아니래요</td>
+          <td data-label="틀린 이유">돌려 말한 실패를 몰라 상태를 바꾸지 않았다</td>
+          <td data-label="고칠 방법"><span class="tag plan">Solar로 뜻 읽기</span></td>
+        </tr>
+        <tr>
+          <td data-label="문장">300m 안에서 매콤한 거</td>
+          <td data-label="틀린 이유">300m를 읽지 못해 500m 안에서 찾았다</td>
+          <td data-label="고칠 방법"><span class="tag plan">거리 규칙 더하기</span></td>
+        </tr>
+        <tr>
+          <td data-label="문장">가산초밥 모둠초밥 1만 2천원 비플 됩니다</td>
+          <td data-label="틀린 이유">목록에 없는 가게라 이름을 읽지 못했다</td>
+          <td data-label="고칠 방법"><span class="tag plan">음식점 목록과 맞추기</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <!-- 03 로드맵 -->
@@ -379,7 +485,7 @@ th:last-child,td:last-child{white-space:nowrap}
 
   <div class="lead">
     <h1>로드맵</h1>
-    <p>Solar Works에서 교안 순서대로 만들고, Day 6에 발표합니다.</p>
+    <p>Solar Works에서 교안 순서대로 만들고, 함께 쓰는 서버와 런치봇을 더했습니다. Day 6에 발표합니다.</p>
   </div>
 
   <div class="card">
@@ -408,7 +514,7 @@ th:last-child,td:last-child{white-space:nowrap}
         <tr>
           <td data-label="일정">Day 4</td>
           <td data-label="목표">10건 채점하고 고치기</td>
-          <td data-label="작업 내용">제보 10건을 채점하고 한 가지를 고쳐 다시 채점한다</td>
+          <td data-label="작업 내용">추천과 제보 10건을 채점하고 한 가지를 고쳐 다시 채점한다</td>
           <td data-label="상태"><span class="tag done">작업 완료</span></td>
         </tr>
         <tr>
@@ -416,6 +522,30 @@ th:last-child,td:last-child{white-space:nowrap}
           <td data-label="목표">현황판과 발표 화면</td>
           <td data-label="작업 내용">현황판을 갱신하고 발표 첫 화면과 로드맵 화면을 만든다</td>
           <td data-label="상태"><span class="tag done">작업 완료</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">추가</td>
+          <td data-label="목표">20건으로 다시 채점</td>
+          <td data-label="작업 내용">처음 보는 문장 10건을 더해 이해, 결과, 안전, 설명을 따로 잰다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">추가</td>
+          <td data-label="목표">제보를 모두 함께 보기</td>
+          <td data-label="작업 내용">제보를 DB 한곳에 쌓아 다른 브라우저에도 같은 결제 상태가 보이게 한다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">추가</td>
+          <td data-label="목표">디스코드 런치봇</td>
+          <td data-label="작업 내용">/추천, /제보, /확인을 시험 채널에 연결했다. 디스코드에서 직접 써 보는 일이 남았다</td>
+          <td data-label="상태"><span class="tag wait">시험 중</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">추가</td>
+          <td data-label="목표">밤 9시 메일</td>
+          <td data-label="작업 내용">결제가 안 됐다는 제보를 모아 보낸다. 시험 메일은 손으로 한 통 보냈고, 자동으로 보내기는 켜기 전이다</td>
+          <td data-label="상태"><span class="tag wait">진행 중</span></td>
         </tr>
         <tr>
           <td data-label="일정">Day 6</td>
@@ -463,6 +593,11 @@ th:last-child,td:last-child{white-space:nowrap}
       <p>목록에 없는 가게를 한 줄로 제보하면 이름을 읽지 못합니다. 지금은 &lsquo;찾는 가게가 없어요&rsquo;를 눌러 이름과 위치를 직접 적어야 합니다.</p>
       <p class="q">금천구 음식점 목록을 넣고 이름을 맞춰 보는 방법이 괜찮을까요?</p>
     </div>
+    <div class="help-card">
+      <h3>5) 뜻을 알아야 읽을 수 있는 말은 어디까지 AI에 맡길까?</h3>
+      <p>&lsquo;매운 거 말고&rsquo;, &lsquo;속 풀리는 거&rsquo; 같은 말은 정해 둔 규칙으로 읽지 못합니다. 규칙이 못 읽은 문장만 Solar에 보내고, 제보는 &lsquo;맞나요?&rsquo;를 눌러야 저장하려고 합니다.</p>
+      <p class="q">이렇게 나누는 기준이 괜찮을까요?</p>
+    </div>
   </div>
 </section>
 
@@ -492,9 +627,19 @@ th:last-child,td:last-child{white-space:nowrap}
       <a class="rstatus" href="app/index.html">서비스 열기 →</a>
     </div>
     <div class="result-card">
+      <div class="rname">함께 쓰는 서비스</div>
+      <div class="rdesc">보낸 제보가 모두에게 보이는 새 주소</div>
+      <a class="rstatus" href="https://meal-ticket-opal.vercel.app/app/" target="_blank" rel="noopener">새 주소 열기 →</a>
+    </div>
+    <div class="result-card">
       <div class="rname">채점 결과</div>
-      <div class="rdesc">제보 10건의 1차와 2차 점수</div>
+      <div class="rdesc">추천과 제보 10건의 1차와 2차 점수</div>
       <a class="rstatus" href="eval/score.html">채점표 열기 →</a>
+    </div>
+    <div class="result-card">
+      <div class="rname">20건 채점 자료</div>
+      <div class="rdesc">문장 20건과 정답, 채점하는 코드</div>
+      <a class="rstatus" href="https://github.com/dbp-jack/meal-ticket/tree/main/eval" target="_blank" rel="noopener">채점 폴더 열기 →</a>
     </div>
     <div class="result-card">
       <div class="rname">발표 첫 화면</div>

@@ -30,4 +30,13 @@
 | 12 | 밤 9시 메일 | server/lunch.js | server/mail.js, api/mail.js | 결제가 안 되는 매장을 한 통에 담고 하루에 한 통만 보낸다. 비플페이 주소로는 보내지 않는다 | 식권 개발 담당 | 없음 |
 | 13 | 서버, 런치봇, 메일 검사 | server 폴더 | server/test.js | 검사 66개가 모두 통과한다 | 식권 평가 담당 | 없음 |
 
-DB와 디스코드 연결은 계정이 준비된 뒤에 합니다.
+DB와 디스코드 시험 채널은 2026-12-29에 연결했습니다.
+
+## 4차: 다시 채점하고 발표 준비하기
+
+| 번호 | 작업 | 입력 | 출력 | 통과 기준 | 담당 | 스킬 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14 | 문장 20건을 네 가지로 채점 | src/rules.js, src/data.js | eval/cases20.js, eval/score20.js, work/score20-rule.csv | 추천 10건과 제보 10건의 결과가 정답과 나란히 있고 이해, 결과, 안전, 설명 점수가 따로 나온다 | 식권 평가 담당 | 없음 |
+| 15 | 메일을 Resend로 보내기 | server/mail.js | server/mail.js, server/test.js, package.json, README.md | 검사 68개가 모두 통과한다. 받는 주소가 비플페이면 보내지 않는다 | 식권 개발 담당 | 없음 |
+| 16 | 현황판 최신화 | work/run2.csv, work/metric.csv, work/score20-rule.csv | index.html, topic.html, draft.md | 현황판의 점수가 work 폴더의 값과 같다. 확인하지 않은 것은 시험 중이나 진행 중으로 적는다 | 식권 문서 담당 | 없음 |
+| 17 | 발표 화면과 대본 | topic.html, index.html | talk/intro.html, talk/roadmap.html, talk/script.md | 화면 두 장이 각각 한 화면에 들어가고 가장 작은 글자가 24px 이상이다. 숫자가 topic.html과 같다 | 식권 문서 담당 | 없음 |
