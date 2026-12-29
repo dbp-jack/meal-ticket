@@ -1,10 +1,17 @@
 /* share.js: 제보를 저장 서버와 주고받는다. 내 컴퓨터에서 서버 없이 열면 이 브라우저에만 저장한다 */
 const FIRST = JSON.parse(JSON.stringify(DATA.stores));
-/* 이 브라우저에 남기는 것: 가 볼게요 목록, 같은 사람인지 알 임의 값, 서버 없이 쓸 때의 제보. 이름은 저장하지 않는다 */
+/* 이 브라우저에 남기는 것: 가 볼게요 목록, 같은 사람인지 알 임의 값, 내가 보낸 제보, 서버 없이 쓸 때의 제보. 이름은 저장하지 않는다 */
 const BOX = {
   mem: {},
   get(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return this.mem[k] || []; } },
   set(k, v) { this.mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저 */ } },
+};
+/* 이 브라우저에서 보낸 제보. 쌓인 기록에 아직 남아 있는 것만 내 제보로 본다 */
+const Mine = {
+  said: { ok: '결제됐어요', no: '결제 안 됐어요', check: '결제 여부는 몰라요' },
+  of(s) { return [...BOX.get('ticketMine')].reverse().find(m => (s.log || []).some(e => e.id === m.id && e.res === m.result)) || null; },
+  add(m) { BOX.set('ticketMine', [...BOX.get('ticketMine'), m].slice(-50)); },
+  text(m) { return [this.said[m.result], m.menu, m.price && Rules.won(m.price)].filter(Boolean).join(', '); },
 };
 const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const typing = () => /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName);

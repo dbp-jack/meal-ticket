@@ -122,11 +122,18 @@ const vStore = (s, side) => {
     html += `<section class="tipbox"><h3>결제할 때</h3><p>주문하기 전에 "비플페이 식권 되나요?"라고 물어보세요. 12,000원을 넘으면 넘는 금액은 비플머니로 같이 결제돼요. 키오스크에서는 이 방법이 안 돼요.</p></section>`;
   }
 
-  // ── 비플페이 결제 경험
-  html += `<section class="did"><h3>비플페이로 결제해 봤나요?</h3><div class="two">
-    <button class="btn sub no" data-act="quick" data-v="no">${icon('no')}안 됐어요</button>
-    <button class="btn sub ok" data-act="quick" data-v="ok">${icon('ok')}됐어요</button>
-  </div></section>`;
+  // ── 비플페이 결제 경험: 내가 알렸으면 그 내용을, 오늘 제보가 있으면 그 결과를 먼저 보여 준다
+  const my = Mine.of(s), said = (s.log || []).filter(e => e.id && e.date === today()).map(e => e.res);
+  const more = t => `<button class="btn sub me" data-act="metoo">${t}</button>`;
+  if (my) {
+    html += `<section class="did"><h3>내가 알린 내용</h3><p>${esc(Rules.md(my.day))}, ${esc(Mine.text(my))}</p><div class="two">
+      <button class="btn sub" data-act="myundo" data-v="${my.id}">제보 취소</button>
+      <button class="btn sub" data-act="myedit" data-v="${esc(s.id)}">고치기</button>
+    </div>${my.day === today() ? '' : more('다시 결제해 봤어요')}</section>`;
+  } else if (said.includes('ok') || said.includes('no')) {
+    const what = said.includes('ok') && said.includes('no') ? '결제됐다는 제보와 안 됐다는 제보가 모두' : said.includes('ok') ? '결제됐다는 제보가' : '결제가 안 됐다는 제보가';
+    html += `<section class="did"><h3>오늘 들어온 제보가 있어요</h3><p>${what} 들어왔어요.</p>${more('나도 결제해 봤어요')}</section>`;
+  } else html += `<section class="did"><h3>비플페이로 결제해 봤나요?</h3>${didAsk()}</section>`;
 
   // ── 결제 기록
   html += `<section><h3>결제 기록</h3><ol class="hist">`;
@@ -163,6 +170,12 @@ const vStore = (s, side) => {
   return html;
 };
 
+const didAsk = () => `<div class="two">
+    <button class="btn sub no" data-act="quick" data-v="no">${icon('no')}안 됐어요</button>
+    <button class="btn sub ok" data-act="quick" data-v="ok">${icon('ok')}됐어요</button>
+  </div>`;
+/* 단추 자리만 바꾼다. 화면을 다시 그리면 맨 위로 올라간다 */
+ACT.metoo = (v, b) => { const el = b.closest('.did'); b.outerHTML = didAsk(); el.querySelector('[data-act="quick"]').focus(); };
 ACT.quick = (v) => {
   if (typeof startReport === 'function') startReport(S.sel, v);
 };

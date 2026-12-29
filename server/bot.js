@@ -87,6 +87,12 @@ function askSpot(s, p) {
   };
 }
 
+// 오늘 같은 결과로 이미 알린 가게. 답을 놓쳤어도 여기서 취소할 수 있다
+const again = (s, e) => ({
+  embeds: [{ color: COLOR[s.status], title: '오늘 이미 알려 주셨어요', description: `**${s.name}**\n${saidText(e.data)}` }],
+  components: rows([link('웹에서 보기', { store: s.id }), press('제보 취소', 'x|' + e.id)]),
+});
+
 function sent(r) {
   const s = r.state.stores.find(v => v.id === r.store), alt = others(r.state.stores, s);
   const change = r.before === r.after ? R.LABEL[r.after] : `${r.before ? R.LABEL[r.before] : '목록에 없던 곳'} → ${R.LABEL[r.after]}`;
@@ -96,9 +102,9 @@ function sent(r) {
   };
 }
 
-function startReport(stores, o) {
+function startReport(stores, o, ask) {
   const p = { result: o['결과'], menu: cleanMenu(o['메뉴']), price: o['가격'] || null }, L = findStores(stores, String(o['가게'] || ''));
-  if (L.length === 1) return askSpot(L[0], p);
+  if (L.length === 1) return ask(L[0], p);
   if (L.length) return { embeds: [{ color: COLOR.check, title: '어느 가게인가요?', description: '이름이 비슷한 곳이 있어요.' }], components: rows(L.slice(0, 5).map(s => press(s.name, pack('c', s.id, p)))) };
   const name = cleanName(o['가게']);
   return info(name ? `${name}: 목록에 없는 가게예요` : '가게 이름을 다시 적어 주세요', '웹에서 지도에 위치를 찍으면 새 가게로 추가돼요. 적은 내용은 이어져요.', link('웹에서 이어서 알리기', { new: name, result: p.result, ...(p.menu && { menu: p.menu }), ...(p.price && { price: p.price }) }));
@@ -110,6 +116,7 @@ async function handle(body, lunch) {
   const room = process.env.DISCORD_CHANNEL_ID; // 시험하는 동안에는 정한 채널에서만 답한다
   if (room && body.channel_id !== room) return { now: body.type === 4 ? { type: 8, data: { choices: [] } } : { type: 4, data: { flags: 64, content: `런치봇은 <#${room}> 채널에서 시험하고 있어요.` } } };
   const who = () => whoOf('discord', (body.member ? body.member.user : body.user).id), stores = async () => (await lunch.state()).stores;
+  const ask = async (s, p) => { const e = !p.menu && !p.price && await lunch.already(s.id, p.result, who()); return e ? again(s, e) : askSpot(s, p); }; // 메뉴나 가격을 더 적었으면 새로 받는다
 
   if (body.type === 4) { // 가게 이름을 적는 동안 보여 줄 목록. 3초 안에 답해야 해서, 늦으면 처음 목록으로 답한다
     const live = await Promise.race([stores(), new Promise(go => setTimeout(go, 1800, null))]), all = live || DATA.stores;
@@ -122,7 +129,7 @@ async function handle(body, lunch) {
     return { now: { type: 5, data: name === '제보' ? { flags: 64 } : {} }, later: async () => { // 제보는 보낸 사람에게만 보인다
       const all = await stores();
       if (name === '추천') return reco(all, o);
-      if (name === '제보') return startReport(all, o);
+      if (name === '제보') return startReport(all, o, ask);
       const L = findStores(all, String(o['가게'] || ''));
       return L.length ? look(all, L[0]) : info('아직 결제 기록이 없는 가게예요', '다녀왔다면 `/제보`로 알려 주세요.', link('웹에서 가게 찾기'));
     } };
@@ -144,7 +151,7 @@ async function handle(body, lunch) {
         return { embeds: [{ color: COLOR.ok, title: '어디서 드셨어요?', description: '비플페이로 결제됐는지 눌러 주세요.' }], components: rows(...L.map(s => [press(`${s.name} 됐어요`, `c|${s.id}|ok||`, 3), press('안 됐어요', `c|${s.id}|no||`)])) };
       }
       const s = all.find(v => v.id === store);
-      return s && p.result ? askSpot(s, p) : info('가게를 찾지 못했어요', '다시 시도해 주세요.');
+      return s && p.result ? ask(s, p) : info('가게를 찾지 못했어요', '다시 시도해 주세요.');
     } };
   }
   return { now: { type: 4, data: { ...info('모르는 요청이에요', ''), flags: 64 } } };

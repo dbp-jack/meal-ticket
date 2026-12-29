@@ -113,6 +113,12 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     ok('단추 값은 100자까지', ids(await said(cmd('제보', { 가게: 's01', 결과: 'ok', 메뉴: '아주긴메뉴이름'.repeat(4), 가격: 12000 }))).every(x => x.length <= 100));
     const far = (await said(cmd('제보', { 가게: '아주긴새가게이름'.repeat(5), 결과: 'ok', 메뉴: '아주긴메뉴이름'.repeat(4), 가격: 12000 }))).components[0].components[0].url, wide = (await said(cmd('추천', { 조건: '따뜻한 국물 '.repeat(14) }))).components[0].components.map(b => b.url || '');
     ok('링크는 512자까지', [far, ...wide].every(u => u.length <= 512), far.length);
+    // 이미 알린 가게를 다시 누른 경우
+    const before = db.rows.length, first = await said(tap(ids(await said(tap('c|s07|no||')))[0])), twice = await said(tap('c|s07|no||', '111', 0));
+    same('오늘 이미 알린 가게는 다시 묻지 않는다', [first.embeds[0].title, twice.embeds[0].title, db.rows.length - before], ['제보 고마워요', '오늘 이미 알려 주셨어요', 1]);
+    same('결과가 다르거나 다른 사람이면 묻는다', [(await said(tap('c|s07|ok||'))).embeds[0].title, (await said(tap('c|s07|no||', '222'))).embeds[0].title], ['여기 맞나요?', '여기 맞나요?']);
+    same('메뉴를 더 적으면 새로 받는다', (await said(cmd('제보', { 가게: 's07', 결과: 'no', 메뉴: '김밥' }))).embeds[0].title, '여기 맞나요?');
+    await said(tap(ids(twice)[0])); same('그 답에서 취소하면 돌아오고 다시 물어본다', [one(await lunch.state(), 's07').status, (await said(tap('c|s07|no||'))).embeds[0].title], ['ok', '여기 맞나요?']);
     process.env.DISCORD_CHANNEL_ID = '9'; const other = await cmd('추천'); delete process.env.DISCORD_CHANNEL_ID;
     ok('정한 채널이 아니면 나에게만 안내한다', !other.later && other.now.data.flags === 64);
     ok('명령 이름과 설명이 디스코드 길이에 맞다', COMMANDS.every(c => c.description.length <= 100 && c.options.every(o => o.description.length <= 100 && (o.choices || []).length <= 25))); }

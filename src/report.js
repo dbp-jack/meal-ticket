@@ -17,8 +17,9 @@ function pickBody() {
     const bits = d.said ? [SAID[d.p.result], d.p.menu, d.p.price && Rules.won(d.p.price)].filter(Boolean) : [], L = hits(d);
     return `${bits.length ? `<div class="read"><span>${icon('ok')}읽은 내용</span>${bits.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}<div class="sect"><h3>여기 중에 있나요?</h3></div><div class="rows">${L.length ? L.map(x => prow(x.s, x.d)).join('') : '<div class="empty"><b>목록에 없는 이름이에요</b><p>새 가게로 알려 주시면 추가할게요.</p></div>'}</div>`;
   }
-  const ids = BOX.get('ticketPlan'), all = nearList(), plan = all.filter(x => ids.includes(x.s.id)), rest = all.filter(x => !ids.includes(x.s.id)), went = rest.filter(x => x.s.status !== 'check'), todo = rest.filter(x => x.s.status === 'check'), shown = S.rep.more ? went : went.slice(0, 5);
+  const ids = BOX.get('ticketPlan'), near = nearList(), mine = near.map(x => ({ s: x.s, m: Mine.of(x.s) })).filter(x => x.m && x.m.day === today()), all = near.filter(x => !mine.some(y => y.s.id === x.s.id)), plan = all.filter(x => ids.includes(x.s.id)), rest = all.filter(x => !ids.includes(x.s.id)), went = rest.filter(x => x.s.status !== 'check'), todo = rest.filter(x => x.s.status === 'check'), shown = S.rep.more ? went : went.slice(0, 5);
   return `${plan.length ? `<div class="sect"><h3>가 보셨나요?</h3><small>이 기기에만 저장돼요</small></div><div class="plans">${plan.map(({ s }) => `<div class="plan">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small>비플페이로 결제됐나요?</small></span><button class="px" data-act="unplan" data-v="${s.id}" aria-label="${esc(s.name)} 확인하러 가기 취소">${icon('close')}</button><div class="two"><button class="btn s sub" data-act="planned" data-v="no:${s.id}">안 됐어요</button><button class="btn s" data-act="planned" data-v="ok:${s.id}">됐어요</button></div></div>`).join('')}</div>` : ''}
+  ${mine.length ? `<div class="sect"><h3>오늘 내가 알린 곳</h3><small>이 기기에서 보낸 제보</small></div><div class="plans">${mine.map(({ s, m }) => `<div class="plan">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small>${esc(Mine.text(m))}</small></span><div class="two"><button class="btn s sub" data-act="myundo" data-v="${m.id}">제보 취소</button><button class="btn s sub" data-act="myedit" data-v="${esc(s.id)}">고치기</button></div></div>`).join('')}</div>` : ''}
   <div class="sect"><h3>다녀온 곳 알려주기</h3><small>가까운 순</small></div><div class="rows">${shown.map(x => prow(x.s, x.d)).join('')}${went.length > shown.length ? '<button class="more" data-act="repmore">더 보기</button>' : ''}</div>
   ${todo.length ? `<div class="sect"><h3>확인이 필요한 곳</h3><small>가까운 순</small></div><p class="care">결제가 안 될 수 있어요. 주문 전에 비플페이가 되는지 물어보세요.</p><div class="rows">${todo.map(x => `<div class="rw">${prow(x.s, x.d)}<button class="go" data-act="plan" data-v="${x.s.id}" aria-label="${esc(x.s.name)}, 가서 확인해 볼게요">가 볼게요</button></div>`).join('')}</div>` : ''}`;
 }
@@ -95,6 +96,7 @@ ACT.send = async () => {
   try {
     const out = await Share.send({ store: known ? known.id : null, name: x.name, addr: x.addr || '', result: r.result, menu: r.menu.trim(), price, spot: r.spot === 'new' ? { lat: r.pos.lat, lon: r.pos.lon } : r.spot, replace: r.edit });
     BOX.set('ticketPlan', BOX.get('ticketPlan').filter(v => v !== x.id));
+    Mine.add({ id: out.id, result: r.result, menu: r.menu.trim(), price, spot: r.spot, pos: r.spot === 'new' ? { lat: r.pos.lat, lon: r.pos.lon } : null, day: today() });
     Object.assign(r, { step: 4, edit: null, price: price ? Rules.won(price) : '', sent: { no: out.id, id: out.store, before: out.before, after: out.after, text: State.say(out) } });
   } catch (e) { toast(e.message); }
   r.wait = false; render();
@@ -102,5 +104,16 @@ ACT.send = async () => {
 ACT.edit = () => toStep(3, { edit: S.rep.sent.no });
 ACT.undo = async () => {
   try { await Share.undo(S.rep.sent.no); S.rep = newReport(); toast('제보를 취소했어요.'); } catch (e) { toast(e.message); }
+  render();
+};
+/* 가게 화면과 제보 첫 화면에서 내 제보를 고치거나 취소한다 */
+ACT.myedit = id => {
+  const s = storeById(id), m = s && Mine.of(s); if (!m) return;
+  S.rep = { ...newReport(), step: 3, pick: s, pos: m.pos ? { ...m.pos, moved: true } : s.lat ? { lat: s.lat, lon: s.lon } : null, spot: m.spot, result: m.result, menu: m.menu, price: m.price ? Rules.won(m.price) : '', edit: m.id, sent: { no: m.id, id } };
+  S.tab = 'report'; S.open = false; render();
+};
+ACT.myundo = async (v, b) => {
+  b.disabled = true;
+  try { await Share.undo(Number(v)); if (S.rep && S.rep.sent) S.rep = newReport(); toast('제보를 취소했어요.'); } catch (e) { b.disabled = false; toast(e.message); }
   render();
 };
