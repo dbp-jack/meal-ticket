@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발표 자료 모음 · 식권 어디서 써? · 정민수</title>
+<style>
+*{box-sizing:border-box}
+:root{--dark:#103e34;--ink:#122e28;--brand:#08664c;--lime:#d6f483;--muted:#385549;--line:#c9d8ce}
+body{margin:0;color:var(--ink);background:#f6f8f2;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:24px;line-height:1.5;word-break:keep-all;letter-spacing:-.025em}
+h1,h2,p,ol{margin:0}
+a{color:inherit;text-decoration:none}
+.slide{display:flex;flex-direction:column;justify-content:space-between;min-height:100vh;padding:clamp(22px,4vh,54px) 5vw}
+.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:clamp(13px,2vh,28px)}
+.brand{font-size:26px;font-weight:850;letter-spacing:-.055em;white-space:nowrap}
+.brand span{color:var(--brand)}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:2.4vw;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(22px,3vw,40px);box-shadow:0 2px 0 #dbeafd}
+.card h2{font-size:clamp(26px,2.2vw,36px);letter-spacing:-.04em;margin-bottom:10px}
+.card p{font-size:17px;color:var(--muted);margin-bottom:18px}
+.card .desc{font-size:15px;color:var(--ink);line-height:1.6}
+.card .meta{font-size:14px;color:var(--muted);margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.btn{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:750;background:var(--brand);color:#fff;padding:13px 24px;border-radius:11px}
+.btn:hover{background:#075941}
+.btn.ghost{background:#e7eee6;color:#123e30}
+.btn.ghost:hover{background:#d5e3d4}
+.bottom{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.back{font-size:16px;color:var(--brand);font-weight:700}
+.back:hover{text-decoration:underline}
+.note{font-size:15px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;max-width:340px}
+@media(max-width:760px){
+  body{font-size:18px}
+  .slide{padding:24px 20px}
+  .brand{font-size:20px}
+  .main{grid-template-columns:1fr}
+  .bottom{flex-direction:column;align-items:stretch}
+}
+</style>
+</head>
+<body>
+<main class="slide">
+<header class="top">
+  <div class="brand"><span>식권 어디서 써?</span> · 정민수</div>
+  <div style="font-size:15px;color:var(--muted)">SeSAC 금천캠퍼스 · Day 6 발표 자료</div>
+</header>
+
+<div class="main">
+  <div class="card">
+    <h2>7분 발표 대본</h2>
+    <p>talk/script.md</p>
+    <p class="desc">발표 순서에 따라 읽고 보여줄 내용이 적혀 있습니다. 과제 정의, 추천·제보 시연, 평가와 개선, 기록, 로드맵 순서로 구성되어 있습니다.</p>
+    <a class="btn" href="script.md">대본 보기</a>
+    <div class="meta">Markdown · 94줄 · Day 6 발표에서 보고 읽는 글</div>
+  </div>
+
+  <div class="card">
+    <h2>발표 첫 화면</h2>
+    <p>talk/intro.html</p>
+    <p class="desc">문제, PoC로 확인할 것, 입력과 출력, 목표를 담은 발표 도입 화면입니다. 식권 12,000원과 추천·제보 예시가 함께 보입니다.</p>
+    <a class="btn" href="intro.html">발표 화면 보기</a>
+    <div class="meta">HTML · 독립 실행형 · 현황판과 연결</div>
+  </div>
+
+  <div class="card">
+    <h2>로드맵</h2>
+    <p>talk/roadmap.html</p>
+    <p class="desc">일주일 뒤, 한 달 뒤, 세 달 뒤에 할 일과 그 시점에 달라지는 점을 담은 발표 마무리 화면입니다. 어두운 배경에 세 단계로 보여줍니다.</p>
+    <a class="btn" href="roadmap.html">로드맵 보기</a>
+    <div class="meta">HTML · 독립 실행형 · 발표 마지막 화면</div>
+  </div>
+
+  <div class="card">
+    <h2>현황판</h2>
+    <p>index.html</p>
+    <p class="desc">지금 값과 목표, 결과물 링크, 막힌 것까지 한눈에 보는 과제 현황판입니다. 왼쪽 메뉴에서 과제 한 줄, 지금과 목표, 로드맵, 결과물 링크를 옮겨 다닐 수 있습니다.</p>
+    <a class="btn ghost" href="../index.html">현황판 보기</a>
+    <div class="meta">HTML · 대시보드 · 5개 탭</div>
+  </div>
+</div>
+
+<div class="bottom">
+  <div class="note">
+    <strong>열리는 방식</strong><br>
+    대본은 텍스트로, 나머지 세 파일은 브라우저에서 바로 열립니다. 각각 독립 실행형 HTML이라 파일 더블클릭으로도 볼 수 있습니다.
+  </div>
+  <a class="back" href="../index.html">현황판으로 돌아가기</a>
+</div>
+</main>
+</body>
+</html>
