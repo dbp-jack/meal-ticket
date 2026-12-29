@@ -52,7 +52,7 @@
 | --- | --- |
 | DATABASE_URL | 제보를 쌓는 DB 주소 |
 | LUNCH_SECRET | 같은 사람인지 알아보는 값을 되돌릴 수 없게 바꿀 때 |
-| DISCORD_PUBLIC_KEY, DISCORD_CHANNEL_ID | 디스코드가 보낸 요청인지 확인할 때, 런치봇이 답할 채널 |
+| DISCORD_PUBLIC_KEY, DISCORD_CHANNEL_ID | 디스코드가 보낸 요청인지 확인할 때, 시험하는 동안 런치봇이 답할 채널(지우면 모든 채널에서 답함) |
 | GMAIL_USER, GMAIL_APP_PASSWORD, MAIL_TO | 메일을 보내는 계정과 받는 주소 |
 | CRON_SECRET | 메일 보내기를 아무나 부르지 못하게 막을 때 |
 
