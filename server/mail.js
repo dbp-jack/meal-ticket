@@ -9,16 +9,16 @@ function queue(stores, events) {
   for (const e of events) if (e.type === 'mail' && e.data.step === 'sent' && e.data.mode === MODE) for (const x of e.data.items) done.set(x.id, Math.max(x.upto, done.get(x.id) ?? -1));
   return stores.filter(s => s.no > 0 && !R.usable(s)).map(s => {
     const no = s.log.filter(x => x.res === 'no').pop(), last = no || s.log[s.log.length - 1] || {};
-    return { id: s.id, name: s.name, addr: s.addr || '확인 필요', day: last.date || '', upto: no ? no.id : 0 };
+    return { id: s.id, name: s.name, addr: s.addr || '확인 필요', day: last.date || '', upto: no ? no.id : 0, count: s.no, state: s.status === 'no' ? '결제 불가' : '확인 필요' };
   }).filter(x => x.upto > (done.get(x.id) ?? -1));
 }
 
 function letter(rows, day) {
-  const subject = `[시험] [비플식권] 결제가 안 되는 매장 ${rows.length}곳 확인 요청 (${R.md(day)})`;
-  const hello = '안녕하세요. SeSAC 금천캠퍼스 교육생입니다. 비플식권 결제가 안 된 매장을 알려드립니다. 가맹 상태와 지도 정보를 확인해 주세요.';
+  const subject = `[시험] [비플식권] 결제가 안 됐다는 제보 ${rows.length}곳 확인 요청 (${R.md(day)})`;
+  const hello = '안녕하세요. SeSAC 금천캠퍼스 교육생입니다. 비플식권 결제가 안 됐다는 제보가 있는 매장을 알려드립니다. 가맹 상태와 지도 정보를 확인해 주세요.';
   const cell = 'padding:10px 12px;border-bottom:1px solid #e8ede7;text-align:left;';
-  const text = [hello, '', ...rows.map(x => `- ${x.name} | ${x.addr} | ${R.md(x.day)}`), '', `교육생 제보 전체: ${WEB}`].join('\n');
-  const html = `<div style="max-width:600px;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:15px;line-height:1.6;color:#16201a"><p>${esc(hello)}</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#ebf0ea">${['매장', '주소', '확인한 날'].map(t => `<th style="${cell}">${t}</th>`).join('')}</tr>${rows.map(x => `<tr><td style="${cell}font-weight:600">${esc(x.name)}</td><td style="${cell}">${esc(x.addr)}</td><td style="${cell}white-space:nowrap">${esc(R.md(x.day))}</td></tr>`).join('')}</table><p><a href="${WEB}" style="color:#0a854a">교육생 제보 전체 보기</a></p></div>`;
+  const text = [hello, '', ...rows.map(x => `- ${x.name} | ${x.addr} | ${R.md(x.day)} | ${x.count}명 제보, ${x.state}`), '', `교육생 제보 전체: ${WEB}`].join('\n');
+  const html = `<div style="max-width:600px;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:15px;line-height:1.6;color:#16201a"><p>${esc(hello)}</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#ebf0ea">${['매장', '주소', '확인한 날', '제보'].map(t => `<th style="${cell}">${t}</th>`).join('')}</tr>${rows.map(x => `<tr><td style="${cell}font-weight:600">${esc(x.name)}</td><td style="${cell}">${esc(x.addr)}</td><td style="${cell}white-space:nowrap">${esc(R.md(x.day))}</td><td style="${cell}white-space:nowrap">${x.count}명, ${x.state}</td></tr>`).join('')}</table><p><a href="${WEB}" style="color:#0a854a">교육생 제보 전체 보기</a></p></div>`;
   return { subject, text, html };
 }
 
