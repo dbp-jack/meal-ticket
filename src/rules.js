@@ -187,9 +187,10 @@ const Rules = (() => {
     '도시락'
   ];
 
+  const SHORT = { 평냉: '평양냉면', 비냉: '비빔냉면', 김찌: '김치찌개', 된찌: '된장찌개' }; // 줄여 부르는 메뉴
   const readMenu = (text, store) => {
     if (!text) return '';
-    let cleaned = text;
+    let cleaned = text.replace(/평냉|비냉|김찌|된찌/g, x => SHORT[x]);
     // store가 있으면 가게 이름/별명을 글에서 제거
     if (store) {
       const exclusions = new Set();
@@ -230,7 +231,7 @@ const Rules = (() => {
     '햄버거': '패스트푸드', '버거': '패스트푸드',
     '빵': '베이커리',
     '편의점': '편의점', '도시락': '편의점',
-    '카페': '카페', '커피': '카페', '음료': '카페',
+    '카페': '카페', '커피': '카페', '음료': '카페', '아아': '카페', '뜨아': '카페',
   };
   const WORD_MAP = {
     '국물': '국물', '뜨끈': '국물', '따뜻': '국물', '뜨뜻': '국물', '따끈': '국물', '전골': '국물',
@@ -414,6 +415,8 @@ const Rules = (() => {
           whyParts.push('메뉴에 ' + menuItem.name + (last >= 0 && last < 11172 && last % 28 ? '이' : '가') + ' 있어요');
         }
       }
+      if (q.cat) whyParts.push({ 패스트푸드: '햄버거 같은 패스트푸드', 카페: '커피를 파는 카페', 베이커리: '빵을 파는 베이커리' }[q.cat] || q.cat);
+      if (q.not.length) whyParts.push(q.not.join('·') + ' 뺌');
       if (q.words.includes('국물')) {
         whyParts.push('국물 메뉴(' + s.main + ')');
       }

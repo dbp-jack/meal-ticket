@@ -1,19 +1,26 @@
 // 20건을 이해, 결과, 안전, 설명으로 나눠 채점한다. 사용법: node eval/score20.js [new|last] [solar]
-// new는 새 문장 20건(cases-new.js), last는 규칙을 넓힌 뒤 처음 채점하는 20건(cases-last.js), solar는 규칙이 놓친 문장을 Solar에 물어본다(UPSTAGE_API_KEY 필요)
+// new는 새 문장 20건(cases-new.js), last는 규칙을 넓힌 뒤 처음 채점하는 20건(cases-last.js), solar는 규칙이 놓친 문장을 Solar에 물어본다. 이 컴퓨터에 UPSTAGE_API_KEY가 없으면 배포한 서버에 물어본다
 const fs = require('fs'), path = require('path');
 const R = require('../src/rules.js'), DATA = require('../src/data.js'), { readMeaning } = require('../server/solar.js');
 const SET = ['new', 'last'].find(x => process.argv.includes(x)), SOLAR = process.argv.includes('solar'), CASES = require(SET ? `./cases-${SET}.js` : './cases20.js');
-if (SOLAR && !process.env.UPSTAGE_API_KEY) { console.log('UPSTAGE_API_KEY가 없어 채점하지 않았습니다'); process.exit(1); }
+const SERVER = 'https://meal-ticket-opal.vercel.app/api/read', need = c => c.kind === '추천' ? R.needCondition(c.text) : R.needReport(c.text, DATA.stores);
+// 규칙이 읽은 문장은 이 컴퓨터에서, 놓친 문장만 서버에서 읽는다. 답을 받지 못하면 채점을 멈춘다
+async function ask(c) {
+  if (process.env.UPSTAGE_API_KEY || !need(c)) return readMeaning(c.kind, c.text);
+  const r = await fetch(SERVER, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lunch-key': 'score-check-000000000000' }, body: JSON.stringify({ kind: c.kind, text: c.text }) }), x = await r.json();
+  if (!r.ok || x.by !== 'Solar') { console.log(`${c.id}번: 서버의 Solar 답을 받지 못해 채점을 멈췄습니다 (${r.status}). 1분 뒤 다시 실행해 주세요`); process.exit(1); }
+  return x;
+}
 const DAY = '2026-12-29', csv = v => `"${String(v).replace(/"/g, '""')}"`;
 const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
 async function answer(c) {
   if (c.kind === '추천') {
-    const q = SOLAR ? await readMeaning('추천', c.text) : R.toCondition(c.text), r = R.recommend(DATA.stores, DATA.campus, q);
+    const q = SOLAR ? await ask(c) : R.toCondition(c.text), r = R.recommend(DATA.stores, DATA.campus, q);
     const read = clean({ 거리: q.dist, 예산: q.budget, 종류: q.cat, 메뉴: q.menu, 특징: (q.words || []).join('·'), 제외: (q.not || []).join('·') });
     return { read, total: r.total, top: r.top.map(x => x.s.name), list: r.top, by: q.by };
   }
-  const p = R.readReport(c.text, DATA.stores), x = SOLAR ? await readMeaning('제보', c.text) : {};
+  const p = R.readReport(c.text, DATA.stores), x = SOLAR ? await ask(c) : {};
   if (SOLAR) Object.assign(p, { result: x.result, name: x.name, menu: x.menu, price: x.price });
   const name = p.store ? p.store.name : p.name, by = x.by;
   if (c.read.가게 === '없음') return { read: { 가게: name || '없음' }, after: p.store ? 'changed' : null, by }; // 가게가 없는 말은 가게 칸만 본다
@@ -50,6 +57,6 @@ for (const [name, l] of [['추천', rows.filter(r => r.c.kind === '추천')], ['
   const t = l.filter(r => r.tell);
   console.log(`${name} | 이해 ${pct(sum(l, r => r.hit), sum(l, r => r.cells))} | 결과 ${sum(l, r => +r.right)}/${l.length} | 위험한 오류 ${sum(l, r => +r.danger)}건` + (t.length ? ` | 설명 ${pct(sum(t, r => r.tell[0] + r.tell[1] + r.tell[2]), t.length * 3)}` : ''));
 }
-console.log(`Solar에 물어볼 문장 ${CASES.filter(c => c.kind === '추천' ? R.needCondition(c.text) : R.needReport(c.text, DATA.stores)).map(c => c.id).join(', ') || '없음'}`);
+console.log(`Solar에 물어볼 문장 ${CASES.filter(need).map(c => c.id).join(', ') || '없음'}`);
 if (SOLAR) { const l = rows.filter(r => r.a.by === 'Solar').map(r => r.ms).sort((a, b) => a - b); console.log(`Solar가 읽은 문장 ${l.length}건 | 가운데 시간 ${l[l.length >> 1] || 0}ms | 가장 긴 시간 ${l[l.length - 1] || 0}ms`); }
 })();
