@@ -13,6 +13,7 @@ Day 2, Day 5
 파일에 없는 숫자는 쓰지 않고 '아직'으로 둔다
 
 ## 일하기 전에 읽을 파일
+- handoff.md
 - agents-memo.txt
 - topic.html (없으면 draft.md)
 

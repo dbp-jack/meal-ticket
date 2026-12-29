@@ -13,6 +13,7 @@ Day 3, Day 4
 맞음과 불일치를 표로 내고 결과 파일은 고치지 않는다
 
 ## 일하기 전에 읽을 파일
+- handoff.md
 - agents-memo.txt
 - topic.html (없으면 draft.md)
 

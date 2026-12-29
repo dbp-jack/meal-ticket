@@ -13,6 +13,7 @@ Day 3, Day 4
 시킨 작업 하나만 만들고 앞 작업은 그대로 둔다
 
 ## 일하기 전에 읽을 파일
+- handoff.md
 - agents-memo.txt
 - topic.html (없으면 draft.md)
 

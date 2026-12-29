@@ -13,6 +13,7 @@ Day 3, Day 4
 대화만으로 상태를 바꾸지 않고 규칙을 통과한 제보로만 바꾼다
 
 ## 일하기 전에 읽을 파일
+- handoff.md
 - agents-memo.txt
 - topic.html (없으면 draft.md)
 

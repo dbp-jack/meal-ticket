@@ -13,6 +13,7 @@ Day 3
 모르는 값은 지어내지 않고 비워 둔다
 
 ## 일하기 전에 읽을 파일
+- handoff.md
 - agents-memo.txt
 - topic.html (없으면 draft.md)
 

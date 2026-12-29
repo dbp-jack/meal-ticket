@@ -13,6 +13,7 @@ Day 2, Day 3
 질문은 한 번에 하나만 하고 추천 답을 붙인다
 
 ## 일하기 전에 읽을 파일
+- handoff.md
 - agents-memo.txt
 - topic.html (없으면 draft.md)
 

@@ -13,6 +13,7 @@ Day 2, Day 3
 반론과 고칠 점을 3개까지만 내고 파일은 고치지 않는다
 
 ## 일하기 전에 읽을 파일
+- handoff.md
 - agents-memo.txt
 - topic.html (없으면 draft.md)
 
