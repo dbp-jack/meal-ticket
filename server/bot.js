@@ -34,6 +34,9 @@ const rows = (...list) => list.filter(x => x.length).map(components => ({ type: 
 const info = (title, description, ...buttons) => ({ embeds: [{ color: COLOR.check, title, ...(description && { description }) }], components: rows(buttons) });
 const farOf = s => s.lat ? R.meters(s, DATA.campus) : null;
 const walk = d => `캠퍼스에서 ${R.distText(d)}, 걸어서 약 ${R.walkMin(d)}분`;
+// 카카오맵 링크. 이름의 쉼표와 빗금은 주소를 나누는 글자라 빼고, 괄호는 디스코드 링크가 끊기지 않게 바꾼다
+const spotUrl = s => encodeURIComponent(s.name.replace(/[,/]/g, ' ').slice(0, 15)).replace(/[()]/g, c => (c === '(' ? '%28' : '%29')) + `,${s.lat},${s.lon}`;
+const maps = s => s.lat ? `[카카오맵](https://map.kakao.com/link/map/${spotUrl(s)}) · [걸어가는 길](https://map.kakao.com/link/by/walk/${spotUrl(DATA.campus)}/${spotUrl(s)})${s.check === '추정' ? ' (위치 추정)' : ''}` : '';
 const saidText = p => [SAID[p.result], p.menu, p.price && R.won(p.price)].filter(Boolean).join(', ');
 const pack = (k, id, p) => [k, id, p.result, p.price || '', p.menu || ''].join('|').slice(0, 100);
 const unpack = id => { const [k, store, result, price, menu] = id.split('|'); return { k, store, p: { result, price: Number(price) || null, menu: menu || '' } }; };
@@ -59,7 +62,7 @@ function reco(stores, o) {
   if (!r.top.length) return info('조건에 맞는 곳이 없어요', `${line}\n거리를 1km로 넓히거나 조건을 줄여 보세요.`, link('웹에서 찾기', web));
   return {
     embeds: [{ color: COLOR.ok, title: r.total > 3 ? `식권 되는 곳 ${r.total}곳 중 3곳` : `식권 되는 곳 ${r.total}곳`, description: line,
-      fields: r.top.map((x, i) => ({ name: `${i + 1}. ${x.s.name}`, value: [R.menuText(x.s), `${R.priceText(x.s)}, ${x.d}m 걸어서 약 ${R.walkMin(x.d)}분`, R.when(x.s)].join('\n') })) }],
+      fields: r.top.map((x, i) => ({ name: `${i + 1}. ${x.s.name}`, value: [R.menuText(x.s), `${R.priceText(x.s)}, ${x.d}m 걸어서 약 ${R.walkMin(x.d)}분`, R.when(x.s), maps(x.s)].join('\n') })) }],
     components: rows([link('지도에서 보기', web), link('내 위치로 찾기', { ...web, here: 1 }), press('결제 결과 알려주기', 'a|' + r.top.map(x => x.s.id).join(','))]),
   };
 }
@@ -68,7 +71,7 @@ function look(stores, s) {
   const d = farOf(s), menus = s.menus.slice(0, 6).map(m => `${m.name} ${m.price ? R.won(m.price) : '가격 미확인'}`).join('\n'), alt = others(stores, s);
   return {
     embeds: [{ color: COLOR[s.status], title: s.name, description: `**${R.LABEL[s.status]}**\n${R.when(s)}`,
-      fields: [{ name: '위치', value: [s.addr || '아직 몰라요', d === null ? '' : walk(d)].filter(Boolean).join('\n') }, { name: '메뉴', value: menus || '아직 확인하지 못했어요' }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
+      fields: [{ name: '위치', value: [s.addr || '아직 몰라요', d === null ? '' : walk(d), maps(s)].filter(Boolean).join('\n') }, { name: '메뉴', value: menus || '아직 확인하지 못했어요' }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
     components: rows([link('지도에서 보기', { store: s.id }), press('됐어요', `c|${s.id}|ok||`, 3), press('안 됐어요', `c|${s.id}|no||`)]),
   };
 }
@@ -77,7 +80,7 @@ function look(stores, s) {
 function askSpot(s, p) {
   const d = farOf(s), web = { report: s.id, result: p.result, ...(p.menu && { menu: p.menu }), ...(p.price && { price: p.price }) };
   return {
-    embeds: [{ color: COLOR.check, title: d === null ? '아직 위치를 모르는 가게예요' : '여기 맞나요?', description: [`**${s.name}**`, s.addr || '주소를 아직 몰라요', d === null ? '' : walk(d)].filter(Boolean).join('\n'), fields: [{ name: '보낼 내용', value: saidText(p) }] }],
+    embeds: [{ color: COLOR.check, title: d === null ? '아직 위치를 모르는 가게예요' : '여기 맞나요?', description: [`**${s.name}**`, s.addr || '주소를 아직 몰라요', d === null ? '' : walk(d), maps(s)].filter(Boolean).join('\n'), fields: [{ name: '보낼 내용', value: saidText(p) }] }],
     components: rows(d === null
       ? [press('결제 결과만 보내기', pack('s', s.id, p), 3), link('지도에 위치 찍기', web)]
       : [press('네, 여기예요', pack('y', s.id, p), 3), link('다른 곳이에요', web), press('위치는 몰라요', pack('s', s.id, p))]),
@@ -88,7 +91,7 @@ function sent(r) {
   const s = r.state.stores.find(v => v.id === r.store), alt = others(r.state.stores, s);
   const change = r.before === r.after ? R.LABEL[r.after] : `${r.before ? R.LABEL[r.before] : '목록에 없던 곳'} → ${R.LABEL[r.after]}`;
   return {
-    embeds: [{ color: COLOR[r.after], title: '제보 고마워요', description: State.say(r), fields: [{ name: '결제 상태', value: change }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
+    embeds: [{ color: COLOR[r.after], title: '제보 고마워요', description: [State.say(r), maps(s)].filter(Boolean).join('\n'), fields: [{ name: '결제 상태', value: change }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
     components: rows([link('웹에서 보기', { store: s.id }), press('제보 취소', 'x|' + r.id)]),
   };
 }
