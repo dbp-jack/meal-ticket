@@ -49,6 +49,14 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     ok('기록은 지우지 않고 쌓는다', db.rows.filter(x => x.type === 'report').length === 5 && db.rows.filter(x => x.type === 'cancel').length === 3, db.rows.length);
     ok('누가 보냈는지는 밖으로 나가지 않는다', !JSON.stringify(await lunch.state()).includes(a) && !JSON.stringify(r4).includes(a)); }
 
+  { const { lunch, db } = start(), a = whoOf('web', 'a'), b = whoOf('web', 'b'), no = (store, who) => lunch.report({ store, result: 'no' }, who, '웹');
+    await no('s02', a); const again = await no('s02', a), back = await lunch.cancel(again.id, a, '웹');
+    same('같은 제보를 두 번 보내고 한 번 취소하면 처음 상태로 돌아온다', [again.after, back.after, db.rows.filter(x => x.type === 'cancel').length], ['check', 'ok', 2]);
+    await no('s02', b); await no('s02', a); const last = await no('s02', a);
+    same('함께 취소해도 다른 사람의 제보는 남는다', [last.after, (await lunch.cancel(last.id, a, '웹')).after], ['no', 'check']);
+    await no('s03', a); const wrong = await no('s03', a), right = await lunch.report({ store: 's03', result: 'ok', replace: wrong.id }, a, '웹');
+    same('두 번 보낸 제보를 고쳐도 앞의 제보가 남지 않는다', [right.after, one(right.state, 's03').no], ['ok', 0]); }
+
   // 3. 새 가게, 위치, 메뉴
   { const { lunch } = start(), [a, b, c] = ['a', 'b', 'c'].map(x => whoOf('web', x)), at = { lat: 37.4712, lon: 126.8982 };
     const n = await lunch.report({ name: '가산초밥', addr: '시흥대로 399', result: 'ok', menu: '모둠초밥', price: 12000, spot: at }, a, '웹'), s = one(n.state, n.store);

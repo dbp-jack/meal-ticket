@@ -61,16 +61,20 @@ const Share = {
   },
   async send(x) {
     if (this.on) { const r = await this.call('report', x); this.take(r.state); return r; }
-    const list = BOX.get('ticketEvents'), id = list.length + (x.replace ? 2 : 1), s = x.store ? storeById(x.store) : null;
+    const list = this.off(BOX.get('ticketEvents'), x.replace), id = list.length + 1, s = x.store ? storeById(x.store) : null;
     const shop = s && !s.fresh ? {} : { shop: s ? { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon } : { name: x.name, addr: x.addr, ...(x.spot || {}) } };
-    if (x.replace) list.push({ id: id - 1, type: 'cancel', ref: x.replace });
     list.push({ id, type: 'report', store: s ? s.id : 'n' + id, who: 'me', via: '웹', day: today(), data: { result: x.result, menu: x.menu, price: x.price, spot: x.spot, ...shop } });
     return { id, ...this.keep(list).get(id) };
   },
+  /* 취소를 더한 목록. 같은 가게에 같은 결과로 여러 번 보냈으면 함께 취소한다 */
+  off(list, id) {
+    const live = list.filter(e => e.type === 'report' && !list.some(c => c.ref === e.id)), e = live.find(x => x.id === id);
+    const all = e ? live.filter(x => x.store === e.store && x.data.result === e.data.result) : [];
+    return [...list, ...all.map((x, i) => ({ id: list.length + 1 + i, type: 'cancel', ref: x.id }))];
+  },
   async undo(id) {
     if (this.on) { const r = await this.call('cancel', { id }); this.take(r.state); return; }
-    const list = BOX.get('ticketEvents');
-    this.keep([...list, { id: list.length + 1, type: 'cancel', ref: id }]);
+    this.keep(this.off(BOX.get('ticketEvents'), id));
   },
 
   /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?new=새 가게 이름 */
