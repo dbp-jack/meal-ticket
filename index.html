@@ -189,6 +189,9 @@ th:last-child,td:last-child{white-space:nowrap}
     <a class="tab" href="#work" data-section="work">
       결과물 링크<span class="idx">05</span>
     </a>
+    <a class="tab" href="#review" data-section="review">
+      일주일 회고<span class="idx">06</span>
+    </a>
   </nav>
 
   <div class="footer-brand">SeSAC × Upstage</div>
@@ -550,8 +553,8 @@ th:last-child,td:last-child{white-space:nowrap}
         <tr>
           <td data-label="일정">Day 6</td>
           <td data-label="목표">5분 발표</td>
-          <td data-label="작업 내용">과제 소개, 제작 과정과 작업 흐름, 서비스 시연, 디스코드와 메일, 평가와 로드맵 순서로 발표한다</td>
-          <td data-label="상태"><span class="tag plan">예정</span></td>
+          <td data-label="작업 내용">과제 소개, 제작 과정과 작업 흐름, 서비스 시연, 디스코드와 메일, 평가와 로드맵 순서로 발표했다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
         </tr>
       </tbody>
     </table>
@@ -669,6 +672,36 @@ th:last-child,td:last-child{white-space:nowrap}
   </div>
 </section>
 
+<!-- 06 일주일 회고 -->
+<section class="section" id="review">
+  <div class="top">
+    <div class="top-title">과제 현황판</div>
+    <div class="top-meta">
+      <span class="top-date">2026. 12. 29.</span>
+      담당자 <span class="name">정민수</span>
+    </div>
+  </div>
+
+  <div class="lead">
+    <h1>일주일 회고</h1>
+  </div>
+
+  <div class="card" style="padding:8px 28px">
+    <div style="padding:18px 0">
+      <h3 style="margin:0 0 6px;font-size:18px">처음 계획과 결과의 차이</h3>
+      <p style="margin:0;font-size:17px;line-height:1.7">추천과 제보 10건 중 9건을 바르게 읽는 것이 목표였고 7건에서 9건으로 올려 달성했다. 하지만 처음 보는 문장까지 넣은 20건에서는 목표 18건에 못 미치는 15건이었다.</p>
+    </div>
+    <div style="padding:18px 0">
+      <h3 style="margin:0 0 6px;font-size:18px">남은 한계</h3>
+      <p style="margin:0;font-size:17px;line-height:1.7">&lsquo;매운 거 말고&rsquo;, &lsquo;속 풀리는 뜨거운 거&rsquo;처럼 뜻을 알아야 하는 말은 정해 둔 규칙으로 읽지 못한다. 교육생 5명에게 써 보게 하는 시험도 아직 하지 못했다.</p>
+    </div>
+    <div style="padding:18px 0">
+      <h3 style="margin:0 0 6px;font-size:18px">2주차에 가져갈 것</h3>
+      <p style="margin:0;font-size:17px;line-height:1.7">만들기 전에 지금 걸리는 시간부터 재고, 처음 보는 사례로도 시험하기</p>
+    </div>
+  </div>
+</section>
+
 </main>
 </div>
 
@@ -679,7 +712,8 @@ th:last-child,td:last-child{white-space:nowrap}
     metrics: document.getElementById('metrics'),
     schedule: document.getElementById('schedule'),
     help: document.getElementById('help'),
-    work: document.getElementById('work')
+    work: document.getElementById('work'),
+    review: document.getElementById('review')
   };
   var tabs = document.querySelectorAll('.tab');
 
