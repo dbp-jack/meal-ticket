@@ -1,6 +1,6 @@
 // bot.js: 런치봇의 명령과 단추. 답은 웹과 같은 규칙, 같은 제보 기록에서 만든다
 const R = require('../src/rules.js'), State = require('../src/state.js'), DATA = require('../src/data.js');
-const { whoOf } = require('./lunch.js'), { cleanMenu, cleanName } = require('./clean.js');
+const { readMeaning } = require('./solar.js'), { whoOf } = require('./lunch.js'), { cleanMenu, cleanName } = require('./clean.js');
 
 const WEB = 'https://meal-ticket-opal.vercel.app/app/';
 const COLOR = { ok: 0x0a854a, one: 0x0a854a, check: 0xe09a17, no: 0xd9604e };
@@ -53,12 +53,12 @@ function findStores(stores, text) {
   return same.length ? same : byDistance(stores).map(x => x.s).filter(s => names(s).some(n => n.includes(k) || (n.length > 1 && k.includes(n))));
 }
 
-function reco(stores, o) {
-  const text = String(o['조건'] || '').slice(0, 100), c = R.toCondition(text);
+async function reco(stores, o) {
+  const text = String(o['조건'] || '').slice(0, 100), c = await readMeaning('추천', text);
   if (o['종류']) c.cat = o['종류'];
   if (o['거리']) c.dist = o['거리'];
   const r = R.recommend(stores, DATA.campus, c), q = r.q, web = { q: [o['종류'], o['거리'] && R.distText(o['거리']), text].filter(Boolean).join(' ').slice(0, 45) || '가까운 곳' };
-  const line = [`${DATA.campus.name}에서 ${R.distText(q.dist)} 안`, `${R.won(q.budget)} 이하`, q.cat, q.menu, ...q.words].filter(Boolean).join(', ');
+  const line = [`${DATA.campus.name}에서 ${R.distText(q.dist)} 안`, `${R.won(q.budget)} 이하`, q.cat, q.menu, ...q.words, ...q.not.map(n => n + ' 빼고')].filter(Boolean).join(', ');
   if (!r.top.length) return info('조건에 맞는 곳이 없어요', `${line}\n거리를 1km로 넓히거나 조건을 줄여 보세요.`, link('웹에서 찾기', web));
   return {
     embeds: [{ color: COLOR.ok, title: r.total > 3 ? `식권 되는 곳 ${r.total}곳 중 3곳` : `식권 되는 곳 ${r.total}곳`, description: line,
@@ -72,9 +72,16 @@ function look(stores, s) {
   return {
     embeds: [{ color: COLOR[s.status], title: s.name, description: `**${R.LABEL[s.status]}**\n${R.when(s)}`,
       fields: [{ name: '위치', value: [s.addr || '아직 몰라요', d === null ? '' : walk(d), maps(s)].filter(Boolean).join('\n') }, { name: '메뉴', value: menus || '아직 확인하지 못했어요' }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
-    components: rows([link('지도에서 보기', { store: s.id }), press('됐어요', `c|${s.id}|ok||`, 3), press('안 됐어요', `c|${s.id}|no||`)]),
+    components: rows([link('지도에서 보기', { store: s.id }), ...askPay(s)]),
   };
 }
+// 지금 상태에 맞는 것만 묻는다. 이미 결제가 확인된 곳에는 '됐어요'를 다시 묻지 않는다
+const askPay = (s, name = '') => {
+  const no = (label, style) => press(name + label, `c|${s.id}|no||`, style), ok = label => press(name + label, `c|${s.id}|ok||`, 3);
+  if (s.status === 'ok') return [no(name ? ' 안 됐어요' : '안 됐다면 알려주기')];
+  if (s.status === 'no') return [ok(name ? ' 이제 돼요' : '이제 결제돼요')];
+  return [ok(name ? ' 됐어요' : '됐어요'), press('안 됐어요', `c|${s.id}|no||`)];
+};
 
 // 제보를 보내기 전에 위치를 먼저 묻는다
 function askSpot(s, p) {
@@ -87,17 +94,24 @@ function askSpot(s, p) {
   };
 }
 
-// 오늘 같은 결과로 이미 알린 가게. 답을 놓쳤어도 여기서 취소할 수 있다
-const again = (s, e) => ({
-  embeds: [{ color: COLOR[s.status], title: '오늘 이미 알려 주셨어요', description: `**${s.name}**\n${saidText(e.data)}` }],
-  components: rows([link('웹에서 보기', { store: s.id }), press('제보 취소', 'x|' + e.id)]),
-});
+// 이미 알린 가게. 내용이 같으면 있다고 알리고, 다르면 수정 전과 후를 보여 준 뒤 묻는다
+function again(s, e, p, day) {
+  const { same, now } = State.compare(e.data, p), today = e.day === day, when = today ? '오늘' : R.md(e.day), keep = [press('그대로 두기', 'k|' + s.id), press('제보 취소', 'x|' + e.id)];
+  if (same) return {
+    embeds: [{ color: COLOR[s.status], title: '이미 알려 주신 내용이에요', description: `**${s.name}**\n${when} 알린 내용: ${saidText(e.data)}` }],
+    components: rows([link('웹에서 보기', { store: s.id }), ...(today ? [] : [press('오늘도 같았어요', pack('n', s.id, now), 3)]), press('제보 취소', 'x|' + e.id)]),
+  };
+  return {
+    embeds: [{ color: COLOR.check, title: '이미 알린 곳이에요. 제보를 수정할까요?', description: `**${s.name}**`, fields: [{ name: `수정 전 (${when})`, value: saidText(e.data) }, { name: '수정 후', value: saidText(now) }] }],
+    components: rows([press('수정하기', pack('e', s.id, now), 3), ...(today ? [] : [press('새로 알리기', pack('n', s.id, p))]), ...keep]),
+  };
+}
 
-function sent(r) {
+function sent(r, old) {
   const s = r.state.stores.find(v => v.id === r.store), alt = others(r.state.stores, s);
   const change = r.before === r.after ? R.LABEL[r.after] : `${r.before ? R.LABEL[r.before] : '목록에 없던 곳'} → ${R.LABEL[r.after]}`;
   return {
-    embeds: [{ color: COLOR[r.after], title: '제보 고마워요', description: [State.say(r), maps(s)].filter(Boolean).join('\n'), fields: [{ name: '결제 상태', value: change }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
+    embeds: [{ color: COLOR[r.after], title: old ? '제보를 고쳤어요' : '제보 고마워요', description: [old ? `**${s.name}**` : State.say(r), maps(s)].filter(Boolean).join('\n'), fields: [...(old ? [{ name: '수정 전', value: saidText(old.data) }, { name: '수정 후', value: saidText(old.now) }] : []), { name: '결제 상태', value: change }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
     components: rows([link('웹에서 보기', { store: s.id }), press('제보 취소', 'x|' + r.id)]),
   };
 }
@@ -116,7 +130,7 @@ async function handle(body, lunch) {
   const room = process.env.DISCORD_CHANNEL_ID; // 시험하는 동안에는 정한 채널에서만 답한다
   if (room && body.channel_id !== room) return { now: body.type === 4 ? { type: 8, data: { choices: [] } } : { type: 4, data: { flags: 64, content: `런치봇은 <#${room}> 채널에서 시험하고 있어요.` } } };
   const who = () => whoOf('discord', (body.member ? body.member.user : body.user).id), stores = async () => (await lunch.state()).stores;
-  const ask = async (s, p) => { const e = !p.menu && !p.price && await lunch.already(s.id, p.result, who()); return e ? again(s, e) : askSpot(s, p); }; // 메뉴나 가격을 더 적었으면 새로 받는다
+  const ask = async (s, p) => { const e = await lunch.last(s.id, who()); return e ? again(s, e, p, lunch.day()) : askSpot(s, p); };
 
   if (body.type === 4) { // 가게 이름을 적는 동안 보여 줄 목록. 3초 안에 답해야 해서, 늦으면 처음 목록으로 답한다
     const live = await Promise.race([stores(), new Promise(go => setTimeout(go, 1800, null))]), all = live || DATA.stores;
@@ -145,13 +159,25 @@ async function handle(body, lunch) {
         const r = await lunch.report({ store, ...p, spot: k === 'y' ? 'yes' : null }, who(), '런치봇');
         return r.error ? info(r.error, '') : sent(r);
       }
+      if (k === 'k') return info('그대로 두었어요', '');
       const all = await stores();
+      if (k === 'e') { // 수정하기: 앞의 제보를 취소하고 새 내용으로 바꾼다. 위치 답은 그대로 둔다
+        const e = await lunch.last(store, who()), s = all.find(v => v.id === store);
+        if (!e || !s) return info('고칠 제보를 찾지 못했어요', '`/제보`로 다시 알려 주세요.');
+        const r = await lunch.report({ store, ...p, spot: e.data.spot, replace: e.id }, who(), '런치봇');
+        return r.error ? info(r.error, '') : sent({ ...r, before: s.status }, { data: e.data, now: p });
+      }
+      if (k === 'm') {
+        const e = await lunch.last(store, who()), s = all.find(v => v.id === store);
+        return e && s ? again(s, e, e.data, lunch.day()) : info('남아 있는 제보가 없어요', '');
+      }
       if (k === 'a') {
         const L = store.split(',').map(id => all.find(s => s.id === id)).filter(Boolean);
-        return { embeds: [{ color: COLOR.ok, title: '어디서 드셨어요?', description: '비플페이로 결제됐는지 눌러 주세요.' }], components: rows(...L.map(s => [press(`${s.name} 됐어요`, `c|${s.id}|ok||`, 3), press('안 됐어요', `c|${s.id}|no||`)])) };
+        const mine = await Promise.all(L.map(s => lunch.last(s.id, who())));
+        return { embeds: [{ color: COLOR.ok, title: '어디서 드셨어요?', description: L.map((s, i) => `**${s.name}**: ${mine[i] ? `내가 알림 (${saidText(mine[i].data)})` : R.LABEL[s.status]}`).join('\n') + '\n\n이미 결제가 확인된 곳은 안 됐을 때만 알려 주세요.' }], components: rows(...L.map((s, i) => mine[i] ? [press(`${s.name} 내 제보 보기`, 'm|' + s.id)] : askPay(s, s.name))) };
       }
       const s = all.find(v => v.id === store);
-      return s && p.result ? ask(s, p) : info('가게를 찾지 못했어요', '다시 시도해 주세요.');
+      return s && p.result ? (k === 'n' ? askSpot(s, p) : ask(s, p)) : info('가게를 찾지 못했어요', '다시 시도해 주세요.');
     } };
   }
   return { now: { type: 4, data: { ...info('모르는 요청이에요', ''), flags: 64 } } };

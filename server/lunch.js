@@ -70,13 +70,13 @@ function makeLunch(db, clock = () => new Date()) {
     return { store: e.store, name: s ? s.name : e.data.shop.name, after: s ? s.status : null, state: open(next) };
   }
 
-  // 오늘 같은 가게에 같은 결과로 이미 보낸 내 제보
-  const already = async (store, result, who) => {
-    const events = await db.all(), today = day(), off = new Set(events.filter(e => e.type === 'cancel').map(e => e.ref));
-    return events.filter(e => e.type === 'report' && e.who === who && e.day === today && e.store === store && e.data.result === result && !off.has(e.id)).pop() || null;
+  // 이 가게에 남아 있는 내 마지막 제보
+  const last = async (store, who) => {
+    const events = await db.all(), off = new Set(events.filter(e => e.type === 'cancel').map(e => e.ref));
+    return events.filter(e => e.type === 'report' && e.who === who && e.store === store && !off.has(e.id)).pop() || null;
   };
 
-  return { state: async () => open(await now()), now, report, cancel, already, db, day };
+  return { state: async () => open(await now()), now, report, cancel, last, db, day };
 }
 
 module.exports = { makeLunch, whoOf, dayOf };

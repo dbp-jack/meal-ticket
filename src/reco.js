@@ -18,8 +18,8 @@ const ask = (text, cond) => {
   S.tab = 'reco';
   S.open = false;
   render();
-  setTimeout(() => {
-    t.res = Rules.recommend(DATA.stores, S.origin, cond || Rules.toCondition(text));
+  Promise.all([cond || Share.read('추천', text), new Promise(go => setTimeout(go, 560))]).then(([read]) => {
+    t.res = Rules.recommend(DATA.stores, S.origin, read || Rules.toCondition(text));
     render();
     const lastTurn = document.querySelector('.turn:last-of-type');
     if (lastTurn) {
@@ -27,10 +27,10 @@ const ask = (text, cond) => {
       const scr = $('#scr');
       if (scr) scr.scrollTo({ top: y, behavior: 'smooth' });
     }
-  }, 560);
+  });
 };
 
-const tagsOf = q => [Rules.distText(q.dist) + ' 안', Rules.won(q.budget) + ' 이하', q.cat, q.menu, ...(q.words || [])].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('');
+const tagsOf = q => [Rules.distText(q.dist) + ' 안', Rules.won(q.budget) + ' 이하', q.cat, q.menu, ...(q.words || []), ...(q.not || []).map(n => n + ' 빼고')].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('');
 
 const turn = t => {
   const wrap = x => `<section class="turn"><div class="bub me">${esc(t.text)}</div>${x}</section>`;

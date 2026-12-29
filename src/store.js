@@ -177,5 +177,5 @@ const didAsk = () => `<div class="two">
 /* 단추 자리만 바꾼다. 화면을 다시 그리면 맨 위로 올라간다 */
 ACT.metoo = (v, b) => { const el = b.closest('.did'); b.outerHTML = didAsk(); el.querySelector('[data-act="quick"]').focus(); };
 ACT.quick = (v) => {
-  if (typeof startReport === 'function') startReport(S.sel, v);
+  if (typeof startReport === 'function') startReport(S.sel, v, true);
 };

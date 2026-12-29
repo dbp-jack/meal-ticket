@@ -90,7 +90,13 @@ const State = (R => {
     return before === 'ok' ? `${name}의 마지막 결제 확인일을 오늘로 바꿨어요.` : `${i} '결제 가능'으로 바뀌었어요.`;
   }
 
-  return { replay, open, say, plain, josa };
+  // 앞의 제보와 새로 적은 내용 비교. 메뉴와 가격을 안 적었으면 바꾸지 않는다는 뜻이다
+  function compare(old, x) {
+    const keep = old.result === x.result, now = { result: x.result, menu: x.menu || (keep && old.menu) || '', price: x.price || (keep && old.price) || null };
+    return { same: keep && plain(now.menu) === plain(old.menu) && (now.price || null) === (old.price || null), now };
+  }
+
+  return { replay, open, say, compare, plain, josa };
 })(typeof Rules === 'undefined' ? require('./rules.js') : Rules);
 
 if (typeof module !== 'undefined') module.exports = State;

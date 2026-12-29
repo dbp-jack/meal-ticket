@@ -2,7 +2,7 @@
 // 진짜 DB와 메일은 쓰지 않는다. 기억 속에만 쌓았다가 끝나면 사라진다
 process.env.LUNCH_SECRET = 'test-only';
 const R = require('../src/rules.js'), State = require('../src/state.js'), DATA = require('../src/data.js');
-const { makeLunch, whoOf } = require('./lunch.js'), { cleanName, cleanMenu } = require('./clean.js'), { handle, COMMANDS } = require('./bot.js'), { sendDaily, queue, viaResend } = require('./mail.js');
+const { makeLunch, whoOf } = require('./lunch.js'), { cleanName, cleanMenu } = require('./clean.js'), { handle, COMMANDS } = require('./bot.js'), { sendDaily, queue, letter, viaResend } = require('./mail.js');
 
 let good = 0, bad = 0;
 const ok = (name, pass, more = '') => { if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify(more)}`); };
@@ -115,25 +115,36 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     ok('링크는 512자까지', [far, ...wide].every(u => u.length <= 512), far.length);
     // 이미 알린 가게를 다시 누른 경우
     const before = db.rows.length, first = await said(tap(ids(await said(tap('c|s07|no||')))[0])), twice = await said(tap('c|s07|no||', '111', 0));
-    same('오늘 이미 알린 가게는 다시 묻지 않는다', [first.embeds[0].title, twice.embeds[0].title, db.rows.length - before], ['제보 고마워요', '오늘 이미 알려 주셨어요', 1]);
-    same('결과가 다르거나 다른 사람이면 묻는다', [(await said(tap('c|s07|ok||'))).embeds[0].title, (await said(tap('c|s07|no||', '222'))).embeds[0].title], ['여기 맞나요?', '여기 맞나요?']);
-    same('메뉴를 더 적으면 새로 받는다', (await said(cmd('제보', { 가게: 's07', 결과: 'no', 메뉴: '김밥' }))).embeds[0].title, '여기 맞나요?');
-    await said(tap(ids(twice)[0])); same('그 답에서 취소하면 돌아오고 다시 물어본다', [one(await lunch.state(), 's07').status, (await said(tap('c|s07|no||'))).embeds[0].title], ['ok', '여기 맞나요?']);
+    same('이미 알린 내용이면 있다고 알려 준다', [first.embeds[0].title, twice.embeds[0].title, db.rows.length - before], ['제보 고마워요', '이미 알려 주신 내용이에요', 1]);
+    const fix = await said(cmd('제보', { 가게: 's07', 결과: 'no', 메뉴: '김밥', 가격: 4000 }));
+    same('내용이 다르면 수정 전과 후를 보여 주고 묻는다', [fix.embeds[0].title, fix.embeds[0].fields.map(f => f.value), db.rows.length - before], ['이미 알린 곳이에요. 제보를 수정할까요?', ['결제 안 됐어요', '결제 안 됐어요, 김밥, 4,000원'], 1]);
+    same('그대로 두면 바뀌지 않는다', [(await said(tap('k|s07'))).embeds[0].title, db.rows.length - before], ['그대로 두었어요', 1]);
+    const fixed = await said(tap(ids(fix)[0])), log = one(await lunch.state(), 's07').log.filter(x => x.id);
+    same('수정하면 앞의 제보를 대신한다', [fixed.embeds[0].title, fixed.embeds[0].fields.slice(0, 2).map(f => f.name), log.length, log[0].text], ['제보를 고쳤어요', ['수정 전', '수정 후'], 1, '비플페이 결제 안 됨, 김밥 4,000원']);
+    const flip = await said(tap(ids(await said(tap('c|s07|ok||')))[0])); same('반대 결과로 고치면 상태도 바뀐다', [flip.embeds[0].fields.find(f => f.name === '결제 상태').value, one(await lunch.state(), 's07').status], ['결제 확인 필요 → 비플페이 결제 가능', 'ok']);
+    same('다른 사람에게는 그대로 묻는다', (await said(tap('c|s07|no||', '222'))).embeds[0].title, '여기 맞나요?');
+    const pick = await said(tap('a|s07,s03', '111', 0)); same('이미 알린 곳에는 내 제보 보기만 나온다', pick.components.map(r => r.components.map(b => b.label)), [['수앤지 김밥천국 내 제보 보기'], ['진미식당 안 됐어요']]);
+    const my = await said(tap('m|s07')); await said(tap(ids(my)[0])); same('내 제보 보기에서 취소할 수 있다', one(await lunch.state(), 's07').log.filter(x => x.id).length, 0);
+    const asks = async 가게 => (await said(cmd('확인', { 가게 }))).components[0].components.slice(1).map(b => b.label);
+    same('/확인은 상태에 맞는 것만 묻는다', [await asks('s03'), await asks('s16'), await asks('s19')], [['안 됐다면 알려주기'], ['이제 결제돼요'], ['됐어요', '안 됐어요']]);
     process.env.DISCORD_CHANNEL_ID = '9'; const other = await cmd('추천'); delete process.env.DISCORD_CHANNEL_ID;
     ok('정한 채널이 아니면 나에게만 안내한다', !other.later && other.now.data.flags === 64);
     ok('명령 이름과 설명이 디스코드 길이에 맞다', COMMANDS.every(c => c.description.length <= 100 && c.options.every(o => o.description.length <= 100 && (o.choices || []).length <= 25))); }
 
   // 7. 메일: 진짜로 보내지 않고 보낼 내용만 받는다
-  { const { lunch, t } = start(), out = [], post = async m => { out.push(m); };
+  { const { lunch, t, db } = start(), out = [], post = async m => { out.push(m); };
     Object.assign(process.env, { RESEND_API_KEY: 'x', MAIL_TO: 'help@bizzeropay.com' });
-    ok('비플페이 주소로는 보내지 않는다', !(await sendDaily(lunch, post)).sent && !out.length);
+    ok('발신 주소가 없으면 비플페이로 보내지 않는다', !(await sendDaily(lunch, post)).sent && !out.length);
     process.env.MAIL_TO = 'me@example.com';
-    ok('실패하면 기록하고 다음에 다시 담는다', !(await sendDaily(lunch, async () => { throw Object.assign(new Error(), { code: 'EAUTH' }); })).sent && queue((await lunch.now()).stores, (await lunch.now()).events).length === 4);
-    const first = await sendDaily(lunch, post); same('결제 불가 네 곳을 한 통에 담는다', [first.count, out.length], [4, 1]);
+    same('제보가 하나도 없으면 보내지 않는다', [(await sendDaily(lunch, post)).why, db.rows.length], ['새로 알릴 매장이 없음', 0]);
+    await lunch.report({ store: 's02', result: 'no' }, whoOf('web', 'y'), '웹'); const gone = await lunch.report({ store: 's03', result: 'no' }, whoOf('web', 'y'), '웹'); await lunch.cancel(gone.id, whoOf('web', 'y'), '웹');
+    ok('실패하면 기록하고 다음에 다시 담는다', !(await sendDaily(lunch, async () => { throw Object.assign(new Error(), { code: 'EAUTH' }); })).sent && queue((await lunch.now()).stores, (await lunch.now()).events).length === 1);
+    same('취소한 제보와 처음부터 안 되던 곳은 담지 않는다', [(await sendDaily(lunch, post)).stores, out.length], [['정든소문난순대국'], 1]);
     ok('제목에 시험이라고 적는다', out[0].subject.startsWith('[시험]'), out[0].subject);
     ok('같은 날 두 번 실행해도 한 통', !(await sendDaily(lunch, post)).sent && out.length === 1);
     t.at = new Date('2026-12-30T12:00:00Z'); ok('새 제보가 없으면 보내지 않는다', !(await sendDaily(lunch, post)).sent && out.length === 1);
     await lunch.report({ store: 's06', result: 'no' }, whoOf('web', 'z'), '웹'); same('새로 안 된 곳만 담는다', (await sendDaily(lunch, post)).stores, ['본죽&비빔밥']);
+    ok('진짜 메일의 제목에는 시험이 없다', letter(queue((await lunch.now()).stores, [], 'real'), '2026-12-30', 'real').subject.startsWith('[비플식권]'));
     t.at = new Date('2026-12-31T12:00:00Z'); await lunch.report({ store: 's07', result: 'no' }, whoOf('web', 'z'), '웹');
     const both = await Promise.all([sendDaily(lunch, post), sendDaily(lunch, post)]); same('겹쳐 실행돼도 한 통', both.filter(x => x.sent).length, 1);
     const real = global.fetch, calls = []; global.fetch = async (url, o) => { calls.push({ url, o }); return { ok: calls.length < 3, status: 403 }; }; // Resend 대신 받는 가짜

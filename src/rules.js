@@ -70,6 +70,12 @@ const Rules = (() => {
   const readPrice = (text) => {
     if (!text) return null;
 
+    // 먼저: 한글로 적은 가격. '만이천원', '삼만원', '1만 2천원', '구천원'
+    const KO = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 }, num = x => KO[x] || Number(x);
+    const ko = text.match(/(?:^|[^가-힣0-9])([일이삼사오육칠팔구]|\d+)?만\s*(?:([일이삼사오육칠팔구]|\d+)\s*천)?\s*원/), cheon = text.match(/(?:^|[^가-힣0-9])([이삼사오육칠팔구])천\s*원/);
+    if (ko) return (ko[1] ? num(ko[1]) : 1) * 10000 + (ko[2] ? num(ko[2]) * 1000 : 0);
+    if (cheon) return num(cheon[1]) * 1000;
+
     // 0단계: '만'+'원'이 모두 있고 아랍숫자가 섞인 복합형 우선 처리.
     //       예: '1만 2천원' → 1만(10000)+2천(2000)=12000.
     //       '만이천원'처럼 한글만 섞인 것은 2단계에서 처리.
@@ -216,10 +222,7 @@ const Rules = (() => {
   };
 
   // ── 4) toCondition(text) ─────────────────────────────────────────
-  const DIST_MAP = {
-    '500m': 500, '500미터': 500, '500 미터': 500, '500미터 이내': 500,
-    '1km': 1000, '1킬로': 1000, '1키로': 1000, '1km 이내': 1000,
-  };
+  const DIST = /(\d+(?:\.\d+)?)\s*(km|킬로|키로|m|미터)/i, WALK = /(?:걸어서|도보)\s*(\d+)\s*분/;
   const CAT_MAP = {
     '한식': '한식', '밥집': '한식', '백반': '한식',
     '분식': '분식', '김밥': '분식',
@@ -231,29 +234,36 @@ const Rules = (() => {
   };
   const WORD_MAP = {
     '국물': '국물', '뜨끈': '국물', '따뜻': '국물', '뜨뜻': '국물', '따끈': '국물', '전골': '국물',
-    '국밥': '국물', '탕': '국물', '찌개': '국물', '해장': '국물',
-    '매콤': '매콤', '매운': '매콤', '얼큰': '매콤', '칼칼': '매콤', '매워': '매콤', '맵게': '매콤',
-    '빨리': '빨리', '빠른': '빨리', '금방': '빨리', '급해': '빨리', '바로 나오': '빨리', '시간 없': '빨리',
+    '국밥': '국물', '탕': '국물', '찌개': '국물', '해장': '국물', '뜨거운': '국물', '속 풀': '국물', '속풀': '국물',
+    '매콤': '매콤', '매운': '매콤', '얼큰': '매콤', '칼칼': '매콤', '매워': '매콤', '맵게': '매콤', '화끈': '매콤', '얼얼': '매콤',
+    '빨리': '빨리', '빠른': '빨리', '금방': '빨리', '급해': '빨리', '바로 나오': '빨리', '시간 없': '빨리', '시간이 없': '빨리', '얼른': '빨리', '후딱': '빨리',
   };
 
+  // 빼 달라고 한 말: '매운 거 말고', '편의점은 싫고', '국물 없는 걸로', '안 매운'
+  const THING = '([가-힣A-Za-z0-9]+(?:\\s*(?:거|건|것|음식|곳|데|메뉴|집))?)\\s*(?:은|는|을|를|이|가)?\\s*';
+  const AWAY = new RegExp('((?:[가-힣A-Za-z0-9]+(?:이랑|랑|하고|과|와)\\s+)*)' + THING + '(?:말고|말구|빼고|빼줘|제외하고|제외|싫\\S*|없는|없이|못\\s*먹\\S*)|안\\s*((?:매운|매콤|맵)[가-힣]*)', 'g');
+  const splitAway = text => {
+    const off = [], want = String(text || '').replace(AWAY, (m, more, a, b) => { if (/시간/.test(m)) return m; off.push(...(more || '').split(/(?:이랑|랑|하고|과|와)\s+/).filter(Boolean), a || b); return ' '; }); // '시간 없는데'는 빨리 먹고 싶다는 말
+    return { off, want };
+  };
   const toCondition = (text) => {
+    const { off, want } = splitAway(text), not = [];
+    for (const x of off) { const no = scan(x); not.push(...no.words, no.cat, no.menu); }
+    return { ...scan(want), not: [...new Set(not.filter(Boolean))] };
+  };
+
+  const scan = (text) => {
     if (!text) return { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
     const result = { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
 
-    // dist
-    for (const [key, val] of Object.entries(DIST_MAP)) {
-      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      if (new RegExp(escaped, 'i').test(text)) { result.dist = val; break; }
-    }
-    if (result.dist == null && /가까운|가까이|근처|바로 앞|코앞/i.test(text)) result.dist = 300;
+    // dist: 적은 숫자를 그대로 쓴다. 걸어서 몇 분은 거리로 바꾼다
+    const far = text.match(DIST), walk = text.match(WALK);
+    if (far) result.dist = Math.round(Number(far[1]) * (/^(m|미터)$/i.test(far[2]) ? 1 : 1000));
+    else if (walk) result.dist = Math.floor(Number(walk[1]) * 66.7 / 1.4);
+    if (!result.dist && /가까운|가까이|근처|바로 앞|코앞/i.test(text)) result.dist = 300;
 
     // budget: 거리 단어 제거 후 readPrice
-    let budgetText = text;
-    for (const k of Object.keys(DIST_MAP)) {
-      const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      budgetText = budgetText.replace(new RegExp(escaped, 'gi'), '');
-    }
-    budgetText = budgetText.replace(/\d+m|\d+km|\d+미터|\d+킬로|\d+키로/g, '');
+    let budgetText = text.replace(new RegExp(DIST.source, 'gi'), '').replace(WALK, '');
     budgetText = budgetText.replace(/가까운|근처|바로 앞/g, '');
     const bp = readPrice(budgetText);
     if (bp != null) {
@@ -307,7 +317,7 @@ const Rules = (() => {
   // ── 5) recommend(stores, origin, cond) ───────────────────────────
   const recommend = (stores, origin, cond) => {
     // q 구성
-    const q = { dist: 500, budget: 12000, cat: null, menu: null, words: [] };
+    const q = { dist: 500, budget: 12000, cat: null, menu: null, words: [], not: cond.not || [] };
     if (cond.dist != null) q.dist = cond.dist;
     if (cond.budget != null) q.budget = cond.budget;
     if (cond.cat) q.cat = cond.cat;
@@ -346,8 +356,9 @@ const Rules = (() => {
 
     // cat/menu/words 필터
     let filtered = withinBudget;
-    if (q.cat || q.menu || q.words.length > 0) {
+    if (q.cat || q.menu || q.words.length > 0 || q.not.length > 0) {
       filtered = withinBudget.filter(s => {
+        if (q.not.some(n => s.cat === n || (s.tags || []).includes(n) || (s.main || '').includes(n) || (s.menus || []).some(m => m.name.includes(n)))) return false;
         if (q.cat) {
           if (s.cat !== q.cat) return false;
         }
@@ -451,6 +462,7 @@ const Rules = (() => {
     if (q.cat) lastStepKey.push(q.cat);
     if (q.menu) lastStepKey.push(q.menu);
     if (q.words.length > 0) lastStepKey.push(q.words.join('·'));
+    if (q.not.length > 0) lastStepKey.push(q.not.join('·') + ' 빼고');
     if (lastStepKey.length > 0) {
       steps[steps.length - 1] = { k: lastStepKey.join('·'), n: filtered.length };
     }
@@ -458,18 +470,26 @@ const Rules = (() => {
     return { q, top, total, steps, left };
   };
 
+  // 결제 결과 읽기: 홀이나 자리 이야기는 빼고, 폐업은 결제 안 됨, 단말기 교체는 확인 필요로 본다
+  const PAID = /됐|되었|됩니다|돼요|되네|되던|된대|된다|잘\s*돼|결제\s*(완료|했|함)|가능|성공|(^|\s|결제)됨|되더라|긁혔|결제\s*먹혔|(비플\S*|식권|비플페이)\s*(으로|로)\s*(\S+\s*)?(계산|결제|냈|샀|먹었|긁었)/;
+  const FAIL = /안\s*(돼|되|됩|됨|된|됐|될|받|먹혀|먹혔|먹히|먹힘|긁)|불가|못\s*(했|써|쓰|하|씀)|거절|거부|실패|튕|(결제|카드)\s*[가는]?\s*막/;
+  const ASKING = /(됐|되었|되|돼)으?면\s*(좋|해)|(되|된|될|돼|됐|가능한|가능할)\s*(나요|까요?|가요|는지|런지)|(돼요|되요|됩니까|가능해요?)\s*\?/; // 바람과 질문은 결과가 아니다
+  const FLIP = /줄\s*알았는데|다더니|다고\s*(하|했)더니|다던데|다길래/; // 앞은 기대나 소문, 뒤가 실제 결과
+  const readPay = text => {
+    const t = String(text || '').replace(/(홀|자리|매장\s*(안|내))(?:(?!결제|카드|비플|식권)[^.!?\n]){0,14}(안\s*(돼|되|됩|됨|된|됐)|불가|못)[^.!?\n]{0,8}/g, ' ');
+    if (/폐업|간판이|없어졌|이사\s*갔|문\s*닫았/.test(t)) return { result: 'no', sure: true };
+    if (/단말기|교체\s*중|오늘만|일시|고장|점검/.test(t) || ASKING.test(t)) return { result: 'check', sure: true };
+    const flip = t.match(FLIP), now = flip ? t.slice(flip.index + flip[0].length) : t;
+    const no = FAIL.test(now), yes = PAID.test(now.replace(new RegExp(FAIL.source, 'g'), ' '));
+    if (flip && !no && !yes) return /^[^가-힣]*(아니|안\s|못)/.test(now) && !FAIL.test(t.slice(0, flip.index)) ? { result: 'no', sure: true } : { result: 'check', sure: false };
+    return { result: no ? 'no' : yes ? 'ok' : 'check', sure: no !== yes }; // 됐다는 말과 안 됐다는 말이 함께 있으면 확실하지 않다
+  };
+
   // ── 6) readReport(text, stores) ──────────────────────────────────
   const readReport = (text, stores) => {
     if (!text) return { store: null, name: '', result: 'check', menu: '', price: null };
-    const lower = text.toLowerCase();
 
-    // 결제 결과 읽기: 홀이나 자리 이야기는 빼고, 폐업은 결제 안 됨, 단말기 교체는 확인 필요로 본다
-    const t = text.replace(/(홀|자리|매장\s*(안|내))(?:(?!결제|카드|비플|식권)[^.!?\n]){0,14}(안\s*(돼|되|됩|됨|된|됐)|불가|못)[^.!?\n]{0,8}/g, ' ');
-    const gone = /폐업|간판이|없어졌|이사\s*갔|문\s*닫았/.test(t);
-    const wait = /단말기|교체\s*중|오늘만|일시/.test(t);
-    const no = /안\s*(돼|되|됩|됨|된|됐|받)|불가|못\s*(했|써|쓰|하|씀)|거절|실패|튕|안\s*(먹혀|먹혔|먹힘|긁)|(결제|카드)\s*[가는]?\s*막/.test(t);
-    const yes = /됐|되었|됩니다|돼요|되네|되던|잘\s*돼|결제\s*(완료|했|함)|가능|성공|(^|\s|결제)됨|되더라|긁혔|결제\s*먹혔/.test(t);
-    const result = gone ? 'no' : wait ? 'check' : no ? 'no' : yes ? 'ok' : 'check';
+    const result = readPay(text).result;
 
     // store 찾기: name과 alias 중 가장 긴 이름 매칭
     let matchedStore = null;
@@ -517,7 +537,22 @@ const Rules = (() => {
     return { store: matchedStore, name, result, menu, price };
   };
 
-  // ── 7) reflect(s, result, day) ────────────────────────────────────
+  // ── 7) Solar에게 물어볼 문장 고르기: 규칙이 확실히 읽은 문장은 보내지 않는다
+  const PLAIN = /가까운|가까이|근처|캠퍼스|바로|코앞|걸어서|도보|안에서|안에|안으로|이내|이하|미만|아래|밑으로|정도|추천\S*|찾아\S*|알려\S*|골라\S*|점심|저녁|식당|식권|비플페이|비플|결제|가게|맛집|음식|메뉴|먹을\S*|먹고|먹지|만한|싶\S*|오늘|지금|여기|어디\S*|뭐|무엇|있어|있나|있을까|되는|아무\S*|조건|없이|해줘|해주세요|주세요|부탁\S*|걸로|곳|데|거|것|좀|요|은|는|이|가|을|를|로|에|서|만원|천원|원|분|안/g;
+  const needCondition = (text) => {
+    const { off, want } = splitAway(text), c = toCondition(text), read = c.cat || c.menu || c.words.length;
+    if (off.some(x => { const n = scan(x); return !n.cat && !n.menu && !n.words.length; })) return true; // 무엇을 빼 달라는지 모른다
+    if (/아닌|않|덜\s|제외|싫/.test(want)) return true;
+    return !read && want.replace(DIST, ' ').replace(WALK, ' ').replace(PLAIN, '').replace(/[^가-힣a-z]/gi, '').length > (c.not.length ? 3 : 1);
+  };
+  const PAYTALK = /결제|비플|식권|페이|계산|카드|긁|됐|되|돼|된|안\s|못|거부|받/;
+  const needReport = (text, stores) => {
+    if (text.trim().length < 6 || !PAYTALK.test(text)) return false;
+    const pay = readPay(text);
+    return !pay.sure || !readReport(text, stores).store;
+  };
+
+  // ── 8) reflect(s, result, day) ────────────────────────────────────
   // 결제 결과 하나로 가게 상태를 바꾼다. okNew는 마지막 '안 됐어요' 뒤에 쌓인 '됐어요' 수
   const reflect = (s, result, day) => {
     const before = s.status;
@@ -546,7 +581,7 @@ const Rules = (() => {
     won, md, meters, walkMin, distText,
     priceOf, usable, priceText, menuText, when,
     readPrice, readMenu, toCondition,
-    recommend, readReport, reflect,
+    recommend, readReport, reflect, needCondition, needReport,
   };
 })();
 

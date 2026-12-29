@@ -38,6 +38,13 @@ const Share = {
     return out;
   },
 
+  /* 규칙이 놓친 문장만 서버에 뜻을 물어본다. 답이 없으면 null이고, 그때는 규칙으로 읽는다 */
+  async read(kind, text) {
+    const need = kind === '추천' ? Rules.needCondition(text) : Rules.needReport(text, DATA.stores);
+    if (!this.on || !need || text.length > 100) return null;
+    try { return await Promise.race([this.call('read', { kind, text }), new Promise(go => setTimeout(go, 7000, null))]); } catch (e) { return null; }
+  },
+
   /* 받은 상태로 가게 목록을 바꾼다. 지난 추천 답에 있는 가게도 새 상태를 보여 준다 */
   take(state) {
     if (state.rev <= this.rev) return false;
