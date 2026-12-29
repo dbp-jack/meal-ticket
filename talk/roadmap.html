@@ -20,18 +20,19 @@ p{font-size:clamp(24px,1.9vw,34px);line-height:1.45;color:var(--muted)}
 .nav{gap:24px} .back{min-height:48px;font-weight:700;color:var(--brand)} .btn{min-height:52px;padding:12px 26px;border-radius:13px;background:var(--brand);color:#fff;font-weight:750} .btn:hover{background:#075941} .back:hover{text-decoration:underline}
 body{background:var(--dark);color:#fff} .top{border-color:#ffffff35} .top,.logo,.word,.back{color:var(--lime)} .ln{stroke:var(--dark)} .slide h1{font-size:clamp(40px,min(4vw,7.8vh),78px);margin-bottom:1.5vh} p{font-size:24px;color:#dceae2} .btn{background:var(--lime);color:var(--dark)} .btn:hover{background:#c8ea6c}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2.8vw;padding:0;list-style:none} .steps li{position:relative;padding-top:28px;border-top:2px solid #b2d3b6} .steps li::before{content:"";position:absolute;left:0;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 6px #295146}
-.steps h2{margin:1.5vh 0;font-size:clamp(28px,2.4vw,44px);line-height:1.28;letter-spacing:-.048em} .steps .word{font-size:clamp(24px,2.1vw,38px)}
+.steps h2{margin:1.5vh 0;font-size:clamp(28px,2.4vw,44px);line-height:1.28;letter-spacing:-.048em} .steps .word{font-size:clamp(24px,2.1vw,38px)} .steps .after{margin-top:1.4vh;font-weight:700;color:var(--lime)}
+@media(min-width:1600px){.steps p{font-size:min(1.5vw,34px)}}
 @media(max-width:760px){body{font-size:18px} .slide{gap:26px;padding:24px 20px} .brand{font-size:20px} p{font-size:18px} .bottom,.nav{flex-wrap:wrap;gap:12px 20px} .btn{padding:10px 20px} .slide h1{font-size:36px} .steps{grid-template-columns:1fr;gap:34px} .steps .word{font-size:20px} .steps h2{margin:6px 0;font-size:25px}}
 </style>
 </head>
 <body>
 <main class="slide">
 <header class="top"><div class="brand"><svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M3 12a6 6 0 0 1 6-6h30a6 6 0 0 1 6 6v7a5 5 0 0 0 0 10v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6v-7a5 5 0 0 0 0-10z" fill="currentColor"/><path class="ln" d="M12 24h24c-1 6-5 10-12 10s-11-4-12-10Zm6-5c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>식권 어디서 써?</div><span>로드맵 · 정민수</span></header>
-<div><h1>다음 사람이 믿고 갈 수 있도록</h1><p>지금은 제보가 쓴 사람의 브라우저에만 남습니다. 앞으로는 교육생이 함께 쓰고, 점심시간에 직접 확인합니다.</p></div>
+<div><h1>다음 사람이 믿고 갈 수 있도록</h1><p>이제 제보를 모두 함께 봅니다. 앞으로는 말뜻을 더 알아듣고, 교육생과 점심시간에 직접 확인합니다.</p></div>
 <ol class="steps">
-<li><span class="word">일주일 뒤</span><h2>처음 보는 가게 읽기</h2><p>시험 10건에서 남은 한 건입니다. 목록에 없는 가게 이름과 1만 2천원 같은 가격을 읽어 새 가게로 등록합니다.</p></li>
-<li><span class="word">한 달 뒤</span><h2>웹과 디스코드 연결</h2><p>제보를 한 데이터베이스에 모읍니다. 런치봇에 알린 결제 실패가 웹 지도에 바로 나타나고, 오후 9시에 비플페이로 메일을 보냅니다.</p></li>
-<li><span class="word">세 달 뒤</span><h2>점심시간에 현장 검증</h2><p>교육생 5명이 가게를 정하는 시간을 잽니다. 비플페이 지도로 찾을 때의 절반 이하인지 확인합니다.</p></li>
+<li><span class="word">일주일 뒤</span><h2>말뜻 알아듣기</h2><p>틀린 5건 중 3건은 뜻을 알아야 읽히는 말이었습니다. 이런 문장만 Solar가 읽게 합니다.</p><p class="after">→ &lsquo;매운 거 말고&rsquo;도 알아듣습니다</p></li>
+<li><span class="word">한 달 뒤</span><h2>교육생과 함께 쓰기</h2><p>런치봇을 교육생 디스코드에 넣고, 안&nbsp;되는 가게를 밤 9시마다 비플페이에 메일로 알립니다.</p><p class="after">→ 틀린 등록 정보를 고칠 수 있습니다</p></li>
+<li><span class="word">세 달 뒤</span><h2>점심시간에 현장 검증</h2><p>교육생 5명이 가게를 정하는 시간을 재서, 비플페이 지도로 찾을 때와 비교합니다.</p><p class="after">→ 절반 이하로 줄었는지 알 수 있습니다</p></li>
 </ol>
 <nav class="bottom" aria-label="이동"><a class="back" href="../app/index.html">시연으로</a><div class="nav"><a class="back" href="intro.html">처음으로</a><a class="btn" href="../index.html">현황판</a></div></nav>
 </main>
