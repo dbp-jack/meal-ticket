@@ -58,7 +58,7 @@ async function reco(stores, o) {
   if (o['종류']) c.cat = o['종류'];
   if (o['거리']) c.dist = o['거리'];
   const r = R.recommend(stores, DATA.campus, c), q = r.q, web = { q: [o['종류'], o['거리'] && R.distText(o['거리']), text].filter(Boolean).join(' ').slice(0, 45) || '가까운 곳' };
-  const line = [`${DATA.campus.name}에서 ${R.distText(q.dist)} 안`, `${R.won(q.budget)} 이하`, q.cat, q.menu, ...q.words, ...q.not.map(n => n + ' 빼고')].filter(Boolean).join(', ');
+  const miss = R.missed(text, c), line = (miss && miss + '\n') + [`${DATA.campus.name}에서 ${R.distText(q.dist)} 안`, `${R.won(q.budget)} 이하`, q.cat, q.menu, ...q.words, ...q.not.map(n => n + ' 빼고')].filter(Boolean).join(', ');
   if (!r.top.length) return info('조건에 맞는 곳이 없어요', `${line}\n거리를 1km로 넓히거나 조건을 줄여 보세요.`, link('웹에서 찾기', web));
   return {
     embeds: [{ color: COLOR.ok, title: r.total > 3 ? `식권 되는 곳 ${r.total}곳 중 3곳` : `식권 되는 곳 ${r.total}곳`, description: line,

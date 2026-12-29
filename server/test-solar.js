@@ -15,6 +15,11 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
   same('뺄 것과 원하는 것을 나눈다', (q => [q.cat, q.words, q.not])(R.toCondition('매운 거 말고 한식')), ['한식', [], ['매콤']]);
   same('뺀 가게는 나오지 않는다', R.recommend(DATA.stores, DATA.campus, { not: ['매콤'], dist: 1000 }).top.some(x => x.s.tags.includes('매콤')), false);
 
+  for (const m of ['마라탕', '피자', '치킨 먹고 싶어', '파스타', '돈가스']) same(`파는 곳을 모르는 메뉴는 다른 가게를 고르지 않는다: ${m}`, [R.needCondition(m), R.recommend(DATA.stores, DATA.campus, R.toCondition(m)).total], [false, 0]);
+  same('피자나 햄버거는 햄버거 가게를 고른다', R.recommend(DATA.stores, DATA.campus, R.toCondition('피자나 햄버거')).q.cat, '패스트푸드');
+  same('피자 말고 한식', (q => [q.cat, q.menu, q.not])(R.toCondition('피자 말고 한식')), ['한식', undefined, ['피자']]);
+  same('못 읽은 말은 알린다', [Boolean(R.missed('기운 나는 보양식', { words: [], not: [], by: '규칙' })), Boolean(R.missed('기운 나는 보양식', { words: [], not: [], by: 'Solar' })), R.missed('기운 나는 보양식', { words: ['국물'], not: [], by: 'Solar' }), R.missed('만원 이하 한식', R.toCondition('만원 이하 한식')), R.missed('', R.toCondition(''))], [true, true, '', '', '']);
+
   // 2. 부르는 때: 규칙이 읽은 문장은 보내지 않는다
   let calls = 0; const count = async () => { calls++; return blank; };
   for (const t of ['만원 이하 한식', '순대국 되는 데 있어?', '300m 안에서 매콤한 거', '매운 거 말고 한식', '뭐 먹지 추천해줘']) await readMeaning('추천', t, count);

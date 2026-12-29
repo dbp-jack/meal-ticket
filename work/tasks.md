@@ -53,3 +53,4 @@ DB와 디스코드 시험 채널은 2026-12-29에 연결했습니다.
 | 23 | 목표, 로드맵, 회고 맞추기 | work/score20-rule.csv | index.html, topic.html, draft.md, talk/roadmap.html, talk/script.md, README.md, handoff.md | 추천 질문 7건과 제보 8건이 모든 문서에서 같고, 시간 지표가 없다 | 식권 문서 담당 | 없음 |
 | 24 | 추천 질문과 제보 고도화 | eval/cases20.js, handoff.md의 정한 것 | src/, server/, api/read.js, app/, eval/ | 검사 28개와 84개가 통과한다. 20건에서 추천 질문과 제보가 각각 9건 이상이고 위험한 오류가 0건이다 | 식권 개발 담당 | 없음 |
 | 25 | 바뀐 점수와 로드맵 맞추기 | work/score20-solar.csv, work/score-last-solar.csv | index.html, talk/, README.md, handoff.md | 문장 20건은 20건, 처음 보는 20건은 15건으로 모든 문서가 같다 | 식권 문서 담당 | 없음 |
+| 26 | 목록에 없는 메뉴와 못 읽은 말 안내 | src/rules.js, server/solar.js | src/rules.js, src/reco.js, server/bot.js, app/index.html | 마라탕, 피자에 다른 가게를 고르지 않는다. 다 읽지 못했으면 알린다. 검사가 모두 통과하고 20건 점수가 떨어지지 않는다 | 식권 개발 담당 | 없음 |

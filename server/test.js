@@ -98,6 +98,8 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     const soup = await said(cmd('추천', { 조건: '500m 안에서 따뜻한 국물' }));
     same('/추천은 웹과 같은 곳을 고른다', soup.embeds[0].fields.map(f => f.name), ['1. 정든소문난순대국', '2. 진영면옥']);
     ok('/추천의 가게마다 카카오맵 링크가 있다', soup.embeds[0].fields.every(f => f.value.includes('https://map.kakao.com/link/map/') && f.value.includes('https://map.kakao.com/link/by/walk/') && f.value.length <= 1024));
+    { const e = (await said(cmd('추천', { 조건: '기운 나는 보양식' }))).embeds[0], f = (await said(cmd('추천', { 조건: '피자' }))).embeds[0];
+      ok('/추천이 못 읽은 말을 알리고, 없는 메뉴에는 가게를 고르지 않는다', e.description.startsWith('이 말은 읽지 못해') && !f.fields && !f.description.includes('못해'), [e, f]); }
     ok('/추천에 결제 안 되는 곳이 없다', (await Promise.all([['한식', 1000], ['분식', 1000], ['카페', 500], ['중식', 1000]].map(([종류, 거리]) => said(cmd('추천', { 종류, 거리 }))))).every(m => (m.embeds[0].fields || []).every(f => R.usable(DATA.stores.find(s => f.name.endsWith(s.name))))));
     const list = (await handle({ type: 4, data: { options: [{ name: '가게', value: '쭈꾸미', focused: true }] }, ...user('111') }, lunch)).now.data.choices;
     same('가게 이름을 적으면 목록이 나온다', list.map(x => x.value).sort(), ['s04', 's05']);

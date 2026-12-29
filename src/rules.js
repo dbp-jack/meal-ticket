@@ -253,6 +253,11 @@ const Rules = (() => {
     return { ...scan(want), not: [...new Set(not.filter(Boolean))] };
   };
 
+  // 아직 파는 가게를 모르지만 자주 찾는 메뉴. 추천 질문에서만 읽고, 비슷한 다른 음식을 대신 고르지 않는다
+  const MORE = /마라샹궈|마라탕|탕수육|피자(?!\s*빵)|파스타|스파게티|스테이크|리[조소]또|치킨(?!\s*버거)|닭강정|닭갈비|찜닭|닭발|삼겹살|갈비찜|족발|보쌈|곱창|막창|샤브샤브|쌀국수|라멘|마제소바|소바|텐동|규동|회덮밥|연어덮밥|오므라이스|카레|만두|돈가스|추어탕|매운탕|알탕|타코|부리또|케밥|포케/;
+  const EITHER = /(?:이?나|거나|또는|아니면|혹은)\s/; // '피자나 햄버거'처럼 하나만 맞아도 되는 말
+  const moreMenu = text => (((text || '').match(MORE) || [''])[0]).replace('돈가스', '돈까스');
+
   const scan = (text) => {
     if (!text) return { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
     const result = { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
@@ -297,6 +302,13 @@ const Rules = (() => {
     // menu: readMenu (도시락·김밥은 cat으로만 보내고 menu에서는 제외)
     if (menuName && menuName !== '도시락' && menuName !== '김밥') {
       result.menu = menuName;
+    }
+
+    // 자주 찾는 다른 메뉴. '마라탕'의 '탕'을 국물 요리로 읽지 않게 이름을 지우고 특징을 찾는다
+    const more = moreMenu(text);
+    if (more && !(EITHER.test(text) && (result.cat || result.menu))) {
+      result.menu = more;
+      text = text.replace(MORE, ' ');
     }
 
     // words
@@ -548,6 +560,12 @@ const Rules = (() => {
     if (/아닌|않|덜\s|제외|싫/.test(want)) return true;
     return !read && want.replace(DIST, ' ').replace(WALK, ' ').replace(PLAIN, '').replace(/[^가-힣a-z]/gi, '').length > (c.not.length ? 3 : 1);
   };
+  // 규칙도 Solar도 다 읽지 못했을 때 알리는 말. 읽었으면 빈 글자
+  const missed = (text, c) => {
+    const none = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length;
+    if (!text || !needCondition(text) || (c.by === 'Solar' && !none)) return '';
+    return none ? '이 말은 읽지 못해 가까운 곳을 보여 드려요. 음식 이름으로 다시 적어 보세요.' : '읽지 못한 말이 있어 읽은 조건으로만 골랐어요.';
+  };
   const PAYTALK = /결제|비플|식권|페이|계산|카드|긁|됐|되|돼|된|안\s|못|거부|받/;
   const needReport = (text, stores) => {
     if (text.trim().length < 6 || !PAYTALK.test(text)) return false;
@@ -584,7 +602,7 @@ const Rules = (() => {
     won, md, meters, walkMin, distText,
     priceOf, usable, priceText, menuText, when,
     readPrice, readMenu, toCondition,
-    recommend, readReport, reflect, needCondition, needReport,
+    recommend, readReport, reflect, needCondition, needReport, missed,
   };
 })();
 
