@@ -34,7 +34,14 @@ body{background:var(--dark);color:#fff} .top{border-color:#ffffff35} .top,.logo,
 <li><span class="word">한 달 뒤</span><h2>교육생과 함께 쓰기</h2><p>런치봇으로 받은 제보로 위치를 확인한 가게를 15곳에서 18곳으로 늘립니다.</p><p class="after">→ 처음 가도 지도를 믿고 찾아갑니다</p></li>
 <li><span class="word">세 달 뒤</span><h2>점심시간에 현장 검증</h2><p>교육생 5명이 가게를 정하는 시간을 재서, 비플페이 지도로 찾을 때와 비교합니다.</p><p class="after">→ 절반 이하로 줄었는지 알 수 있습니다</p></li>
 </ol>
-<nav class="bottom" aria-label="이동"><a class="back" href="../app/index.html">시연으로</a><div class="nav"><a class="back" href="intro.html">처음으로</a><a class="btn" href="../index.html">현황판</a></div></nav>
+<nav class="bottom" aria-label="이동"><a class="back" href="index.html#results">← 평가와 개선</a><div class="nav"><a class="back" href="index.html#demo">시연</a><a class="back" href="intro.html">처음으로</a><a class="btn" href="index.html">발표 목차</a></div></nav>
 </main>
+<script>
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.repeat)return;
+  if(e.key==='ArrowLeft') location.href='index.html#results';
+  if(e.key==='ArrowRight'||e.key==='Escape') location.href='index.html';
+});
+</script>
 </body>
 </html>

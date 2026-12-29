@@ -3,88 +3,336 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>발표 자료 모음 · 식권 어디서 써? · 정민수</title>
+<title>발표 자료 · 식권 어디서 써? · 정민수</title>
 <style>
 *{box-sizing:border-box}
-:root{--dark:#103e34;--ink:#122e28;--brand:#08664c;--lime:#d6f483;--muted:#385549;--line:#c9d8ce}
-body{margin:0;color:var(--ink);background:#f6f8f2;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:24px;line-height:1.5;word-break:keep-all;letter-spacing:-.025em}
-h1,h2,p,ol{margin:0}
-a{color:inherit;text-decoration:none}
-.slide{display:flex;flex-direction:column;justify-content:space-between;min-height:100vh;padding:clamp(22px,4vh,54px) 5vw}
-.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:clamp(13px,2vh,28px)}
-.brand{font-size:26px;font-weight:850;letter-spacing:-.055em;white-space:nowrap}
-.brand span{color:var(--brand)}
-.main{display:grid;grid-template-columns:1fr 1fr;gap:2.4vw;align-items:start}
-.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(22px,3vw,40px);box-shadow:0 2px 0 #dbeafd}
-.card h2{font-size:clamp(26px,2.2vw,36px);letter-spacing:-.04em;margin-bottom:10px}
-.card p{font-size:17px;color:var(--muted);margin-bottom:18px}
-.card .desc{font-size:15px;color:var(--ink);line-height:1.6}
-.card .meta{font-size:14px;color:var(--muted);margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
-.btn{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:750;background:var(--brand);color:#fff;padding:13px 24px;border-radius:11px}
-.btn:hover{background:#075941}
-.btn.ghost{background:#e7eee6;color:#123e30}
-.btn.ghost:hover{background:#d5e3d4}
-.bottom{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-.back{font-size:16px;color:var(--brand);font-weight:700}
-.back:hover{text-decoration:underline}
-.note{font-size:15px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;max-width:340px}
-@media(max-width:760px){
-  body{font-size:18px}
-  .slide{padding:24px 20px}
-  .brand{font-size:20px}
-  .main{grid-template-columns:1fr}
-  .bottom{flex-direction:column;align-items:stretch}
+:root{--ink:#103e34;--brand:#08664c;--leaf:#08794f;--lime:#d6f483;--paper:#f6f8f2;--line:#cfdbd0;--muted:#47655b;--edge:clamp(22px,5vw,110px)}
+body,h1,h2,h3,p,figure{margin:0}
+body{color:var(--ink);background:var(--paper);font:500 clamp(17px,1.43vw,28px)/1.5 "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+a,button{font:inherit;letter-spacing:inherit;color:inherit;text-decoration:none;cursor:pointer}
+button{padding:0;border:0;background:none}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #3289ef;outline-offset:3px}
+a:hover,button:hover{color:var(--leaf);text-decoration:underline;text-underline-offset:4px}
+.flex,.tools,.btn,.top,.foot,.heading,.poster-tools{display:flex;align-items:center;gap:1em}
+.top,.foot,.heading,.poster-tools{justify-content:space-between}
+.top,.foot{padding:clamp(12px,1.85vh,24px) var(--edge);font-size:clamp(16px,1.24vw,24px);font-weight:740}
+.top{border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:.5em;font-size:1.22em;letter-spacing:-.055em;font-weight:850}
+.brand svg{width:1.85em;height:1.85em}
+.step{font-variant-numeric:tabular-nums;color:var(--brand);border-left:1px solid var(--line);padding-left:1em}
+.btn{display:inline-flex;justify-content:center;gap:.8em;background:var(--brand);color:white;border-radius:12px;padding:.67em 1.25em;font-weight:750;min-height:44px}
+.btn:hover{background:#03503c;color:#fff;text-decoration:none}
+.sub{background:#e2eddf;color:var(--ink)}.lime{background:var(--lime);color:var(--ink)}
+.lime:hover{background:white;color:var(--ink)}
+.frame{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column}
+.page{flex:1;padding:clamp(22px,4vh,54px) var(--edge);display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,3.6vh,52px)}
+.foot{border-top:1px solid var(--line)}
+.foot>a{min-width:7em}
+.track{display:flex;align-items:center;gap:.52em}
+.track a{width:clamp(17px,3.4vw,66px);padding:1em 0}
+.track a:after{content:"";display:block;height:6px;border-radius:6px;background:#d6e1d5}
+.track a[aria-current]:after,.track a:hover:after{background:var(--brand)}
+.eyebrow{display:block;color:var(--brand);font-weight:780;font-size:.94em;margin-bottom:.54em}
+h1{font-size:clamp(35px,3.5vw,76px);line-height:1.19;letter-spacing:-.056em;text-wrap:balance}
+h2{font-size:1.35em;line-height:1.3;letter-spacing:-.045em}
+.home{display:grid;grid-template-columns:1fr 1.15fr;gap:5vw;align-items:stretch;margin:auto 0;padding-block:5vh}
+.ticket{position:relative;display:flex;flex-direction:column;justify-content:space-between;background:var(--ink);color:white;padding:clamp(24px,3vw,66px);border-radius:26px;gap:1.6em;overflow:hidden}
+.ticket h1{font-size:clamp(52px,5.5vw,120px);line-height:1.12}.ticket strong{color:var(--lime)}
+.ticket p{color:#dcebe1;max-width:23em;line-height:1.55;font-size:1.07em;margin-top:1em}
+.stub{border-top:2px dashed #ffffff59;padding-top:1.4em;position:relative;flex-wrap:wrap;font-size:.92em;justify-content:space-between}
+.stub:before,.stub:after{content:"";position:absolute;width:32px;height:32px;top:-17px;border-radius:50%;background:var(--paper)}
+.stub:before{left:calc(-1 * clamp(24px,3vw,66px) - 16px)}.stub:after{right:calc(-1 * clamp(24px,3vw,66px) - 16px)}
+.contents{display:flex;flex-direction:column;justify-content:space-between}
+.contents .heading{padding-bottom:.8em}
+.contents nav{display:grid;flex:1}
+.row{display:grid;grid-template-columns:2em 1fr auto 1em;align-items:center;gap:.65em;padding:.81em 0;border-top:1px solid var(--line);font-weight:780}
+.row:last-child{border-bottom:1px solid var(--line)}
+.row small{color:var(--muted);font-weight:550;font-size:.82em;font-variant-numeric:tabular-nums}
+.row span{color:var(--leaf);font-size:.9em;font-variant-numeric:tabular-nums}
+.row i{font-style:normal}
+.row:hover{background:#ebf4e7;text-decoration:none}
+.hint{color:var(--muted);font-size:.89em}
+.contents>.hint{margin-top:1em}
+.poster-page{gap:clamp(16px,2.4vh,34px)}
+.poster-page h1{font-size:clamp(32px,3.12vw,68px)}
+.poster-tools{flex-wrap:wrap;font-size:.92em;font-weight:750}
+.poster-tools .tools{gap:.5em;flex-wrap:wrap}
+.poster-tools button{padding:.36em .86em;border:1px solid var(--line);border-radius:100px}
+.poster-tools button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.poster-window{display:block;width:100%;overflow:auto;border-radius:20px;background:#e7eee5}
+.crop{display:block;position:relative;width:100%;aspect-ratio:2670/675;overflow:hidden;cursor:zoom-in}
+.crop img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center var(--y);pointer-events:none}
+.caption{font-size:clamp(19px,1.6vw,32px);font-weight:650;color:var(--muted)}
+dialog{border:0;padding:0;width:min(96vw,1430px);max-width:none;max-height:95dvh;border-radius:16px;color:var(--ink);background:var(--paper)}
+dialog::backdrop{background:#041e17cf}
+dialog header{position:sticky;top:0;padding:.7em 1em;background:white;font-size:18px;font-weight:750}
+dialog img{display:block;width:100%;height:auto}dialog.zoom img{width:max(100%,1300px)}
+body:has(dialog[open]){overflow:hidden}
+#demo{padding:0;gap:0;justify-content:flex-start}
+.demo-bar{display:flex;align-items:center;justify-content:space-between;gap:.8em;padding:.62em var(--edge);font-size:clamp(15px,1.15vw,22px);background:var(--ink);color:white}
+.demo-bar h1{font-size:1.1em;letter-spacing:-.03em;color:var(--lime)}
+.demo-bar button{color:var(--lime);font-weight:750;white-space:nowrap}
+.demo-bar .tools{gap:1.4em}
+#sandbox{border:0;width:100%;display:block;flex:1;min-height:460px;background:#eff3ec}
+body:has(#demo:not([hidden])) .frame{height:100vh;height:100dvh;min-height:625px}
+body:has(#demo:not([hidden])) .top,body:has(#demo:not([hidden])) .foot{padding-block:8px}
+#oops{padding:2em var(--edge)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2.2vw;align-items:stretch}
+.panel{border:1px solid var(--line);background:#fff;border-radius:22px;padding:clamp(22px,2.4vw,54px);display:flex;flex-direction:column;gap:1em}
+.panel p{color:var(--muted)}
+.panel.dark{color:white;background:var(--ink);border-color:var(--ink)}
+.panel.dark p{color:#e5f1e9}
+.panel strong{font-size:clamp(38px,4.6vw,98px);line-height:1;letter-spacing:-.06em;color:var(--brand);font-variant-numeric:tabular-nums}
+.panel.dark strong{color:var(--lime)}
+.panel hr{border:0;border-top:1px solid currentColor;width:100%;opacity:.2;margin:0}
+.panel .callout{padding:.76em .9em;background:#e7f3e8;color:var(--ink);border-radius:12px;margin-top:auto;font-weight:720}
+.dark .callout{color:var(--lime);background:#ffffff10}
+.panel code{font:inherit;font-weight:800;color:var(--lime)}
+.under{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+.under a,.poster-tools a{color:var(--brand);font-weight:780;text-decoration:underline;text-underline-offset:5px}
+#script{width:min(100%,1020px);margin:0 auto;font-size:19px;line-height:1.75;display:block}
+#notes h1{font-size:2em}#notes h2{margin:1.7em 0 .7em;border-top:1px solid var(--line);padding-top:1.1em}
+#notes p{margin:.5em 0}#notes p.cue{color:var(--leaf);font-size:.95em;font-weight:700}
+#notes blockquote{margin:.5em 0 1em;padding:1em 1.25em;border-left:4px solid var(--leaf);background:white;font-size:1.15em;border-radius:0 12px 12px 0}
+#notes a{text-decoration:underline;color:var(--brand)}#notes code{font:inherit;background:#e0eddc;padding:.14em .32em}
+#notes details{border-bottom:1px solid var(--line);padding:.7em 0}#notes summary{cursor:pointer;font-weight:740}
+#script .under{margin:1.5em 0}
+@media(max-height:760px) and (min-width:901px){
+.top,.foot{padding-block:9px}.page{padding-block:18px;gap:16px}.home{padding-block:26px;gap:4vw}.ticket{gap:1.1em}.row{padding-block:.61em}
+.poster-page .poster-window{max-width:calc((100dvh - 322px)*3.95);align-self:center}
 }
+@media(max-width:900px){
+.home{grid-template-columns:1fr;gap:30px}.ticket h1 br{display:none}.ticket h1{font-size:clamp(38px,7vw,62px)}.ticket p{max-width:100%}
+.pair{grid-template-columns:1fr;gap:16px}.heading,.top,.tools,.flex,.foot{flex-wrap:wrap}.top .step,.track,.top .dash{display:none}
+.foot{gap:.3em}.foot>a{min-width:0}.page{justify-content:flex-start}
+.poster-page{justify-content:center}.poster-page .heading{gap:12px}.poster-window .crop{min-width:870px}
+.demo-bar .tools{gap:.6em}.demo-bar .example{display:none}.demo-bar{font-size:14px}.demo-bar .tools>span{font-size:13px}
+.poster-page .caption:before{content:"옆으로 밀어 전체 순서를 볼 수 있습니다.";display:block;color:var(--leaf);font-size:14px;margin-bottom:.8em}
+.poster-tools .tools{gap:6px}.poster-tools button{font-size:14px}.poster-tools{gap:10px}
+#sandbox{min-height:430px}.top .tools{gap:.85em}#script{font-size:17px}
+}
+@media(max-width:560px){.top,.foot{font-size:15px}.top .brand{font-size:17px}.top{gap:.55em}.top .tools{gap:12px}.btn{padding:.6em .88em}.home{padding-block:22px}.row{gap:.35em;grid-template-columns:1.6em 1fr auto 1em}.row small{font-size:.78em}.ticket{gap:1.3em}.ticket h1 br{display:block}.poster-tools .tools{flex-wrap:nowrap}.demo-bar{gap:.4em}.demo-bar h1 span{display:none}.demo-bar .tools{flex-wrap:wrap}.demo-bar .tools span{font-size:12px}.under{gap:.6em}.foot .btn{white-space:nowrap}dialog header{font-size:15px}.top .step{display:none}}
 </style>
 </head>
 <body>
-<main class="slide">
+<div class="frame">
 <header class="top">
-  <div class="brand"><span>식권 어디서 써?</span> · 정민수</div>
-  <div style="font-size:15px;color:var(--muted)">SeSAC 금천캠퍼스 · Day 6 발표 자료</div>
+  <div class="flex"><a class="brand" href="#home" aria-label="식권 어디서 써? 자료 모음"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M3 12a6 6 0 0 1 6-6h30a6 6 0 0 1 6 6v7a5 5 0 0 0 0 10v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6v-7a5 5 0 0 0 0-10Z"/><path fill="none" stroke="#d6f483" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 24h24c-1 6-5 10-12 10s-11-4-12-10ZM20 19q-2-2 0-5M28 19q-2-2 0-5"/></svg>식권 어디서 써?</a><span id="step" class="step"></span></div>
+  <nav class="tools" aria-label="발표 자료"><a class="dash" href="../index.html">현황판</a><a href="#home" id="list">목차</a><a href="#script" id="read">대본</a></nav>
 </header>
-
-<div class="main">
-  <div class="card">
-    <h2>7분 발표 대본</h2>
-    <p>talk/script.md</p>
-    <p class="desc">발표 순서에 따라 읽고 보여줄 내용이 적혀 있습니다. 과제 정의, 추천·제보 시연, 평가와 개선, 기록, 로드맵 순서로 구성되어 있습니다.</p>
-    <a class="btn" href="script.md">대본 보기</a>
-    <div class="meta">Markdown · 94줄 · Day 6 발표에서 보고 읽는 글</div>
+<main>
+<section id="home" class="page home">
+  <div class="ticket">
+    <div>SeSAC 금천캠퍼스　·　정민수</div>
+    <div><h1>식권 <br><strong>어디서 써?</strong></h1><p>오늘 한 사람이 겪은 결제 실패를 내일 다른 사람이 피할 수 있을까요?</p></div>
+    <div class="flex stub"><a class="btn lime" href="intro.html">발표 시작 →</a><a href="#script">5분 대본 보기 ↗</a></div>
   </div>
-
-  <div class="card">
-    <h2>발표 첫 화면</h2>
-    <p>talk/intro.html</p>
-    <p class="desc">문제, PoC로 확인할 것, 입력과 출력, 목표를 담은 발표 도입 화면입니다. 식권 12,000원과 추천·제보 예시가 함께 보입니다.</p>
-    <a class="btn" href="intro.html">발표 화면 보기</a>
-    <div class="meta">HTML · 독립 실행형 · 현황판과 연결</div>
+  <div class="contents">
+    <div class="heading"><h2>발표 순서</h2><span class="hint">시연 포함 5분</span></div>
+    <nav aria-label="순서별 바로가기">
+      <a class="row" href="intro.html"><span>01</span>식권과 점심시간<small>0:00</small><i>→</i></a>
+      <a class="row" href="#process"><span>02</span>Solar Works 제작 과정<small>0:27</small><i>→</i></a>
+      <a class="row" href="#tasks"><span>03</span>태스크별 작업 흐름<small>0:51</small><i>→</i></a>
+      <a class="row" href="#demo"><span>04</span>찾기 · 추천 · 제보 시연<small>1:18</small><i>→</i></a>
+      <a class="row" href="#channels"><span>05</span>디스코드와 메일<small>2:49</small><i>→</i></a>
+      <a class="row" href="#results"><span>06</span>평가와 개선<small>3:34</small><i>→</i></a>
+      <a class="row" href="roadmap.html"><span>07</span>로드맵<small>4:21</small><i>→</i></a>
+    </nav>
+    <p class="hint">아래 이동 버튼이나 키보드의 ← → 키로 넘길 수 있습니다.</p>
   </div>
-
-  <div class="card">
-    <h2>로드맵</h2>
-    <p>talk/roadmap.html</p>
-    <p class="desc">일주일 뒤, 한 달 뒤, 세 달 뒤에 할 일과 그 시점에 달라지는 점을 담은 발표 마무리 화면입니다. 어두운 배경에 세 단계로 보여줍니다.</p>
-    <a class="btn" href="roadmap.html">로드맵 보기</a>
-    <div class="meta">HTML · 독립 실행형 · 발표 마지막 화면</div>
+</section>
+<section id="process" class="page poster-page" hidden>
+  <div><span class="eyebrow">Solar Works · 제작 과정</span><h1>가게 20곳의 결제 기록에서 시작했습니다</h1></div>
+  <div class="poster-tools"><div class="tools">
+    <button data-y="18.75" aria-pressed="true">만든 순서</button><button data-y="74.6" aria-pressed="false">검수 방법</button><button data-y="95.7" aria-pressed="false">초기 결과</button>
+  </div><a href="01-process.png" class="expand">포스터 전체 보기 ↗</a></div>
+  <div class="poster-window"><button class="crop" aria-label="제작 과정 포스터 확대"><img src="01-process.png" width="2880" height="4072" style="--y:18.75%" alt="문제 찾기, 역할 나누기, 자료 정리, 화면 만들기, 규칙 고치기, 결과 정리로 이어진 Solar Works 제작 과정"></button></div>
+  <p class="caption">처음에는 계획·데이터·로직·개발·리뷰·평가·문서로 역할을 나눴습니다. <br>나중에 한 줄 제보를 읽는 식권 안내 담당을 더했습니다.</p>
+</section>
+<section id="tasks" class="page poster-page" hidden>
+  <div><span class="eyebrow">Solar Works · 태스크별 작업 흐름</span><h1>같은 10문장으로 고친 부분을 확인했습니다</h1></div>
+  <div class="poster-tools"><div class="tools">
+    <button data-y="18.9" aria-pressed="false">작업 1–4</button><button data-y="52.1" aria-pressed="true">채점과 검수</button><button data-y="73.6" aria-pressed="false">오답 3건</button>
+  </div><a href="02-task-flow.png" class="expand">흐름도 전체 보기 ↗</a></div>
+  <div class="poster-window"><button class="crop" aria-label="태스크별 작업 흐름도 확대"><img src="02-task-flow.png" width="2880" height="4072" style="--y:52.1%" alt="가게 자료와 규칙, 화면을 만든 뒤 작업 6에서 채점하고 작업 7에서 수정·재채점한 후 작업 5에서 검수한 흐름"></button></div>
+  <p class="caption">작업 1–4에서 자료와 규칙, 화면을 만들었습니다. 이후 작업표 번호와 달리 <strong>6 → 7 → 5</strong> 순서로 채점하고 고친 뒤 검수했습니다.</p>
+</section>
+<section id="demo" class="page" hidden>
+  <div class="demo-bar"><div class="tools"><h1>시연<span> 모드</span></h1><span>운영 서버에 저장되지 않습니다</span></div><span class="example">500m 안에서 따뜻한 국물　→　가비당 안 됐어요</span><button id="reset">시연 초기화 ↻</button></div>
+  <iframe id="sandbox" title="식권 서비스 시연용 화면" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
+  <p id="oops" hidden>시연 화면을 불러오지 못했습니다. <a href="#demo" id="retry">다시 불러오기</a> 또는 <a href="#channels">다음 화면으로 이동</a></p>
+</section>
+<section id="channels" class="page" hidden>
+  <div><span class="eyebrow">제보 활용 · 초기 제작 이후</span><h1>디스코드에서 제보하고, 메일로 모아 봅니다</h1></div>
+  <div class="pair">
+    <article class="panel dark"><h2>디스코드 런치봇</h2>
+      <p><code>/추천</code>　조건에 맞는 가까운 식당을 찾습니다.</p>
+      <p><code>/제보</code>　가게와 결제 결과를 남깁니다.</p><hr>
+      <p>시험 채널에서 소공동뚝배기집의 결제 실패를 제보하자 웹과 공유하는 기록이 바뀌었습니다.</p>
+      <div class="callout">확인 필요　→　결제 불가</div>
+    </article>
+    <article class="panel"><h2>밤 9시대 확인 요청 메일</h2>
+      <p>새 실패 제보 중 아직 결제가 확인되지 않은 가게를 한 통에 모읍니다.</p>
+      <p>매장명 · 주소 · 확인일 · 제보 인원 · 결제 상태</p><hr>
+      <p>시험 주소에서만 받습니다. 비플페이 발송과 예약 메일 수신 확인은 남아 있습니다.</p>
+      <div class="callout">시험 메일 1통 수신　·　가게 4곳</div>
+    </article>
   </div>
-
-  <div class="card">
-    <h2>현황판</h2>
-    <p>index.html</p>
-    <p class="desc">지금 값과 목표, 결과물 링크, 막힌 것까지 한눈에 보는 과제 현황판입니다. 왼쪽 메뉴에서 과제 한 줄, 지금과 목표, 로드맵, 결과물 링크를 옮겨 다닐 수 있습니다.</p>
-    <a class="btn ghost" href="../index.html">현황판 보기</a>
-    <div class="meta">HTML · 대시보드 · 5개 탭</div>
+  <div class="under"><span class="hint">검수 기록 3차 · 11번 런치봇, 12번 메일</span><a href="https://github.com/dbp-jack/meal-ticket/blob/main/work/review.md#3차" target="_blank" rel="noopener">검수 기록 열기 ↗</a></div>
+</section>
+<section id="results" class="page" hidden>
+  <div><span class="eyebrow">평가와 개선 · 추천 결과와 문장 이해</span><h1>결제 불가 매장을 추천한 경우는 없었습니다</h1></div>
+  <div class="pair">
+    <article class="panel dark"><h2>결제가 안 되는 가게가 섞였나요?</h2><strong>0 / 18건</strong><p>처음 조사한 20곳 중 4곳은 결제가 안 됐습니다. 질문 10개에서 나온 추천 18건을 하나씩 확인했습니다.</p><div class="callout">시험에서 결제 불가 매장 추천 0건</div></article>
+    <article class="panel"><h2>처음 보는 문장도 이해했나요?</h2><strong>15 / 20건</strong><p>기존 10문장에 새 문장 10개를 더했습니다. “매운 거 말고 한식”에서 ‘말고’를 놓쳐 매운 가게를 골랐습니다.</p><div class="callout">추천 7건 + 제보 8건 정답　·　목표 18건</div></article>
   </div>
-</div>
-
-<div class="bottom">
-  <div class="note">
-    <strong>열리는 방식</strong><br>
-    대본은 텍스트로, 나머지 세 파일은 브라우저에서 바로 열립니다. 각각 독립 실행형 HTML이라 파일 더블클릭으로도 볼 수 있습니다.
-  </div>
-  <a class="back" href="../index.html">현황판으로 돌아가기</a>
-</div>
+  <div class="under"><span>오답 5건 중 3건은 문장의 뜻을 더 잘 읽어야 해결할 수 있었습니다.</span><a href="../index.html#metrics" target="_blank" rel="noopener">현황판에서 보기 ↗</a></div>
+</section>
+<section id="script" class="page" hidden>
+  <div class="under"><a href="intro.html" target="_blank" rel="noopener">발표를 새 탭에서 시작 ↗</a><a href="script.md">Markdown 원문 ↗</a></div>
+  <article id="notes" aria-live="polite"></article>
+</section>
 </main>
+<nav id="foot" class="foot" aria-label="발표 화면 이동" hidden><a id="prev" href="intro.html">← 이전</a><div class="track" id="track"></div><a id="next" class="btn" href="#tasks">다음 →</a></nav>
+</div>
+<dialog id="viewer" aria-label="포스터 원본">
+  <header class="heading"><a id="original" href="01-process.png" target="_blank" rel="noopener">원본 열기 ↗</a><button id="zoom">크게 보기</button><button id="close">닫기 ✕</button></header>
+  <img id="full" alt="">
+</dialog>
+<script>
+const $ = s => document.querySelector(s);
+const pages = [...document.querySelectorAll('.contents .row')];
+const names = ['소개','제작 과정','작업 흐름','시연','디스코드와 메일','평가와 개선','로드맵'];
+const viewer = $('#viewer');
+const demo = $('#sandbox');
+let current = '', demoSource = '', loadId = 0;
+const pad = n => String(n).padStart(2,'0');
+pages.forEach((el,i) => {
+  const link=document.createElement('a');
+  link.href=el.getAttribute('href');
+  link.title=names[i];
+  link.setAttribute('aria-label',names[i]);
+  $('#track').append(link);
+});
+function display() {
+  const id=location.hash.slice(1);
+  current=[...document.querySelectorAll('.page')].some(p=>p.id===id) ? id : 'home';
+  if (viewer.open) viewer.close();
+  document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==current);
+  const i=pages.findIndex(p=>p.hash==='#'+current);
+  $('#list').hidden=current==='home';
+  $('#read').hidden=current==='script';
+  $('#foot').hidden=i<0;
+  $('#step').textContent=i<0 ? (current==='script'?'발표자 대본':'Day 6 · 발표 자료') : pad(i+1)+' / 07　'+names[i];
+  document.title=(i<0 ? $('#step').textContent : names[i])+' · 식권 어디서 써? · 정민수';
+  if(i>=0){
+    $('#prev').href=pages[i-1].getAttribute('href');
+    $('#prev').textContent='← '+names[i-1];
+    $('#next').href=pages[i+1].getAttribute('href');
+    $('#next').textContent=names[i+1]+' →';
+    [...$('#track').children].forEach((a,k)=>k===i?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));
+  }
+  if(current==='demo') startDemo();
+  else if (demo.hasAttribute('srcdoc')) {loadId++;demo.removeAttribute('srcdoc');}
+  if(current==='script') showScript();
+  window.scrollTo(0,0);
+}
+document.addEventListener('keydown', e=>{
+  if(viewer.open||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat) return;
+  if (e.key==='Escape' && current!=='home') location.hash='home';
+  if ($('#foot').hidden) return;
+  if (e.key==='ArrowRight') $('#next').click();
+  if (e.key==='ArrowLeft') $('#prev').click();
+});
+document.querySelectorAll('.poster-page').forEach(section=>{
+  const thumb=section.querySelector('.crop img');
+  const options=section.querySelectorAll('[data-y]');
+  options.forEach(btn=>btn.onclick=()=>{
+    options.forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+    thumb.style.setProperty('--y',btn.dataset.y+'%');
+    section.querySelector('.poster-window').scrollLeft=0;
+  });
+  function openPoster(e){
+    e.preventDefault();
+    $('#original').href=thumb.src;
+    $('#full').src=thumb.src;$('#full').alt=thumb.alt;
+    viewer.classList.remove('zoom');$('#zoom').textContent='크게 보기';
+    viewer.showModal();viewer.scrollTo(0,0);
+  }
+  section.querySelector('.expand').onclick=openPoster;
+  section.querySelector('.crop').onclick=openPoster;
+});
+$('#close').onclick=()=>viewer.close();
+$('#zoom').onclick=()=>{$('#zoom').textContent=viewer.classList.toggle('zoom')?'폭에 맞추기':'크게 보기'};
+viewer.onclick=e=>{if(e.target===viewer)viewer.close()};
+
+// 운영 앱의 화면과 규칙을 그대로 읽되 제보는 이 프레임의 메모리에서만 처리한다.
+// 통신을 막는 정책은 앱 코드보다 먼저 적용한다. 앱의 시작 지점이 바뀌면 실행하지 않는다.
+async function startDemo(){
+  const id=++loadId;
+  $('#oops').hidden=true;demo.hidden=false;
+  try{
+    if(!demoSource){
+      const result=await fetch('../app/index.html');
+      if(!result.ok) throw Error('앱 파일 로드 실패');
+      const body=await result.text();
+      const entry='Share.start();';
+      if(body.split(entry).length!==2 || !body.includes('<head>')) throw Error('앱 구조 확인 필요');
+      const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; connect-src \'none\'; form-action \'none\'; img-src data:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'">';
+      const offline="Share.on=false; Share.note('시연 중입니다. 제보는 이 화면에서만 보입니다.');";
+      demoSource=body.replace('<head>','<head>'+policy).replace(entry,offline);
+    }
+    if(current==='demo'&&id===loadId) demo.srcdoc=demoSource;
+  }catch(err){
+    if(id!==loadId) return;
+    demo.hidden=true;$('#oops').hidden=false;
+    if(location.protocol==='file:') $('#oops').innerHTML='파일로 열었다면 <a class="btn" href="../app/index.html" target="_blank" rel="noopener">로컬 앱으로 시연하기 ↗</a>를 이용하세요.';
+  }
+}
+$('#reset').onclick=startDemo;
+$('#retry').onclick=e=>{e.preventDefault();startDemo()};
+
+// 발표자가 보는 대본은 script.md 한 곳에서 관리한다. 본문에는 HTML을 삽입하지 않는다.
+function inline(node,text){
+  const parts=/\[(.+?)\]\(([^)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`/g;
+  let n=0;
+  for (const m of text.matchAll(parts)){
+    node.append(text.slice(n,m.index));
+    const el=document.createElement(m[1]?'a':m[3]?'strong':'code');
+    el.textContent=m[1]||m[3]||m[4];
+    if(m[1] && /^(https:\/\/|\.{0,2}\/|#|[a-z][\w.-]*\.html)/i.test(m[2])) {el.href=m[2];el.target='_blank';el.rel='noopener';}
+    node.append(el);n=m.index+m[0].length;
+  }
+  node.append(text.slice(n));
+}
+async function showScript(){
+  const notes=$('#notes');
+  if(notes.childElementCount) return;
+  try{
+    const res=await fetch('script.md');
+    if(!res.ok) throw Error();
+    const doc=await res.text();
+    const fragment=document.createDocumentFragment();
+    for(const raw of doc.split(/\r?\n/)){
+      let s=raw.trim();
+      if(!s||s==='>'||s==='---') continue;
+      if(s.startsWith('|')){
+        const [q,a]=s.split('|').slice(1,3).map(x=>x.trim());
+        if(q==='질문'||q.startsWith('---')) continue;
+        const item=document.createElement('details'),summary=document.createElement('summary');
+        summary.textContent=q;item.append(summary);inline(item,a);fragment.append(item);continue;
+      }
+      const type=s.startsWith('### ')?'h3':s.startsWith('## ')?'h2':s.startsWith('# ')?'h1':s.startsWith('> ')?'blockquote':'p';
+      const line=document.createElement(type);
+      if(s.startsWith('**')) line.className='cue';
+      inline(line,s.replace(/^(?:#{1,3} |> )/,'').replace(/^- /,'• '));fragment.append(line);
+    }
+    notes.replaceChildren(fragment);
+  }catch{notes.textContent='위의 Markdown 원문에서 대본을 열어 주세요.'}
+}
+window.addEventListener('hashchange',display);
+display();
+</script>
 </body>
 </html>
