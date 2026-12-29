@@ -22,15 +22,20 @@ function letter(rows, day) {
   return { subject, text, html };
 }
 
-// 지메일로 보낸다. 주소와 앱 비밀번호는 Vercel에만 있다
-async function viaGmail(mail) {
-  const t = require('nodemailer').createTransport({ service: 'gmail', auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
-  await t.sendMail({ from: { name: '식권 어디서 써?', address: process.env.GMAIL_USER }, to: process.env.MAIL_TO, ...mail });
+// Resend로 보낸다. 키는 Vercel에만 있다. onboarding@resend.dev는 Resend에 가입한 내 주소로만 보낼 수 있다
+async function viaResend(mail) {
+  const once = require('node:crypto').createHash('sha256').update(mail.subject + mail.text).digest('hex'); // 같은 메일을 다시 보내도 하루 안에는 한 통만 나간다
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST', signal: AbortSignal.timeout(10000),
+    headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json', 'user-agent': 'meal-ticket/1.0', 'idempotency-key': once },
+    body: JSON.stringify({ from: '런치봇 <onboarding@resend.dev>', to: [process.env.MAIL_TO], ...mail }),
+  });
+  if (!r.ok) throw Object.assign(new Error('Resend 오류'), { code: 'RESEND_' + r.status });
 }
 
-async function sendDaily(lunch, post = viaGmail) {
+async function sendDaily(lunch, post = viaResend) {
   const to = process.env.MAIL_TO || '', no = why => ({ sent: false, why });
-  if (!to || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) return no('메일 주소나 비밀번호가 없음');
+  if (!to || !process.env.RESEND_API_KEY) return no('메일 주소나 Resend 키가 없음');
   if (/bizzeropay/i.test(to)) return no('비플페이로 보내기는 아직 승인받지 않음');
   const { stores, events } = await lunch.now(), day = lunch.day(), today = events.filter(e => e.type === 'mail' && e.day === day && e.data.mode === MODE);
   if (today.some(e => e.data.step === 'sent')) return no('오늘 이미 보냄');
@@ -48,4 +53,4 @@ async function sendDaily(lunch, post = viaGmail) {
   return { sent: true, count: rows.length, stores: rows.map(x => x.name) };
 }
 
-module.exports = { queue, letter, sendDaily };
+module.exports = { queue, letter, sendDaily, viaResend };

@@ -2,7 +2,7 @@
 // 진짜 DB와 메일은 쓰지 않는다. 기억 속에만 쌓았다가 끝나면 사라진다
 process.env.LUNCH_SECRET = 'test-only';
 const R = require('../src/rules.js'), State = require('../src/state.js'), DATA = require('../src/data.js');
-const { makeLunch, whoOf } = require('./lunch.js'), { cleanName, cleanMenu } = require('./clean.js'), { handle, COMMANDS } = require('./bot.js'), { sendDaily, queue } = require('./mail.js');
+const { makeLunch, whoOf } = require('./lunch.js'), { cleanName, cleanMenu } = require('./clean.js'), { handle, COMMANDS } = require('./bot.js'), { sendDaily, queue, viaResend } = require('./mail.js');
 
 let good = 0, bad = 0;
 const ok = (name, pass, more = '') => { if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify(more)}`); };
@@ -109,7 +109,7 @@ const one = (s, id) => s.stores.find(x => x.id === id);
 
   // 7. 메일: 진짜로 보내지 않고 보낼 내용만 받는다
   { const { lunch, t } = start(), out = [], post = async m => { out.push(m); };
-    Object.assign(process.env, { GMAIL_USER: 'from@example.com', GMAIL_APP_PASSWORD: 'x', MAIL_TO: 'help@bizzeropay.com' });
+    Object.assign(process.env, { RESEND_API_KEY: 'x', MAIL_TO: 'help@bizzeropay.com' });
     ok('비플페이 주소로는 보내지 않는다', !(await sendDaily(lunch, post)).sent && !out.length);
     process.env.MAIL_TO = 'me@example.com';
     ok('실패하면 기록하고 다음에 다시 담는다', !(await sendDaily(lunch, async () => { throw Object.assign(new Error(), { code: 'EAUTH' }); })).sent && queue((await lunch.now()).stores, (await lunch.now()).events).length === 4);
@@ -119,7 +119,11 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     t.at = new Date('2026-12-30T12:00:00Z'); ok('새 제보가 없으면 보내지 않는다', !(await sendDaily(lunch, post)).sent && out.length === 1);
     await lunch.report({ store: 's06', result: 'no' }, whoOf('web', 'z'), '웹'); same('새로 안 된 곳만 담는다', (await sendDaily(lunch, post)).stores, ['본죽&비빔밥']);
     t.at = new Date('2026-12-31T12:00:00Z'); await lunch.report({ store: 's07', result: 'no' }, whoOf('web', 'z'), '웹');
-    const both = await Promise.all([sendDaily(lunch, post), sendDaily(lunch, post)]); same('겹쳐 실행돼도 한 통', both.filter(x => x.sent).length, 1); }
+    const both = await Promise.all([sendDaily(lunch, post), sendDaily(lunch, post)]); same('겹쳐 실행돼도 한 통', both.filter(x => x.sent).length, 1);
+    const real = global.fetch, calls = []; global.fetch = async (url, o) => { calls.push({ url, o }); return { ok: calls.length < 3, status: 403 }; }; // Resend 대신 받는 가짜
+    await viaResend(out[0]); await viaResend(out[0]); const why = await viaResend(out[0]).catch(e => e.code); global.fetch = real;
+    const sent = JSON.parse(calls[0].o.body); same('Resend에 받는 주소와 제목을 맞게 넘긴다', [calls[0].url, sent.to, sent.subject], ['https://api.resend.com/emails', ['me@example.com'], out[0].subject]);
+    same('같은 메일은 같은 번호로 보내고, 거절되면 실패로 본다', [calls[0].o.headers['idempotency-key'] === calls[1].o.headers['idempotency-key'], why], [true, 'RESEND_403']); }
 
   console.log(`\n통과 ${good}, 실패 ${bad}`);
   process.exit(bad ? 1 : 0);
