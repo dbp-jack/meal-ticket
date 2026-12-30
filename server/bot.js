@@ -67,11 +67,13 @@ async function reco(stores, o, count) {
   };
 }
 
-function look(stores, s) {
+const tag = s => R.zeroOnly(s) ? '제로페이만 확인' : SHORT[s.status];
+// like: 적은 이름과 비슷한 다른 가게. 지점을 헷갈리지 않게 함께 보여 준다
+function look(stores, s, like = []) {
   const d = farOf(s), menus = s.menus.slice(0, 6).map(m => `${m.name} ${m.price ? R.won(m.price) : '가격 미확인'}`).join('\n'), alt = others(stores, s);
   return {
-    embeds: [{ color: COLOR[s.status], title: s.name, description: `**${R.LABEL[s.status]}**\n${R.when(s)}`,
-      fields: [{ name: '위치', value: [s.addr || '아직 몰라요', d === null ? '' : walk(d), maps(s)].filter(Boolean).join('\n') }, { name: '메뉴', value: menus || '아직 확인하지 못했어요' }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
+    embeds: [{ color: COLOR[s.status], title: s.name, description: `**${R.LABEL[s.status]}**\n${R.zeroOnly(s) ? '제로페이는 되지만 비플페이도 되는지는 아직 몰라요.' : R.when(s)}`,
+      fields: [{ name: '위치', value: [s.addr || '아직 몰라요', d === null ? '' : walk(d), maps(s)].filter(Boolean).join('\n') }, { name: '메뉴', value: menus || '아직 확인하지 못했어요' }, ...(like.length ? [{ name: '이름이 비슷한 다른 곳', value: like.slice(0, 4).map(x => `${x.name} (${tag(x)})`).join('\n') }] : []), ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
     components: rows([link('지도에서 보기', { store: s.id }), ...askPay(s)]),
   };
 }
@@ -156,7 +158,7 @@ async function handle(body, lunch) {
   if (body.type === 4) { // 가게 이름을 적는 동안 보여 줄 목록. 3초 안에 답해야 해서, 늦으면 처음 목록으로 답한다
     const live = await Promise.race([stores(), new Promise(go => setTimeout(go, 1800, null))]), all = live || DATA.stores;
     const typed = String((body.data.options.find(x => x.focused) || {}).value || ''), L = typed ? findStores(all, typed) : byDistance(all).map(x => x.s);
-    const more = s => [live && SHORT[s.status], s.lat && R.distText(farOf(s))].filter(Boolean).join(', ');
+    const more = s => [live && tag(s), s.lat && R.distText(farOf(s))].filter(Boolean).join(', ');
     return { now: { type: 8, data: { choices: L.slice(0, 25).map(s => ({ name: (s.name + (more(s) && ` (${more(s)})`)).slice(0, 100), value: s.id })) } } };
   }
   if (body.type === 2) {
@@ -167,7 +169,7 @@ async function handle(body, lunch) {
       if (name === '제보') return startReport(all, o, ask);
       const L = findStores(all, String(o['가게'] || ''));
       await lunch.count('look');
-      return L.length ? look(all, L[0]) : info('아직 결제 기록이 없는 가게예요', '다녀왔다면 `/제보`로 알려 주세요.', link('웹에서 가게 찾기'));
+      return L.length ? look(all, L[0], L.slice(1)) : info('아직 결제 기록이 없는 가게예요', '다녀왔다면 `/제보`로 알려 주세요.', link('웹에서 가게 찾기'));
     } };
   }
   if (body.type === 3) {

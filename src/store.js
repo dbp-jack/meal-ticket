@@ -60,7 +60,7 @@ const vStore = (s, side) => {
     </div>`;
   } else {
     // good이 아니면 이유를 먼저 알리고, 가까운 결제되는 곳 두 곳을 보여준다
-    const [big, small] = k === 'no' ? ['식권이 안 돼요', `${s.no || 1}명이 안 된다고 알렸어요`] : ['아직 몰라요', '가기 전에 물어보세요'];
+    const [big, small] = k === 'no' ? ['식권이 안 돼요', `${s.no || 1}명이 안 된다고 알렸어요`] : ['아직 몰라요', Rules.zeroOnly(s) ? '제로페이는 돼요' : '가기 전에 물어보세요'];
     html += `<div class="tk ${tkCls}"><div><small>오늘 식권 12,000원</small><b class="num">${big}</b></div><span>${small}</span></div>`;
     const origin = d != null ? s : S.origin;
     const rec = Rules.recommend(DATA.stores, origin, { dist: 1000, words: [] });
@@ -110,7 +110,7 @@ const vStore = (s, side) => {
     const isEst = s.check === '추정';
     const adCls = isEst ? 'w' : '';
     const noteCls = isEst ? 'w' : 'g';
-    const noteText = isEst ? (s.fresh || s.moves ? '교육생이 지도에 찍은 위치예요. 아직 확인하는 중이에요' : '같은 이름이 여러 곳이라 확인이 필요해요') : '위치를 확인했어요';
+    const noteText = isEst ? (s.fresh || s.moves ? '교육생이 지도에 찍은 위치예요. 아직 확인하는 중이에요' : s.zero ? '공유 목록의 주소로 찾은 위치예요. 확인이 필요해요' : '같은 이름이 여러 곳이라 확인이 필요해요') : '위치를 확인했어요';
     html += `<div class="ad ${adCls}">${icon('pin')}<span>${esc(s.addr)}<small class="${noteCls}">${esc(noteText)}</small></span></div>`;
     if (isEst && k !== 'check') html += `<div class="links"><button data-act="wrongspot">위치가 달라요</button></div>`; // 확인이 필요한 곳은 제보할 때 위치도 묻는다
   } else {
@@ -174,7 +174,7 @@ const askBox = s => {
   const say = (v, t) => `<button class="btn sub ${v}" data-act="quick" data-v="${v}">${icon(v)}${t}</button>`;
   if (Rules.usable(s)) return box('가 보니 결제가 안 됐나요?', '이미 결제되는 곳으로 올라 있어요. 안 됐을 때만 알려 주세요. 확인할 때까지 추천에서 뺄게요.', say('no', '결제가 안 됐어요'));
   if (s.status === 'no') return box('이제 결제되나요?', '안 된다고 알려진 곳이에요. 결제해 보고 됐을 때만 알려 주세요.', say('ok', '이제 결제돼요'));
-  return box(s.mixed ? '제보를 확인하는 중이에요' : '비플페이로 결제해 봤나요?', s.mixed ? '됐다는 제보와 안 됐다는 제보가 모두 있어 추천에서 뺐어요. 결제해 봤다면 알려 주세요.' : '아직 결제되는지 몰라요. 결제해 봤다면 알려 주세요.', `<div class="two">${say('no', '안 됐어요')}${say('ok', '됐어요')}</div>`);
+  return box(s.mixed ? '제보를 확인하는 중이에요' : '비플페이로 결제해 봤나요?', s.mixed ? '됐다는 제보와 안 됐다는 제보가 모두 있어 추천에서 뺐어요. 결제해 봤다면 알려 주세요.' : Rules.zeroOnly(s) ? '제로페이는 되지만 비플페이도 되는지는 아직 몰라요. 결제해 봤다면 알려 주세요.' : '아직 결제되는지 몰라요. 결제해 봤다면 알려 주세요.', `<div class="two">${say('no', '안 됐어요')}${say('ok', '됐어요')}</div>`);
 };
 ACT.quick = (v) => {
   if (typeof startReport === 'function') startReport(S.sel, v, true);

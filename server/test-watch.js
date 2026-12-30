@@ -53,12 +53,13 @@ const [a, b, c] = ['a', 'b', 'c'].map(x => whoOf('web', x)), one = async (lunch,
 
   // 3. 모니터링 자료
   { const { lunch, db, t } = start();
-    await lunch.report({ store: 's03', result: 'no', why: 'deny' }, a, '웹'); await lunch.report({ store: 's19', result: 'ok', menu: '뚝배기불고기' }, b, '런치봇'); const gone = await lunch.report({ store: 's05', result: 'no' }, b, '웹'); await lunch.cancel(gone.id, b, '웹');
+    await lunch.report({ store: 's03', result: 'no', why: 'deny' }, a, '웹'); await lunch.report({ store: 's23', result: 'ok', menu: '백반' }, b, '런치봇'); const gone = await lunch.report({ store: 's05', result: 'no' }, b, '웹'); await lunch.cancel(gone.id, b, '웹');
     await lunch.count('web', 'miss', null, ''); await lunch.count('bot'); t.at = new Date('2026-12-30T03:00:00Z'); await lunch.count('web');
     const x = await watch(lunch);
-    same('검토할 곳을 급한 차례로 보여 준다', x.review.map(r => [r.id, r.kind, r.list.length]), [['s03', 'trouble', 1], ['s19', 'first', 1]]);
+    same('검토할 곳을 급한 차례로 보여 준다', x.review.map(r => [r.id, r.kind, r.list.length]), [['s03', 'trouble', 1], ['s23', 'first', 1]]);
     same('날짜마다 쓴 횟수와 제보를 센다', x.days.slice(0, 2).map(d => [d.day, d.web, d.bot, d.miss, d.report, d.trouble]), [['2026-12-30', 1, 0, 0, 0, 0], ['2026-12-29', 1, 1, 1, 3, 2]]);
-    same('취소한 제보도 표시해서 보여 준다', x.recent.map(r => [r.name, r.off]), [['쭈꾸미랑낙지랑', '보낸 사람이 취소함'], ['소공동뚝배기집', ''], ['진미식당', '']]);
+    same('취소한 제보도 표시해서 보여 준다', x.recent.map(r => [r.name, r.off]), [['쭈꾸미랑낙지랑', '보낸 사람이 취소함'], ['공주식당', ''], ['진미식당', '']]);
+    same('제로페이만 확인된 곳은 따로 센다', [x.stores.filter(s => s.zero).length, x.stores.find(s => s.id === 's23').zero], [37, false]);
     ok('제보한 사람은 번호로만 보인다', x.recent.map(r => r.who).join() === '2,2,1' && ![a, b].some(w => JSON.stringify(x).includes(w)), x.recent);
     same('메일을 보낼 곳을 미리 보여 준다', [x.service.mail.wait, x.service.mail.mode], [['진미식당'], 'test']);
     const broken = makeLunch({ ...db, count: async () => { throw new Error('끊김'); } }, () => t.at), log = console.error; console.error = () => {}; await broken.count('web'); console.error = log; ok('횟수를 세지 못해도 멈추지 않는다', true); }

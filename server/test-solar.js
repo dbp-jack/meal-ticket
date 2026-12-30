@@ -2,7 +2,7 @@
 // Solar를 부르지 않는다. 정해 둔 가짜 답을 넣어 우리 코드가 거르는지만 본다
 process.env.LUNCH_SECRET = 'test-only'; delete process.env.UPSTAGE_API_KEY;
 const M = require('module'), load = M._load; M._load = (n, ...a) => n.startsWith('@neondatabase/') ? {} : n === '@vercel/functions' ? { waitUntil: p => p } : load(n, ...a); // DB는 쓰지 않으니 빈 것으로 끼운다
-const R = require('../src/rules.js'), DATA = require('../src/data.js'), MIXED = require('../eval/cases-mixed.js'), { readMeaning } = require('./solar.js'), { POST, room } = require('../api/read.js');
+const R = require('../src/rules.js'), DATA = require('../src/data.js'), MIXED = require('../eval/cases-mixed.js'), TASTE = require('../eval/cases-taste.js'), { readMeaning } = require('./solar.js'), { POST, room } = require('../api/read.js');
 let good = 0, bad = 0;
 const same = (name, a, b) => { const pass = JSON.stringify(a) === JSON.stringify(b); if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify({ 나온값: a, 기대값: b })}`); };
 const says = x => async () => x, blank = { cat: '없음', menu: '', want: [], avoid: [], avoid_menu: '' };
@@ -55,6 +55,12 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
   const wrong = Object.values(MIXED).flat().filter(([want, t]) => { const r = R.readReport(t, DATA.stores), got = want.includes(':') ? `${r.store ? r.store.name : ''}:${r.result}` : r.result; return r.result !== 'check' && !want.split(' ').includes(got); }).map(([want, t]) => `${want} | ${t}`);
   same('헷갈리는 제보 130건을 거꾸로 읽지 않는다', wrong, []);
   same('이름의 띄어쓰기가 달라도 찾고, 이름 뒤의 메뉴는 남긴다', ['정든 순대국 결제됐어요', '안 될 줄 알았는데 관사부 간짬뽕 되네요', '북창동 순두부찌개 식권으로 먹음', 'CU 예스점 도시락 비플 됨'].map(t => (r => [r.store && r.store.id, r.menu])(R.readReport(t, DATA.stores))), [['s02', ''], ['s18', '간짬뽕'], ['s20', '순두부찌개'], ['s11', '도시락']]);
+
+  // 먹고 남긴 말은 비플페이로 결제했다는 말로 읽는다. 결제 이야기가 있으면 그쪽을 따르고, 먹어 보지 않은 말은 정하지 않는다
+  { const L = Object.values(TASTE).flat(), miss = L.filter(([want, t]) => !want.split(' ').includes(R.readReport(t, DATA.stores).result)).map(x => x.join(' | '));
+    same(`먹고 남긴 말 ${L.length}건을 읽는다`, miss, []);
+    same('맛있다는 말로 읽었다고 표시한다', ['소공동뚝배기집 맛있어요', '소공동뚝배기집 맛있고 비플도 돼요', '소공동뚝배기집 맛있어요?'].map(t => (r => [r.store.id, r.result, Boolean(r.taste)])(R.readReport(t, DATA.stores))), [['s19', 'ok', true], ['s19', 'ok', false], ['s19', 'check', false]]);
+    same('목록에 없는 가게의 맛 이야기는 규칙만으로 정하지 않는다', (r => [r.store, r.result, r.sure])(R.readReport('새마을식당 맛있어요', DATA.stores)), [null, 'check', false]); }
 
   // 5. 실패하면 규칙으로 읽는다
   await mute(async () => { for (const [n, f] of [['오류', async () => { throw new Error('x'); }], ['빈 답', async () => null]]) same(`Solar ${n}이면 규칙으로 읽는다`, (await readMeaning('추천', '느끼한 거 말고 한식', f)).by, '규칙'); });

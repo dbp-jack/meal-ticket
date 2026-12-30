@@ -46,7 +46,7 @@ async function watch(lunch) {
     },
     days,
     recent: said.slice(-30).reverse(),
-    stores: stores.map(s => ({ id: s.id, name: s.name, cat: s.cat, status: s.status, when: R.when(s), n: live.filter(x => x.store === s.id).length })),
+    stores: stores.map(s => ({ id: s.id, name: s.name, cat: s.cat, status: s.status, zero: R.zeroOnly(s), when: R.when(s), n: live.filter(x => x.store === s.id).length })),
   };
 }
 

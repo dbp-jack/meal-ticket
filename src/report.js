@@ -1,10 +1,11 @@
 /* report.js: 제보 화면. 가게 고르기, 여기 맞나요, 결제 결과와 메뉴, 제보 완료 */
-const newReport = () => ({ step: 1, q: '', pick: null, manual: false, name: '', addr: '', pos: null, move: false, spot: null, result: null, menu: '', price: '', sent: null, edit: null, more: false, wait: false, guess: '', cat: '전체', mine: null, was: null, known: false, trouble: false, why: null });
+const newReport = () => ({ step: 1, q: '', pick: null, manual: false, name: '', addr: '', pos: null, move: false, spot: null, result: null, menu: '', price: '', sent: null, edit: null, more: false, moreZero: false, wait: false, guess: '', cat: '전체', mine: null, was: null, known: false, trouble: false, why: null });
 const SAID = { ok: '결제됐어요', no: '결제 안 됐어요' }, SHORT = { ok: '결제 가능', one: '가능 제보 1명', no: '결제 불가', check: '확인 필요' };
 const josa = (w, a, b) => { const c = w.trim().charCodeAt(w.trim().length - 1) - 44032; return c >= 0 && c < 11172 && c % 28 ? a : b; };
 
 const nearList = () => DATA.stores.map(s => ({ s, d: dOf(s) })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
-const prow = (s, d) => `<button class="row" data-act="pick" data-v="${s.id}">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small><em class="pt ${s.status}">${SHORT[s.status]}</em>${esc(s.addr || '위치를 아직 몰라요')}</small></span>${d === null ? '' : `<i class="num">${d}m</i>`}</button>`;
+/* 제로페이가 되는 곳만 모은 목록(inZero)에서는 표시를 빼고 메뉴와 가격을 보여 준다 */
+const prow = (s, d, inZero) => { const zero = Rules.zeroOnly(s); return `<button class="row" data-act="pick" data-v="${s.id}">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small>${inZero ? '' : `<em class="pt ${zero ? 'zero' : s.status}">${zero ? '제로페이 됨' : SHORT[s.status]}</em>`}${esc(zero ? `${s.main} ${Rules.priceText(s)}` : s.addr || '위치를 아직 몰라요')}</small></span>${d === null ? '' : `<i class="num">${d}m</i>`}</button>`; };
 /* 캠퍼스에서 1.5km 안 음식점. 결제 여부는 모르는 곳이라 추천에는 쓰지 않고 제보할 때 이름과 위치를 찾는 데만 쓴다 */
 const Places = {
   list: [], asked: false,
@@ -15,29 +16,34 @@ const Places = {
     const el = $('#rpbody'); if (el) el.innerHTML = pickBody();
   },
   find(k, cat) {
-    const known = new Set(DATA.stores.map(s => plainName(s.name)));
-    return this.list.filter(p => (cat === '전체' || p.cat === cat) && (!k || plainName(p.name).includes(k)) && !known.has(plainName(p.name))).map(s => ({ s, d: dOf(s) })).sort((a, b) => a.d - b.d);
+    const known = p => DATA.stores.some(s => (!s.lat || Rules.meters(s, p) <= 150) && [s.name, ...(s.alias || [])].some(a => plainName(a) === plainName(p.name))); // 이름이 같아도 멀리 있으면 다른 지점이다
+    return this.list.filter(p => (cat === '전체' || p.cat === cat) && (!k || plainName(p.name).includes(k)) && !known(p)).map(s => ({ s, d: dOf(s) })).sort((a, b) => a.d - b.d);
   },
 };
-const inCat = x => S.rep.cat === '전체' || (x.s.cat || '기타') === S.rep.cat;
+const inCat = x => S.rep.cat === '전체' || kindOf(x.s) === S.rep.cat;
 const catBar = () => `<div class="chips rc" role="group" aria-label="음식 종류">${['전체', ...CATS, '기타'].map(c => `<button data-act="repcat" data-v="${c}" aria-pressed="${S.rep.cat === c}">${c}</button>`).join('')}</div>`;
 const around = (k, n) => { const L = Places.find(k, S.rep.cat); return L.length ? `<div class="sect"><h3>아직 결제 제보가 없는 곳 <em class="num">${L.length}</em></h3><small>1.5km 안, 가까운 순</small></div><p class="care">비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.</p><div class="rows">${L.slice(0, n).map(x => prow(x.s, x.d)).join('')}${L.length > n ? '<button class="more" data-act="repmore">더 보기</button>' : ''}</div>` : ''; };
 const stepHead = (n, t) => `<h2><i class="n">${n}</i>${t}</h2>`;
-const readDraft = () => { const q = S.rep.q.trim(); if (!q) return null; const p = Rules.readReport(q, DATA.stores), said = p.result !== 'check' || !!p.price; return { q, p, said, store: p.store, name: p.store ? p.store.name : p.name || (said ? '' : q) }; };
+/* 목록에 없는 가게는 결제나 맛 이야기가 나오기 전까지를 이름으로 보고 찾는다 */
+const leadName = q => q.split(/(?:에서)?\s+(?=비플|식권|결제|계산|제로페이|카드|현금|안\s*[돼되됐됨됩받]|못\s|됐|되|돼|됨|됩|맛|먹|추천|강추|또\s|잘\s|\d)/)[0].trim().slice(0, 40);
+const readDraft = () => { const q = S.rep.q.trim(); if (!q) return null; const p = Rules.readReport(q, DATA.stores), said = p.result !== 'check' || !!p.price; return { q, p, said, store: p.store, name: p.store ? p.store.name : p.name || leadName(q) }; };
 const plainName = t => String(t || '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
-const hits = d => { const k = plainName(d.said ? d.name : d.q); return nearList().filter(({ s }) => (d.store && d.store.id === s.id) || (k && [s.name, ...(s.alias || [])].some(a => plainName(a).includes(k) || (plainName(a).length > 1 && k.includes(plainName(a)))))); };
+const hits = d => { const k = plainName(d.store && !d.said ? d.q : d.name); return nearList().filter(({ s }) => (d.store && d.store.id === s.id) || (k && [s.name, ...(s.alias || [])].some(a => plainName(a).includes(k) || (plainName(a).length > 1 && k.includes(plainName(a)))))); };
+
+const goRows = (L, inZero) => L.map(x => `<div class="rw">${prow(x.s, x.d, inZero)}<button class="go" data-act="plan" data-v="${x.s.id}" aria-label="${esc(x.s.name)}, 가서 확인해 볼게요">가 볼게요</button></div>`).join('');
 
 /* 1. 가게 고르기 */
 function pickBody() {
   const d = readDraft();
   if (d) {
-    const bits = d.said ? [SAID[d.p.result], d.p.menu, d.p.price && Rules.won(d.p.price)].filter(Boolean) : [], L = hits(d).filter(inCat), more = around(plainName(d.said ? d.name : d.q), S.rep.more ? 30 : 5);
+    const bits = d.said ? [SAID[d.p.result], d.p.menu, d.p.price && Rules.won(d.p.price)].filter(Boolean) : [], L = hits(d).filter(inCat), more = around(plainName(d.name), S.rep.more ? 30 : 5);
     return `${catBar()}${bits.length ? `<div class="read"><span>${icon('ok')}읽은 내용</span>${bits.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}${L.length ? `<div class="sect"><h3>여기 중에 있나요?</h3></div><div class="rows">${L.map(x => prow(x.s, x.d)).join('')}</div>` : more ? '' : '<div class="rows"><div class="empty"><b>목록에 없는 이름이에요</b><p>새 가게로 알려 주시면 추가할게요.</p></div></div>'}${more}`;
   }
-  const ids = BOX.get('ticketPlan'), near = nearList().filter(inCat), mine = near.map(x => ({ s: x.s, m: Mine.now(x.s) })).filter(x => x.m), all = near.filter(x => !mine.some(y => y.s.id === x.s.id)), ask = all.filter(x => x.s.status === 'check'), plan = ask.filter(x => ids.includes(x.s.id)), todo = ask.filter(x => !ids.includes(x.s.id)), known = all.filter(x => x.s.status !== 'check'), shown = S.rep.more ? known : known.slice(0, 5);
+  const ids = BOX.get('ticketPlan'), near = nearList().filter(inCat), mine = near.map(x => ({ s: x.s, m: Mine.now(x.s) })).filter(x => x.m), all = near.filter(x => !mine.some(y => y.s.id === x.s.id)), ask = all.filter(x => x.s.status === 'check'), plan = ask.filter(x => ids.includes(x.s.id)), wait = ask.filter(x => !ids.includes(x.s.id)), todo = wait.filter(x => !Rules.zeroOnly(x.s)), zero = wait.filter(x => Rules.zeroOnly(x.s)), known = all.filter(x => x.s.status !== 'check'), shown = S.rep.more ? known : known.slice(0, 5);
   return `${plan.length ? `<div class="sect"><h3>가 보셨나요?</h3><small>이 기기에만 저장돼요</small></div><div class="plans">${plan.map(({ s }) => `<div class="plan">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small>비플페이로 결제됐나요?</small></span><button class="px" data-act="unplan" data-v="${s.id}" aria-label="${esc(s.name)} 확인하러 가기 취소">${icon('close')}</button><div class="two"><button class="btn s sub" data-act="planned" data-v="no:${s.id}">안 됐어요</button><button class="btn s" data-act="planned" data-v="ok:${s.id}">됐어요</button></div></div>`).join('')}</div>` : ''}
   ${mine.length ? `<div class="sect"><h3>오늘 내가 알린 곳</h3><small>이 기기에서 보낸 제보</small></div><div class="plans">${mine.map(({ s, m }) => `<div class="plan">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small>${esc(Mine.text(m))}</small></span><div class="two"><button class="btn s sub" data-act="myundo" data-v="${m.id}">제보 취소</button><button class="btn s sub" data-act="myedit" data-v="${esc(s.id)}">고치기</button></div></div>`).join('')}</div>` : ''}
-  ${catBar()}${todo.length ? `<div class="sect"><h3>확인이 필요한 곳</h3><small>가까운 순</small></div><p class="care">결제가 안 될 수 있어요. 주문 전에 비플페이가 되는지 물어보세요.</p><div class="rows">${todo.map(x => `<div class="rw">${prow(x.s, x.d)}<button class="go" data-act="plan" data-v="${x.s.id}" aria-label="${esc(x.s.name)}, 가서 확인해 볼게요">가 볼게요</button></div>`).join('')}</div>` : ''}
+  ${catBar()}${todo.length ? `<div class="sect"><h3>확인이 필요한 곳</h3><small>가까운 순</small></div><p class="care">결제가 안 될 수 있어요. 주문 전에 비플페이가 되는지 물어보세요.</p><div class="rows">${goRows(todo)}</div>` : ''}
+  ${zero.length ? `<div class="sect"><h3>제로페이가 되는 곳 <em class="num">${zero.length}</em></h3><small>가까운 순</small></div><p class="care">비플페이도 되는지는 아직 몰라요. 결제해 봤다면 알려 주세요.</p><div class="rows">${goRows(S.rep.moreZero ? zero : zero.slice(0, 5), true)}${zero.length > 5 && !S.rep.moreZero ? `<button class="more" data-act="repmore" data-v="zero">${zero.length - 5}곳 더 보기</button>` : ''}</div>` : ''}
   ${known.length ? `<div class="sect"><h3>이미 알려진 곳</h3><small>가까운 순</small></div><p class="care q">가 보니 달랐을 때만 알려 주세요.</p><div class="rows">${shown.map(x => prow(x.s, x.d)).join('')}${known.length > shown.length ? '<button class="more" data-act="repmore">더 보기</button>' : ''}</div>` : ''}${S.rep.cat === '전체' ? '' : around('', S.rep.more ? 30 : 5)}`;
 }
 const pickedBar = (x, mark = '') => `<button class="picked" data-act="back">${Food.thumb(Food.of(x), 's')}<span><b>${esc(x.name)}</b><small>${esc(S.rep.spot === 'new' ? '지도에서 찍은 곳' : x.addr || '위치 모름')}</small></span>${mark}</button>`;
@@ -63,13 +69,13 @@ function vPick() {
   if (r.mine) return vMine();
   if (r.known) return vKnown();
   if (r.manual) return `<div class="ask1">${stepHead(1, '새 가게 알려 주기')}<p>목록에 없는 곳이에요. 이름과 주소를 적어 주세요.</p></div><form class="form" data-form="manual"><label>가게 이름<input data-in="nm" value="${esc(r.name)}" placeholder="예: 가산초밥" autocomplete="off"></label><label>주소<input data-in="ad" value="${esc(r.addr)}" placeholder="예: 시흥대로 399" autocomplete="off"></label><p class="hint">주소를 모르면 비워 두세요. 다음 화면에서 지도에 찍으면 돼요.</p><button class="btn">위치 확인하기</button></form>`;
-  return `<div class="ask1">${stepHead(1, '어느 가게를 다녀오셨어요?')}<p>이미 결제되는 곳은 문제가 있을 때만 알려 주세요.</p><label class="find">${icon('shop')}<input data-in="rq" value="${esc(r.q)}" placeholder="다녀온 가게 이름을 적어 주세요" aria-label="다녀온 가게 이름" autocomplete="off"></label><p class="eg">‘가비당 안 됐어요’처럼 결과까지 한 줄로 적어도 돼요.</p></div><div id="rpbody">${pickBody()}</div><button class="new" data-act="newshop">${icon('plus')}<span><b>찾는 가게가 없어요</b><small>이름과 위치를 직접 알려 주기</small></span></button>`;
+  return `<div class="ask1">${stepHead(1, '어느 가게를 다녀오셨어요?')}<p>이미 결제되는 곳은 문제가 있을 때만 알려 주세요.</p><label class="find">${icon('shop')}<input data-in="rq" value="${esc(r.q)}" placeholder="다녀온 가게 이름을 적어 주세요" aria-label="다녀온 가게 이름" autocomplete="off"></label><p class="eg">‘가비당 안 됐어요’나 ‘본죽 맛있어요’처럼 한 줄로 적어도 돼요.</p></div><div id="rpbody">${pickBody()}</div><button class="new" data-act="newshop">${icon('plus')}<span><b>찾는 가게가 없어요</b><small>이름과 위치를 직접 알려 주기</small></span></button>`;
 }
 
 /* 2. 여기 맞나요 */
 function vSpot() {
   const r = S.rep, x = r.pick, d = r.pos ? Rules.meters(r.pos, DATA.campus) : null;
-  return `<div class="ask1">${r.trouble ? '<h2>어디에 있나요?</h2>' : stepHead(2, r.move ? '어디에 있나요?' : '여기 맞나요?')}<p>${r.move ? (x.lat ? '지도를 눌러 핀을 옮겨 주세요.' : '아직 위치를 모르는 가게예요. 지도를 눌러 알려 주세요.') : x.check === '추정' ? '이름이 같은 가게가 여러 곳이라 가장 가까운 곳을 골랐어요.' : '다녀온 가게가 이 위치가 맞는지 확인해 주세요.'}</p></div>
+  return `<div class="ask1">${r.trouble ? '<h2>어디에 있나요?</h2>' : stepHead(2, r.move ? '어디에 있나요?' : '여기 맞나요?')}<p>${r.move ? (x.lat ? '지도를 눌러 핀을 옮겨 주세요.' : '아직 위치를 모르는 가게예요. 지도를 눌러 알려 주세요.') : x.check === '추정' ? (x.zero ? '공유 목록에 적힌 주소로 찾은 위치예요. 맞는지 확인해 주세요.' : '이름이 같은 가게가 여러 곳이라 가장 가까운 곳을 골랐어요.') : '다녀온 가게가 이 위치가 맞는지 확인해 주세요.'}</p></div>
   <div class="spot"><div class="rm" id="rmap"></div><div class="sp">${Food.thumb(Food.of(x), 's')}<span><b>${esc(x.name)}</b><small>${esc(r.pos && r.pos.moved ? '지도에서 찍은 곳' : x.addr || '위치를 찍어 주세요')}</small>${d === null ? '' : `<small class="g">${d < 15 ? '캠퍼스와 같은 건물이에요' : `캠퍼스에서 ${d}m, 걸어서 약 ${Rules.walkMin(d)}분`}</small>`}</span></div></div>
   <div class="two">${r.move ? `<button class="btn sub" data-act="${r.trouble ? 'back' : 'nospot'}">${r.trouble ? '그만두기' : '위치는 몰라요'}</button><button class="btn" data-act="here" ${r.pos && r.pos.moved ? '' : 'disabled'} ${r.wait ? 'aria-busy="true"' : ''}>${r.trouble ? '이 위치로 알리기' : '이 위치로 할게요'}</button>` : `<button class="btn sub" data-act="notspot">위치가 달라요</button><button class="btn" data-act="yes">${icon('ok')}네, 여기예요</button>`}</div>`;
 }
@@ -112,7 +118,8 @@ function vReport() {
 /* 누르기 */
 function choose(x, anew, read) {
   const r = S.rep, d = readDraft(), p = d && d.said ? d.p : null, here = storeById(x.id), m = anew || !here ? null : Mine.now(x), good = Rules.usable(x);
-  const want = r.result || (p && p.result !== 'check' ? p.result : null), eat = p ? { menu: p.menu || '', price: p.price ? Rules.won(p.price) : '' } : {};
+  const taste = Boolean(p && p.taste), want = r.result || (p && p.result !== 'check' && !(taste && x.status === 'no') ? p.result : null), // 안 된다고 알려진 곳은 맛있다는 말만으로 결제됐다고 보지 않는다
+    eat = p ? { menu: p.menu || '', price: p.price ? Rules.won(p.price) : '' } : {};
   S.open = false;
   if (m) { // 오늘 이미 알린 가게: 다르게 적었으면 수정 전과 후를, 아니면 알린 내용을 보여 준다
     const c = want && State.compare(m, { result: want, menu: p && p.menu, price: p && p.price });
@@ -121,7 +128,7 @@ function choose(x, anew, read) {
     render(); return;
   }
   const known = Boolean(here) && x.status !== 'check' && want !== (good ? 'no' : 'ok'), trouble = Boolean(here) && good && want === 'no'; // 이미 알려진 곳, 결제되는 곳이 안 됐다는 제보
-  Object.assign(r, eat, { step: known ? 1 : trouble ? 3 : 2, pick: x, pos: x.lat ? { lat: x.lat, lon: x.lon } : null, move: !x.lat, spot: null, result: want, why: null, known, trouble });
+  Object.assign(r, eat, { step: known ? 1 : trouble ? 3 : 2, pick: x, pos: x.lat ? { lat: x.lat, lon: x.lon } : null, move: !x.lat, spot: null, result: want, why: null, known, trouble, guess: taste && want === 'ok' ? SAID.ok : '' });
   render(); if (!read) guess(r, r.q);
 }
 /* 적은 문장에서 규칙이 놓친 결과를 물어본다. 사용자가 이미 고른 것은 바꾸지 않는다 */
@@ -140,7 +147,7 @@ function startReport(id, result, anew) { S.rep = newReport(); S.rep.result = res
 function repSpot(p) { const r = S.rep; if (!r || r.step !== 2) return; if (!r.move) { toast("위치가 다르면 아래 '위치가 달라요'를 눌러 주세요."); return; } r.pos = { lat: p.lat, lon: p.lon, moved: true }; render(); }
 const toStep = (n, more) => { Object.assign(S.rep, { step: n }, more); render(); };
 INPUT.rq = v => { S.rep.q = v; Places.load(); $('#rpbody').innerHTML = pickBody(); };
-ACT.repcat = v => { Object.assign(S.rep, { cat: v, more: false }); Places.load(); render(); const on = $('.rc [aria-pressed=true]'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+ACT.repcat = v => { Object.assign(S.rep, { cat: v, more: false, moreZero: false }); Places.load(); render(); const on = $('.rc [aria-pressed=true]'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); };
 /* 문제 알리기: 이미 결제되는 곳에서 안 됐을 때 이유만 묻고 바로 보낸다 */
 ACT.trouble = () => { const r = S.rep; Object.assign(r, { known: false, trouble: true, step: 3, result: 'no', why: null, touched: true }); render(); };
 ACT.nowok = () => { Object.assign(S.rep, { result: 'ok', touched: true }); choose(S.rep.pick, true); };
@@ -151,7 +158,7 @@ INPUT.nm = v => { S.rep.name = v; }; INPUT.ad = v => { S.rep.addr = v; };
 const redoWas = () => { const el = $('#was'); if (el) el.outerHTML = wasBox(S.rep); }; // 글자를 적는 동안에는 이 칸만 바꾼다
 INPUT.menu = v => { S.rep.menu = v; redoWas(); }; INPUT.price = v => { S.rep.price = v; redoWas(); };
 FORM.manual = () => { const r = S.rep; if (!r.name.trim()) { toast('가게 이름을 적어 주세요.'); return; } choose({ id: 'n' + Date.now(), name: r.name.trim(), addr: r.addr.trim(), cat: '', main: '', menus: [], lat: null, lon: null, check: '모름' }); };
-ACT.repmore = () => { S.rep.more = true; render(); };
+ACT.repmore = v => { S.rep[v === 'zero' ? 'moreZero' : 'more'] = true; render(); };
 ACT.pick = v => choose(storeById(v) || Places.list.find(p => p.id === v));
 ACT.newshop = () => { const d = readDraft(); Object.assign(S.rep, { manual: true, name: d ? d.name : '' }); render(); guess(S.rep, S.rep.q); };
 ACT.plan = v => { BOX.set('ticketPlan', [...BOX.get('ticketPlan').filter(x => x !== v), v]); toast('다녀오면 결과를 알려 주세요.'); render(); };
@@ -166,7 +173,7 @@ ACT.eat = v => { const m = S.rep.pick.menus.find(x => x.name === v), on = S.rep.
 ACT.back = () => {
   const r = S.rep;
   if (r.step === 3 && !r.trouble) toStep(2, { move: !r.pick.lat && !(r.pos && r.pos.moved) });
-  else if (r.pick) S.rep = { ...newReport(), q: r.q, cat: r.cat, more: r.more, manual: r.manual, name: r.name, addr: r.addr }; // 가게를 다시 고르면 앞에서 고른 답은 버린다
+  else if (r.pick) S.rep = { ...newReport(), q: r.q, cat: r.cat, more: r.more, moreZero: r.moreZero, manual: r.manual, name: r.name, addr: r.addr }; // 가게를 다시 고르면 앞에서 고른 답은 버린다
   else r.manual = false;
   render();
 };

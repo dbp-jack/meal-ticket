@@ -88,9 +88,9 @@ const recent = () => {
 };
 
 const stores = () => {
-  const kinds = [['check', '확인 필요', 'check'], ['no', '결제 불가', 'nope'], ['one', '가능 제보 1명', 'ok'], ['ok', '결제 가능', 'ok']].map(([k, t, c]) => [t, c, data.stores.filter(s => s.status === k)]);
-  return el('section', { class: 'stores' }, el('h2', {}, `가게 ${data.stores.length}곳`), el('div', { class: 'kinds' }, kinds.filter(x => x[2].length).map(([t, c, list]) => el('div', {}, el('h3', { class: c }, `${t} ${list.length}곳`), (more.stores || c !== 'ok') && el('ul', {}, list.map(s => el('li', {}, el('span', {}, s.name), el('small', {}, [s.when, s.n && `제보 ${s.n}건`].filter(Boolean).join(', '))))))),
-    ), el('button', { type: 'button', class: 'more', click: () => { more.stores = !more.stores; draw(); } }, more.stores ? '결제되는 곳 접기' : '결제되는 곳도 보기'));
+  const kinds = [['check', '확인 필요', 'check', true], ['no', '결제 불가', 'nope', true], ['one', '가능 제보 1명', 'ok'], ['ok', '결제 가능', 'ok'], ['zero', '제로페이만 확인', 'zero']].map(([k, t, c, show]) => [t, c, data.stores.filter(s => (s.zero ? 'zero' : s.status) === k), show]); // 할 일이 있는 곳만 먼저 펼친다
+  return el('section', { class: 'stores' }, el('h2', {}, `가게 ${data.stores.length}곳`), el('div', { class: 'kinds' }, kinds.filter(x => x[2].length).map(([t, c, list, show]) => el('div', {}, el('h3', { class: c }, `${t} ${list.length}곳`), (more.stores || show) && el('ul', {}, list.map(s => el('li', {}, el('span', {}, s.name), el('small', {}, [s.when, s.n && `제보 ${s.n}건`].filter(Boolean).join(', '))))))),
+    ), el('button', { type: 'button', class: 'more', click: () => { more.stores = !more.stores; draw(); } }, more.stores ? '접기' : '모든 가게 보기'));
 };
 
 function draw() {

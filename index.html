@@ -105,7 +105,7 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
 .box.stat .sh small{color:var(--muted);font-size:14px}
 .box.stat .sbar{display:flex;gap:4px;height:14px;margin:18px 0}
 .box.stat .sbar i{border-radius:99px;display:inline-block}
-.box.stat dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0}
+.box.stat dl{display:grid;grid-template-columns:repeat(4,1fr);margin:0}
 .box.stat dl>div{display:flex;justify-content:space-between;align-items:baseline;padding:0 22px;border-left:1px solid var(--line)}
 .box.stat dl>div:first-child{padding-left:0;border-left:0}
 .box.stat dt{display:flex;gap:9px;align-items:center;font-size:16px}
@@ -113,7 +113,9 @@ thead th{background:#e7eee6;color:#425e53;font-size:14px;border-top:0;font-weigh
 .box.stat dd{margin:0}
 .box.stat dd b{font-size:30px}
 @media (max-width:740px){
+  .box.stat dl{grid-template-columns:repeat(2,1fr);row-gap:18px}
   .box.stat dl>div{display:block;text-align:center;padding:0 6px}
+  .box.stat dl>div:nth-child(odd){border-left:0}
 }
 
 .help-cards{display:grid;gap:14px}
@@ -259,18 +261,23 @@ th:last-child,td:last-child{white-space:nowrap}
 
   <div class="box stat">
     <div class="sh">
-      <h2>매장 20곳의 결제 상태</h2>
-      <small>교육생 이용 기록·제보 기준</small>
+      <h2>가게 58곳의 결제 상태</h2>
+      <small>교육생 이용 기록, 제보, 공유한 제로페이 목록 기준</small>
     </div>
     <div class="sbar">
-      <i style="flex:14;background:var(--green)"></i>
+      <i style="flex:15;background:var(--green)"></i>
+      <i style="flex:38;background:#2f6fb3"></i>
       <i style="flex:1;background:var(--amber)"></i>
-      <i style="flex:5;background:var(--red)"></i>
+      <i style="flex:4;background:var(--red)"></i>
     </div>
     <dl>
       <div>
         <dt><i style="background:var(--green)"></i>결제 가능</dt>
-        <dd><b>14</b> 곳</dd>
+        <dd><b>15</b> 곳</dd>
+      </div>
+      <div>
+        <dt><i style="background:#2f6fb3"></i>제로페이만 확인</dt>
+        <dd><b>38</b> 곳</dd>
       </div>
       <div>
         <dt><i style="background:var(--amber)"></i>확인 필요</dt>
@@ -278,7 +285,7 @@ th:last-child,td:last-child{white-space:nowrap}
       </div>
       <div>
         <dt><i style="background:var(--red)"></i>결제 불가</dt>
-        <dd><b>5</b> 곳</dd>
+        <dd><b>4</b> 곳</dd>
       </div>
     </dl>
   </div>
@@ -678,6 +685,18 @@ th:last-child,td:last-child{white-space:nowrap}
           <td data-label="상태"><span class="tag done">작업 완료</span></td>
         </tr>
         <tr>
+          <td data-label="일정">추가</td>
+          <td data-label="목표">먹고 남긴 말 읽기</td>
+          <td data-label="작업 내용">‘본죽 맛있어요’처럼 먹고 남긴 말은 비플페이로 결제했다는 말로 읽고, 보내기 전에 맞는지 묻는다. 결제 이야기가 있으면 그쪽을 따른다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
+        </tr>
+        <tr>
+          <td data-label="일정">추가</td>
+          <td data-label="목표">제로페이가 되는 곳 제보받기</td>
+          <td data-label="작업 내용">교육생이 공유한 제로페이 목록의 새 가게 38곳을 제보 화면과 런치봇에 올렸다. 비플페이로 결제했다는 제보가 올 때까지 추천에는 넣지 않는다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
+        </tr>
+        <tr>
           <td data-label="일정">Day 6</td>
           <td data-label="목표">5분 발표</td>
           <td data-label="작업 내용">과제 소개, 제작 과정과 작업 흐름, 서비스 시연, 디스코드와 메일, 평가와 로드맵 순서로 발표했다</td>
@@ -705,7 +724,7 @@ th:last-child,td:last-child{white-space:nowrap}
   <div class="help-cards">
     <div class="help-card">
       <h3>1) 같은 이름의 매장 중 어디에서 결제했을까?</h3>
-      <p>20곳 중 15곳은 위치를 확인했습니다. 진미식당을 포함한 4곳은 지점을 추정했고, 북창동순두부 독산점은 위치를 찾지 못했습니다.</p>
+      <p>처음 조사한 20곳 중 15곳은 위치를 확인했습니다. 진미식당을 포함한 4곳은 지점을 추정했고, 북창동순두부 독산점은 위치를 찾지 못했습니다.</p>
       <p class="q">교육생에게 방문한 지점의 도로명이나 건물명을 확인받고 싶습니다.</p>
     </div>
     <div class="help-card">
@@ -719,9 +738,9 @@ th:last-child,td:last-child{white-space:nowrap}
       <p class="q">가게별로 나눠 확인받는 방식과 한 곳씩 입력받는 방식 중 어느 쪽이 편할까요?</p>
     </div>
     <div class="help-card">
-      <h3>4) 처음 보는 가게 이름은 어떻게 알아볼까?</h3>
-      <p>캠퍼스에서 1.5km 안 음식점 2,282곳에서 이름을 찾을 수 있게 했습니다. 하지만 이 자료에는 비플페이나 제로페이가 되는지가 없어 모두 &lsquo;확인 필요&rsquo;로 보여 줍니다.</p>
-      <p class="q">금천구의 제로페이 가맹점 목록을 받을 수 있는 곳을 아시나요?</p>
+      <h3>4) 제로페이가 되는 가게는 비플페이도 될까?</h3>
+      <p>캠퍼스에서 1.5km 안 음식점 2,282곳에서 이름을 찾을 수 있게 했습니다. 하지만 이 자료에는 결제 정보가 없습니다. 교육생이 공유한 제로페이 목록에서 38곳을 더했지만, 비플페이도 되는지는 몰라 추천에 넣지 않고 제보를 받습니다.</p>
+      <p class="q">38곳이 비플페이도 되는지 한꺼번에 확인할 방법을 아시나요?</p>
     </div>
     <div class="help-card">
       <h3>5) 뜻을 알아야 읽을 수 있는 말은 어디까지 AI에 맡길까?</h3>

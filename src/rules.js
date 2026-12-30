@@ -34,6 +34,8 @@ const Rules = (() => {
 
   const usable = (s) => s.status === 'ok' || s.status === 'one';
 
+  const zeroOnly = (s) => s.status === 'check' && !!s.zero && !s.mixed; // 제로페이는 되지만 비플페이는 아직 모르는 곳
+
   const priceText = (s) => {
     if (s.price != null) return won(s.price);
     if (s.ref != null) return '약 ' + won(s.ref);
@@ -56,7 +58,7 @@ const Rules = (() => {
     }
     if (s.status === 'check') {
       if (s.mixed) return '제보를 확인하는 중';
-      return '결제 여부를 몰라요';
+      return s.zero ? '제로페이만 확인됨' : '결제 여부를 몰라요';
     }
     // ok / one
     if (s.last) return md(s.last) + ' 결제 확인';
@@ -388,7 +390,7 @@ const Rules = (() => {
     const groupOrder = (s) => {
       if (q.cat) return 0; // cat 지정 시 순서 무관
       const cat = s.cat;
-      if (cat === '한식' || cat === '분식' || cat === '중식') return 0;
+      if (['한식', '분식', '중식', '일식', '양식'].includes(cat)) return 0;
       if (cat === '패스트푸드') return 1;
       if (cat === '베이커리' || cat === '편의점') return 2;
       if (cat === '카페') return 3;
@@ -477,7 +479,7 @@ const Rules = (() => {
   };
 
   // 결제 결과 읽기: 홀이나 자리 이야기는 빼고, 폐업은 결제 안 됨, 단말기 고장이나 교체는 확인 필요로 본다
-  const PAID = /됐|되었|됩니다|돼요|돼서|되네|되던|되더|되고|되는데|되지만|되긴|된대|된다|잘\s*돼|결제\s*(완료|했|함)|가능|성공|(^|\s|결제)됨|긁혔|결제\s*먹혔|결제해\s*(줬|주셨|주심)|(이제|지금은|요즘은)\s*받(아요|는대|네|습니다)|(비플\S*|식권)\s*(으로|로)\s*(\S+\s*)?((계산|결제)(?!\s*(하려|할|하러|되는지))|냈|샀|먹었|먹음|긁|찍었|해결|때웠|때움)|(비플\S*|식권)\s*(긁었|긁음|썼|찍었|사용했)|(비플\S*|식권)\s*(을|를|도)?\s*받(기\s*시작|는대|는다|아요|네|더|습니다|으신)/g;
+  const PAID = /됐|되었|됩니다|돼요|돼서|되네|되던|되더|되고|되는데|되지만|되긴|된대|된다|잘\s*돼|결제\s*(완료|했|함)|가능|성공|(^|\s|결제)됨|긁혔|결제\s*먹혔|결제해\s*(줬|주셨|주심)|(이제|지금은|요즘은)\s*받(아요|는대|네|습니다)|(비플\S*|식권)\s*(으로|로)\s*(\S+\s*)?((계산|결제)(?!\s*(하려|할|하러|되는지))|냈|샀|먹었|먹음|긁|찍었|해결|때웠|때움)|(비플\S*|식권)\s*(긁었|긁음|썼|찍었|사용했)|(카드|현금|계좌이체)\s*로\s*(냈|샀|먹었|긁었|계산했)|(비플\S*|식권)\s*(을|를|도)?\s*받(기\s*시작|는대|는다|아요|네|더|습니다|으신)/g;
   const FAIL = /안\s*(돼|되|됩|됨|된|됐|될|받|먹혀|먹혔|먹히|먹힘|긁)|되(지|질)\s*않|(비플\S*|식권)\s*안\s*(하신|한대|한다|해요|하더|하네|합니다|하는)|(비플\S*|식권)\s*(을|를|은|는)?\s*(뺐|뺀대|없앴|없앤|끊었|중단|해지)|(카드|현금|계좌이체|상품권|[가-힣]{2,3}페이)만\s*(돼|되|된|됨|받)|불가|못\s*(했|써|썼|쓰|하|씀|냈|내|긁)|거절|거부|실패|튕|(결제|카드)\s*[가는]?\s*막|취소\s*(됐|되었|돼|됨|당했)/g;
   const ASKING = /(됐|되었|되|돼)으?면\s*(좋|해)|(되|된|될|돼|됐|가능한|가능할)\s*(나요|까요?|가요|는지|런지)|(가능한|가능할|될)지|(되|될)려나|(돼요|되요|됩니까|가능해요?)\s*\?|(사실|진짜|정말)\s*(인가요|이에요|예요|인지)|맞(나요|는지)/; // 바람과 질문은 결과가 아니다
   const FLIP = /줄\s*알(았는데|고)|다더니|다고\s*(하|했)더니|다던데|다길래|(물어|여쭤)\s*(봤는데|봤더니|보니까?)/; // 앞은 기대나 소문이나 질문, 뒤가 실제 결과
@@ -516,6 +518,17 @@ const Rules = (() => {
     if (L.every(x => { const t = topic(x); return t && !WHERE[x.r].test(t) && !WHO.test(t) && !TIMES.test(t) && !(x.r === 'no' && mine(t)); })) keep(x => x.r === 'ok'); // '케이크는 안 되고 빵은 돼요'
     return { last: L[L.length - 1].r, clear: !mixed() };
   };
+  // 먹고 남긴 말. 디스코드에 '맛있어요'라고 올라온 곳은 비플페이로 결제하고 먹은 곳이다(2026-12-30 사용자가 정함). 결제 이야기가 함께 있으면 그쪽을 따른다
+  const MONEY = /결제|계산|비플|식권|페이|카드|현금|계좌|상품권|토스|긁/;
+  const ATE = /맛\s*있|맛(나|난|남|집|도리)|(존|꿀|핵|개)맛|맛[이은도]?\s*(좋|최고|괜찮)|jmt|먹(었|음|고\s*(왔|옴))|강추|추천(해요|합니다|이요|이에요|드려요|드립니다|\s*!|\s*$)|최고(예|에|였|다|네|입|임|\s*!|\s*$)/i;
+  const NOTYET = /맛\s*(이\s*)?없|있지\s*않|안\s*맛있|(집|건|게|곳|편)[은이]?\s*아[니닌]|[나까]요|[은는던한]가요|인가|\?|[대래]요|던데|다고|이라고|라고\s*(하|해|들)|(다|이라)(는데|길래|며)|들었|소문|겠|보(여|이네|이는|인다)|[있좋]을|으면|먹으[러려]|려고|예정|내일|이따|나중에|(먹|보)고\s*싶|궁금|추천\s*(좀|부탁|받|해\s*[줘주])|찾[아고는]|려나|생겼|많네|먹는\s*법|알려\s*[줘주]|[못안]\s*(먹|갔|가\s*봤)|그냥\s*(나왔|왔)/;
+  const NOTMINE = /배달|사\s*[줘주준]|얻어\s*먹|내\s*돈|작년|예전|옛날|(년|달)\s*전/; // 식권으로 먹었다고 볼 수 없는 때
+  // 됐으면 ok, 먹어 보지 않았거나 다른 가게 이야기면 check, 먹었다는 말이 없으면 빈 글자
+  const tasted = (text, rest) => {
+    // '또 가고 싶어요'는 먹어 본 사람의 말이고, '맛있다고 해서 갔는데 …'는 가 본 뒤의 말만 본다
+    const t = text.replace(/또\s*(가|갈|올|오|먹)[^.!?\n]*/, m => (/\?|까/.test(m) ? m : ' 추천해요 ')).replace(/맛나요(?!\s*\?)/g, '맛있어요').split(/(?:갔|가\s*봤|왔|들렀)는데/).pop();
+    return !ATE.test(t) ? '' : NOTYET.test(t) || NOTMINE.test(text) || NEXTDOOR.test(text) || rest.length ? 'check' : 'ok';
+  };
   // sure는 규칙이 확실히 읽었다는 뜻. 확실하지 않으면 정하지 않고(check) 짐작(guess)만 남겨 Solar의 답과 맞춰 본다. mine은 이 가게, rest는 문장에 함께 나온 다른 가게의 이름
   const readPay = (text, mine = '', rest = []) => {
     const has = (x, n) => nameRx(n).test(x), here = x => Boolean(mine) && has(x, mine), away = x => NEXTDOOR.test(x) || (rest.some(n => has(x, n)) && !here(x));
@@ -526,6 +539,8 @@ const Rules = (() => {
     if (SPOTTY.test(now)) return { result: 'check', sure: true };
     const all = outcomes(now), L = all.filter(x => x.r === 'no' || !byOther(x.t)), shaky = now.search(SHAKY), last = L[L.length - 1], one = new Set(L.map(x => x.r)).size === 1;
     if (shaky >= 0 && !(last && last.r === 'ok' && last.at > shaky)) return { result: 'check', sure: true };
+    const taste = !all.length && !MONEY.test(t) ? tasted(mine ? now.replace(nameRx(mine), ' ') : now, rest) : '';
+    if (taste) return mine || taste === 'check' ? { result: taste, sure: true, taste: taste === 'ok' } : { result: 'check', sure: false, guess: 'ok' }; // 가게를 못 찾았으면 정하지 않는다
     if (flip && !all.length) return /^[^가-힣]*(아니|안\s|못)/.test(now) && !outcomes(t.slice(0, flip.index)).some(x => x.r === 'no') ? { result: 'no', sure: true } : { result: 'check', sure: false };
     if (!L.length) return { result: 'check', sure: all.length > 0 && !flip }; // 카드로 냈다는 말은 비플페이가 된다는 말이 아니다
     if (one && last.r === 'no' && L.every(x => MYSIDE.test(x.t) || (MACHINE.test(x.t) && !/카운터|계산대|직원|사장/.test(x.t)))) return { result: 'check', sure: true };
@@ -579,9 +594,9 @@ const Rules = (() => {
 
     const menu = readMenu(matchedStore ? text.replace(nameRx(matchedName), ' ') : text, matchedStore); // '관사부 간짬뽕'에서 '관사부'만 가게 이름으로 본다
     const price = readPrice(text);
-    const rest = nameCandidates.filter(x => x.store !== matchedStore).map(x => x.name), { result, sure, guess } = readPay(text, matchedName, rest);
+    const rest = nameCandidates.filter(x => x.store !== matchedStore).map(x => x.name), { result, sure, guess, taste } = readPay(text, matchedName, rest);
 
-    return { store: matchedStore, name, result, sure, ...(guess && { guess }), menu, price };
+    return { store: matchedStore, name, result, sure, ...(guess && { guess }), ...(taste && { taste }), menu, price }; // taste: 결제 이야기 없이 먹고 남긴 말로 읽었다
   };
 
   // ── 7) Solar에게 물어볼 문장 고르기: 규칙이 확실히 읽은 문장은 보내지 않는다
@@ -599,8 +614,9 @@ const Rules = (() => {
     return none ? '이 말은 읽지 못해 가까운 곳을 보여 드려요. 음식 이름으로 다시 적어 보세요.' : '읽지 못한 말이 있어 읽은 조건으로만 골랐어요.';
   };
   const PAYTALK = /결제|비플|식권|페이|계산|카드|긁|됐|되|돼|된|안\s|못|거부|받/;
+  const EATTALK = /먹|맛|추천|좋(았|아)|만족|든든|배부|친절|후기|다녀|갔다/;
   const needReport = (text, stores) => {
-    if (text.trim().length < 6 || !PAYTALK.test(text)) return false;
+    if (text.trim().length < 6 || !(PAYTALK.test(text) || EATTALK.test(text))) return false;
     const r = readReport(text, stores);
     return !r.sure || !r.store;
   };
@@ -632,7 +648,7 @@ const Rules = (() => {
   return {
     LABEL,
     won, md, meters, walkMin, distText,
-    priceOf, usable, priceText, menuText, when,
+    priceOf, usable, zeroOnly, priceText, menuText, when,
     readPrice, readMenu, toCondition,
     recommend, readReport, reflect, needCondition, needReport, missed, longMenu, nameRx,
   };
