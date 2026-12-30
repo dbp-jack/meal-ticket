@@ -1,62 +1,80 @@
-// reco.js — '추천' 화면
+// reco.js — '추천' 화면. 조건에 맞는 곳을 세 곳씩 보여 주고, 가게를 콕 집어 물으면 그 가게의 메뉴를 고른다
 const IDEAS = [
+  ['메뉴 추천해줘', 'bapsang'],
+  ['본죽 메뉴 추천', 'juk'],
   ['따뜻한 국물', 'gomtang'],
-  ['냉면', 'naengmyeon'],
   ['매콤한 거', 'jjukkumi'],
-  ['만원 이하 한식', 'bapsang'],
-  ['빨리 나오는 곳', 'gimbap'],
+  ['만원 이하 한식', 'sundubu'],
   ['가까운 카페', 'coffee'],
+  ['냉면', 'naengmyeon'],
+  ['빨리 나오는 곳', 'gimbap'],
 ];
 
 let _recoId = 0;
+const pause = (ms, x) => new Promise(go => setTimeout(go, ms, x));
 
-const ask = (text, cond) => {
+/* 규칙으로 먼저 읽는다. 규칙이 모르는 말이 남았을 때만 서버에 뜻을 묻는다 */
+const meaning = async text => {
+  await Promise.race([Places.load(), pause(3000)]);
+  const x = Ask.read(Places.all(), text);
+  return x.shop || x.from ? x : { cond: (await Share.read('추천', text)) || x.cond, plain: true };
+};
+const answer = (t, opt) => { t.res = t.x.shop ? Ask.about(Places.all(), S.origin, t.x) : Ask.picks(Places.all(), S.origin, t.x, opt); };
+const showTurn = t => { const el = $(`#turn${t.id}`), scr = $('#scr'); if (el && scr) scr.scrollTo({ top: el.offsetTop - 12, behavior: 'smooth' }); };
+
+/* 질문 하나에 답한다. x는 읽을 필요가 없는 조건(단추로 찾을 때). 같은 질문을 다시 하면 앞에서 본 곳 다음 세 곳을 보여 준다 */
+const ask = async (text, x) => {
   if (!text) return;
-  const t = { id: ++_recoId, text, from: S.origin.name, res: null };
+  const t = { id: ++_recoId, text, at: S.origin, res: null }, was = !x && [...S.log].reverse().find(v => v.text === text && v.at === S.origin && v.res && v.res.pages > 1);
   S.log.push(t);
   if (S.log.length > 6) S.log = S.log.slice(-6);
   S.tab = 'reco';
   S.open = false;
   render();
-  Promise.all([cond || Share.read('추천', text), new Promise(go => setTimeout(go, 560))]).then(([read]) => {
-    const c = read || Rules.toCondition(text);
-    t.miss = cond ? '' : Rules.missed(text, c);
-    if (!cond) Share.tick('web', t.miss && 'miss');
-    t.res = Rules.recommend(DATA.stores, S.origin, c);
-    render();
-    const lastTurn = document.querySelector('.turn:last-of-type');
-    if (lastTurn) {
-      const y = lastTurn.offsetTop - 12;
-      const scr = $('#scr');
-      if (scr) scr.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  });
+  [t.x] = await Promise.all([x || (was && was.x) || meaning(text), pause(560)]);
+  if (t.x.plain) t.miss = Rules.missed(text, t.x.cond);
+  t.wish = x ? '' : Ask.wish(text);
+  if (!x) Share.tick('web', t.miss && 'miss');
+  answer(t, was ? { seed: was.res.seed, page: was.res.page + 1 } : { seed: 1 + Math.floor(Math.random() * 99998) });
+  render();
+  showTurn(t);
 };
 
-const tagsOf = q => [Rules.distText(q.dist) + ' 안', Rules.won(q.budget) + ' 이하', q.cat, q.menu, ...(q.words || []), ...(q.not || []).map(n => n + ' 빼고')].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('');
+const tagsOf = q => [Rules.distText(q.dist) + ' 안', Rules.won(q.budget) + ' 이하', ...Ask.tell(q)].map(x => `<span class="tag">${esc(x)}</span>`).join('');
+const farBox = L => L.length ? `<div class="sect"><h3>조금 더 걸으면 되는 곳</h3></div><div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : '';
+const maybeBox = (L, ask) => L.length ? `<div class="sect"><h3>결제를 아직 모르는 곳</h3></div><p class="care">${esc(ask)}</p><div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : '';
+
+/* 한 가게의 메뉴. 지점이 여럿이면 가까운 세 곳을 보여 준다 */
+const menuRow = (m, s) => `<div>${Food.thumb(Food.pick(m.name, s.cat), 'xs')}<span>${esc(m.name)}</span><b class="num ${m.price ? '' : 'none'}">${m.price ? Rules.won(m.price) : '가격 미확인'}</b></div>`;
+const shopTurn = a => `<div class="bub bot"><b>${esc(a.title)}</b><p>${esc(a.say)}</p>${a.pay ? `<p class="ask">${esc(a.pay)}</p>` : ''}</div>${a.items.map(({ s, d, list }) => `<section class="mbox">${row(s, d)}<div class="ms">${chip(s.status)}${s.place ? '' : `<small>${esc(Rules.when(s))}</small>`}</div>${list.length ? `<div class="menus">${list.slice(0, a.items.length > 1 ? 3 : 5).map(m => menuRow(m, s)).join('')}</div>` : `<div class="links"><a href="https://map.kakao.com/link/search/${encodeURIComponent(s.name)}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div>`}</section>`).join('')}${a.instead.length ? `<div class="sect"><h3>대신 결제되는 곳</h3></div><div class="rows">${a.instead.map(x => row(x.s, x.d)).join('')}</div>` : ''}`;
 
 const turn = t => {
-  const wrap = x => `<section class="turn"><div class="bub me">${esc(t.text)}</div>${x}</section>`;
+  const wrap = x => `<section class="turn" id="turn${t.id}"><div class="bub me">${esc(t.text)}</div>${x}</section>`;
   if (!t.res) return wrap('<div class="bub bot dots" aria-label="찾는 중"><i></i><i></i><i></i></div>');
-  const { q, top, total } = t.res;
-  if (top.length) return wrap(`<div class="bub bot"><b>${total > 3 ? total + '곳 중 먼저 가 볼 3곳이에요' : total + '곳 찾았어요'}</b><p>${esc(t.miss || t.from + '에서 가까운 순으로 골랐어요.')}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: i + 1 }, i)).join('')}</div>`);
-  const far = q.dist < 1000 && Rules.recommend(DATA.stores, S.origin, { ...q, dist: 1000 }).top.length > 0, food = q.menu && !far;
-  const title = food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
-  const say = food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : far ? '거리를 1km로 넓혀 볼까요?' : '음식 종류나 가격 조건을 빼 보세요.';
-  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(t.miss || say)}</p><div class="tags">${tagsOf(q)}</div><div class="acts"><button class="btn s" data-act="${far ? 'widen' : 'loose'}">${far ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>`);
+  if (t.res.items) return wrap(shopTurn(t.res));
+  const { q, top, total, page, pages, dish, how, far, maybe } = t.res, note = t.miss || t.wish;
+  if (top.length) {
+    const title = dish ? '이 메뉴는 어때요?' : pages < 2 ? `${total}곳 찾았어요` : `${total}곳 중 ${page ? '다른' : '먼저 가 볼'} ${top.length}곳이에요`;
+    return wrap(`<div class="bub bot"><b>${title}</b><p>${esc(note || how)}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: page * 3 + i + 1 }, i)).join('')}</div>${pages > 1 ? `<button class="btn s sub again" data-act="nextpick" data-v="${t.id}">다른 곳 보기</button>` : ''}${farBox(far)}${maybeBox(maybe, t.res.ask)}`);
+  }
+  const food = q.menu && !far.length;
+  const title = far.length ? Rules.distText(q.dist) + ' 안에는 없어요' : maybe.length ? '식권이 되는 곳은 아직 없어요' : food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
+  const say = far.length ? '조금 더 걸으면 식권이 되는 곳이 있어요.' : maybe.length ? '결제를 아직 모르는 곳을 찾았어요.' : food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : '음식 종류나 가격 조건을 빼 보세요.';
+  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(note || say)}</p><div class="tags">${tagsOf(q)}</div><div class="acts"><button class="btn s" data-act="${far.length ? 'widen' : 'loose'}">${far.length ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>${farBox(far)}${maybeBox(maybe, t.res.ask)}`);
 };
 
 const vReco = () => {
   const hi = `
     <div class="hi">
       <h2>오늘 뭐 먹을까요?</h2>
-      <p>먹고 싶은 걸 적으면 식권이 되는 곳만 골라 드려요.</p>
+      <p>먹고 싶은 것이나 가게 이름을 적으면 식권이 되는 곳과 메뉴를 골라 드려요.</p>
     </div>`;
   const ideas = S.log.length === 0
-    ? `<div class="ideas">${IDEAS.map(([label, key], i) =>
+    ? `<div class="ideas">${IDEAS.slice(0, 6).map(([label, key], i) =>
         `<button data-act="ask" data-v="${esc(label)}" style="--n:${i}">
           ${Food.thumb(key)}<b>${esc(label)}</b>
-        </button>`).join('')}</div>`
+        </button>`).join('')}</div>
+      <p class="hint c">못 읽은 문장은 이름을 지우고 30일 동안 모아 두었다가 배워요. 누가 적었는지는 남기지 않아요.</p>`
     : '';
   const turns = S.log.map(turn).join('');
   const quick = S.log.length > 0
@@ -73,7 +91,7 @@ const vReco = () => {
     <form class="askbar" data-form="ask">
       ${quick}
       <div class="in">
-        <input name="q" placeholder="예: 500m 안에서 순대국" aria-label="먹고 싶은 것과 조건" autocomplete="off" enterkeyhint="search">
+        <input name="q" placeholder="예: 본죽 메뉴 추천, 매콤한 거" aria-label="먹고 싶은 것이나 가게 이름" autocomplete="off" enterkeyhint="search" maxlength="100">
         <button aria-label="찾기">${icon('send')}</button>
       </div>
     </form>`;
@@ -86,10 +104,16 @@ FORM.ask = (form) => {
   if (input) input.value = '';
   ask(text);
 };
+ACT.nextpick = v => {
+  const t = S.log.find(x => x.id === Number(v));
+  if (!t || !t.res) return;
+  answer(t, { seed: t.res.seed, page: t.res.page + 1 });
+  render();
+  showTurn(t);
+};
 ACT.widen = () => {
   const last = S.log[S.log.length - 1];
   if (!last || !last.res) return;
-  const cond = { ...last.res.q, dist: 1000 };
-  ask('1km까지 넓혀서', cond);
+  ask('1km까지 넓혀서', { ...last.x, cond: { ...last.res.q, dist: 1000 } });
 };
-ACT.loose = () => ask('조건 없이 가까운 곳', { dist: 1000, words: [] });
+ACT.loose = () => ask('조건 없이 가까운 곳', { cond: { dist: 1000, words: [], near: true } });

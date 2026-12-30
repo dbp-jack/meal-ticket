@@ -13,7 +13,7 @@ const noIds = t => String(t ?? '')
   .replace(/[<>{}\[\]`"\\|]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // '○○이 추천한', '○○님이랑 같이'처럼 뚜렷할 때만 지운다. '우리집', '이모네' 같은 가게 이름은 남긴다
-function cleanName(t) {
+function clear(t) {
   const words = noIds(t).split(' '), out = [];
   let cut = true;
   words.forEach((w, i) => {
@@ -23,8 +23,11 @@ function cleanName(t) {
     cut = false;
     out.push(w);
   });
-  return out.join(' ').trim().slice(0, 30);
+  return out.join(' ').trim();
 }
+const cleanName = t => clear(t).slice(0, 30);
+// 못 읽은 말을 모을 때는 '김민수랑'처럼 함께 간 사람 이름도 뺀다
+const cleanText = t => clear(t).split(' ').filter(w => !(new RegExp(`^[${SUR}][가-힣]{2}(?:이랑|랑|하고|한테|께서)$`).test(w) && !FOOD.test(w))).join(' ').slice(0, 100);
 
 function cleanMenu(t) {
   const front = new RegExp(`^[${SUR}][가-힣]{2}(?=(?:정식|덮밥|볶음밥|비빔밥|찌개|칼국수)$)`);
@@ -34,4 +37,4 @@ function cleanMenu(t) {
   return noIds(t).split(/\s*[,/]\s*/).map(part).filter(Boolean).slice(0, 3).join(', ').slice(0, 30).trim();
 }
 
-module.exports = { cleanName, cleanMenu, noIds };
+module.exports = { cleanName, cleanMenu, cleanText, noIds };

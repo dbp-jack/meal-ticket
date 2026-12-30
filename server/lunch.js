@@ -1,8 +1,9 @@
 // lunch.js: 제보를 받고, 취소하고, 가게의 지금 상태를 알려 준다. 웹과 런치봇이 함께 쓴다
 const crypto = require('node:crypto');
-const R = require('../src/rules.js'), State = require('../src/state.js'), DATA = require('../src/data.js');
-const { cleanName, cleanMenu, noIds } = require('./clean.js');
+const R = require('../src/rules.js'), Names = require('../src/names.js'), State = require('../src/state.js'), Ask = require('../src/ask.js'), DATA = require('../src/data.js');
+const { cleanName, cleanMenu, noIds } = require('./clean.js'), { makeLearn } = require('./learn.js');
 
+const PLACES = Names.places(require('../app/places.json')), CATS = ['한식', '분식', '중식', '일식', '양식', '패스트푸드', '베이커리', '편의점', '카페', '기타'];
 const LIMIT = { who: 30, all: 500 }; // 하루에 받는 제보 수: 한 사람, 전체
 const dayOf = now => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now);
 
@@ -21,10 +22,15 @@ function spotOf(p) {
 function makeLunch(db, clock = () => new Date()) {
   const day = () => dayOf(clock());
   const now = async () => {
-    const events = await db.all();
-    return { ...State.replay(DATA.stores, events), events, rev: events.length ? events[events.length - 1].id : 0 };
+    const [events, words] = await Promise.all([db.all(), db.words().catch(() => [])]), { stores, note } = State.replay(DATA.stores, events), named = Names.nick(stores, words);
+    Ask.ready(named, words); // 배운 말과 가게 이름을 규칙에 알려 준다
+    return { stores: named, note, events, words, rev: events.length ? events[events.length - 1].id : 0 };
   };
-  const open = r => ({ rev: r.rev, day: day(), stores: State.open(r.stores) });
+  const open = r => ({ rev: r.rev, day: day(), stores: State.open(r.stores), words: r.words.map(({ word, means }) => ({ word, means })) });
+  // 아는 가게와 1.5km 안 음식점을 캠퍼스에서 가까운 순으로 함께 준다
+  const shops = async () => { const r = await now(), places = Names.nick(PLACES, r.words); return { stores: r.stores, words: r.words, all: Ask.all(r.stores, places, DATA.campus), find: id => r.stores.find(s => s.id === id) || knownAs(r.stores, places.find(p => p.id === id)) }; };
+  // 목록의 음식점이 그 사이 제보로 등록됐으면 등록된 가게를 준다
+  const knownAs = (stores, p) => p && (stores.find(s => Names.same(p, s, R.meters)) || p);
   // 취소할 내 제보: 같은 가게에 같은 결과로 여러 번 보냈으면 모두 찾는다. 한 번만 세는 제보라 취소도 한 번에 한다
   const mine = (events, id, who) => {
     const live = events.filter(e => e.type === 'report' && e.who === who && !events.some(c => c.type === 'cancel' && c.ref === e.id)), e = live.find(x => x.id === Number(id));
@@ -42,16 +48,17 @@ function makeLunch(db, clock = () => new Date()) {
     const spot = x.spot === 'yes' ? 'yes' : x.spot ? spotOf(x.spot) : null;
     if (x.spot && !spot) return { error: '캠퍼스에서 2km 안의 위치만 알릴 수 있어요.' };
 
-    let s = x.store ? r.stores.find(v => v.id === x.store) : null, shop = null;
+    let s = x.store ? r.stores.find(v => v.id === x.store) || knownAs(r.stores, PLACES.find(p => p.id === x.store)) : null, shop = null;
     if (x.store && !s) return { error: '가게를 찾지 못했어요. 새로고침해 주세요.' };
-    if (!s) {
+    if (s && s.place) { shop = { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon, cat: s.cat }; s = null; }
+    else if (!s) {
       const name = cleanName(x.name), at = spot && spot !== 'yes' ? spot : null;
       if (!name) return { error: '가게 이름을 적어 주세요.' };
       // 이름이 같고 가까운 가게가 이미 있으면 그 가게에 더한다
-      s = r.stores.find(v => [v.name, ...v.alias].some(a => State.plain(a) === State.plain(name)) && (!v.lat || !at || R.meters(v, at) <= 150));
-      if (!s) shop = { name, addr: noIds(x.addr).slice(0, 60), ...at };
+      s = r.stores.find(v => [v.name, ...v.alias].some(a => Names.plain(a) === Names.plain(name)) && (!v.lat || !at || R.meters(v, at) <= 150));
+      if (!s) shop = { name, addr: noIds(x.addr).slice(0, 60), ...at, ...(CATS.includes(x.cat) && { cat: x.cat }) };
     }
-    if (s && s.fresh) shop = { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon };
+    if (s && s.fresh) shop = { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon, cat: s.cat };
 
     const price = Math.round(Number(x.price));
     const { result, why } = State.judge(x);
@@ -87,7 +94,7 @@ function makeLunch(db, clock = () => new Date()) {
     return {};
   }
 
-  // 사용 횟수: 날짜와 종류마다 숫자만 더한다. 누가 무엇을 적었는지는 남기지 않는다. 세지 못해도 하던 일은 그대로 한다
+  // 사용 횟수: 날짜와 종류마다 숫자만 더한다. 누가 썼는지는 남기지 않는다. 세지 못해도 하던 일은 그대로 한다
   async function count(...what) {
     try { for (const w of what.filter(Boolean)) await db.count(day(), w); }
     catch (e) { console.error('횟수를 세지 못함', e.code || e.name); }
@@ -99,7 +106,13 @@ function makeLunch(db, clock = () => new Date()) {
     return events.filter(e => e.type === 'report' && e.who === who && e.store === store && !off.has(e.id)).pop() || null;
   };
 
-  return { state: async () => open(await now()), now, report, cancel, review, count, last, db, day };
+  const me = { state: async () => open(await now()), now, shops, report, cancel, review, count, last, db, day };
+  me.learn = makeLearn(me); // 못 읽은 말을 모으고 배우는 부분
+  return me;
 }
 
-module.exports = { makeLunch, whoOf, dayOf };
+// 저장소가 늦을 때 쓰는 처음 목록
+let base = null;
+const first = () => base || (base = { stores: DATA.stores, words: [], all: Ask.all(DATA.stores, PLACES, DATA.campus), find: id => DATA.stores.find(s => s.id === id) || PLACES.find(p => p.id === id) });
+
+module.exports = { makeLunch, whoOf, dayOf, first };

@@ -1,5 +1,5 @@
 // state.js: 쌓인 제보를 차례로 반영해 가게의 지금 상태를 만든다. 웹, 서버, 런치봇이 함께 쓴다
-const State = (R => {
+const State = ((R, N) => {
   const copy = x => JSON.parse(JSON.stringify(x));
   const plain = t => String(t || '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
@@ -13,9 +13,9 @@ const State = (R => {
   const moved = x => Boolean(x.spot && x.spot !== 'yes');
   const tell = x => [x.why === 'kiosk' ? WHY.kiosk[0] : x.result === 'check' && moved(x) ? '' : SAID[x.result] + (x.why && WHY[x.why][1] ? ` (${WHY[x.why][1]})` : ''), moved(x) && '위치를 새로 알렸어요', x.menu, x.price && R.won(x.price)].filter(Boolean).join(', ');
 
-  // 목록에 없던 가게
+  // 목록에 없던 가게. 종류를 모르면 이름으로 짐작한다. 종류가 비면 '카페'로 찾을 때 나오지 않는다
   const newStore = (id, x) => ({
-    id, name: x.name, cat: '', status: 'check', last: '',
+    id, name: x.name, cat: x.cat || N.kind(x.name), status: 'check', last: '',
     addr: x.addr || '', lat: x.lat || null, lon: x.lon || null, check: x.lat ? '추정' : '모름',
     main: '', price: null, ref: null, menus: [], src: '교육생 제보', tags: [], alias: [], note: '',
     no: 0, log: [], fresh: true,
@@ -118,6 +118,6 @@ const State = (R => {
   }
 
   return { replay, open, say, tell, judge, compare, plain, josa, WHY };
-})(typeof Rules === 'undefined' ? require('./rules.js') : Rules);
+})(typeof Rules === 'undefined' ? require('./rules.js') : Rules, typeof Names === 'undefined' ? require('./names.js') : Names);
 
 if (typeof module !== 'undefined') module.exports = State;

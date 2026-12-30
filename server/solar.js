@@ -2,7 +2,7 @@
 const R = require('../src/rules.js'), DATA = require('../src/data.js');
 const { noIds, cleanName, cleanMenu } = require('./clean.js');
 
-const CATS = ['한식', '분식', '중식', '패스트푸드', '베이커리', '편의점', '카페'], WORDS = ['국물', '매콤', '빨리'], MAX = 100;
+const CATS = ['한식', '분식', '중식', '일식', '양식', '패스트푸드', '베이커리', '편의점', '카페'], WORDS = ['국물', '매콤', '빨리'], MAX = 100;
 const list = items => ({ type: 'array', items: { type: 'string', enum: items } }), text = { type: 'string' };
 const shape = (name, properties) => ({ type: 'json_schema', json_schema: { name, strict: true, schema: { type: 'object', properties, required: Object.keys(properties), additionalProperties: false } } });
 
@@ -54,7 +54,7 @@ function mixCondition(rule, x, sentence) {
   if (menu && kindOf(menu)) { cat = kindOf(menu); menu = undefined; }
   const mine = { cat, menu, words: only(x.want, WORDS) }, empty = !mine.cat && !mine.menu && !mine.words.length;
   const q = empty ? { cat: rule.cat, menu: rule.menu, words: rule.words } : mine;
-  return { dist: rule.dist, budget: rule.budget, cat: not.includes(q.cat) ? undefined : q.cat, menu: not.some(n => q.menu && q.menu.includes(n)) ? undefined : q.menu, words: q.words.filter(w => !not.includes(w)), not };
+  return { dist: rule.dist, budget: rule.budget, cat: not.includes(q.cat) ? undefined : q.cat, menu: not.some(n => q.menu && q.menu.includes(n)) ? undefined : q.menu, words: q.words.filter(w => !not.includes(w)), not, ...Object.fromEntries(R.FLAGS.filter(k => rule[k]).map(k => [k, true])) };
 }
 // 규칙이 확실히 읽은 결과는 Solar가 반대로 읽을 때만 접는다. 확실하지 않으면 규칙의 짐작과 Solar의 답이 같을 때만 받아들인다. 나머지는 정하지 않고 사용자에게 맡긴다
 function mixReport(rule, x, sentence) {
@@ -63,19 +63,19 @@ function mixReport(rule, x, sentence) {
   return { result: rule.sure ? (against ? 'check' : rule.result) : !rule.guess || said === rule.guess ? said : 'check', name: rule.store ? rule.store.name : cleanName(inside(x.shop, sentence)), menu: cleanMenu(R.longMenu(inside(x.menu, rest))) || rule.menu, price: rule.price };
 }
 
-const kept = new Map();
-async function readMeaning(kind, input, call = viaSolar) {
-  const sentence = noIds(input).slice(0, MAX), rule = kind === '추천' ? R.toCondition(sentence) : R.readReport(sentence, DATA.stores);
+// learn은 못 읽은 말을 담아 두는 곳(server/learn.js). 전에 읽은 적이 있는 문장은 담아 둔 뜻을 쓰고 Solar에 다시 묻지 않는다
+async function readMeaning(kind, input, call = viaSolar, learn = null, stores = DATA.stores) {
+  const sentence = noIds(input).slice(0, MAX), rule = kind === '추천' ? R.toCondition(sentence) : R.readReport(sentence, stores);
   const plain = by => kind === '추천' ? { ...rule, by } : { result: rule.result, name: rule.store ? rule.store.name : rule.name, menu: rule.menu, price: rule.price, by };
-  if (!(kind === '추천' ? R.needCondition(sentence) : R.needReport(sentence, DATA.stores))) return plain('규칙');
+  if (!(kind === '추천' ? R.needCondition(sentence) : R.needReport(sentence, stores))) return plain('규칙');
+  const mix = x => ({ ...(kind === '추천' ? mixCondition : mixReport)(rule, x, sentence), by: 'Solar' }), old = learn && await learn.ask(kind, sentence);
+  try { if (old) return { ...mix(old), old: true }; } catch (e) { /* 담아 둔 뜻을 쓸 수 없으면 다시 묻는다 */ }
   if (call === viaSolar && !process.env.UPSTAGE_API_KEY) return plain('규칙');
-  const key = kind + sentence;
   try {
-    const x = kept.get(key) || await call(kind, sentence);
-    if (kept.size > 300) kept.clear();
-    if (call === viaSolar) kept.set(key, x);
-    return { ...(kind === '추천' ? mixCondition : mixReport)(rule, x, sentence), by: 'Solar' };
-  } catch (e) { console.error('Solar', e.code || e.name); return { ...plain('규칙'), slow: true }; } // 적은 문장은 남기지 않는다
+    const x = await call(kind, sentence), out = mix(x);
+    if (learn) await learn.keep(kind, sentence, x);
+    return out;
+  } catch (e) { console.error('Solar', e.code || e.name); return { ...plain('규칙'), slow: true }; } // 적은 문장은 서버 기록에 남기지 않는다
 }
 
 module.exports = { readMeaning, MAX };

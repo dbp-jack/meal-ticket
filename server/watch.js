@@ -11,7 +11,7 @@ const opens = (key, lock = LOCK) => {
 const back = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
 
 async function watch(lunch) {
-  const { stores, events, note } = await lunch.now(), today = lunch.day(), from = back(today, DAYS - 1), used = await lunch.db.used(from);
+  const { stores, events, note } = await lunch.now(), today = lunch.day(), from = back(today, DAYS - 1), [used, learned] = await Promise.all([lunch.db.used(from), lunch.learn.list().catch(e => { console.error('못 읽은 말을 불러오지 못함', e.code || e.name); return { rows: [], read: 0, words: [], failed: true }; })]); // 이 목록이 없어도 검토는 할 수 있어야 한다
   const off = new Map(events.filter(e => e.type === 'cancel').map(e => [e.ref, e.via])), store = id => stores.find(s => s.id === id), people = new Map();
   const nth = who => people.get(who) || people.set(who, people.size + 1).get(who);
   const lines = events.filter(e => e.type === 'report').map(e => {
@@ -36,7 +36,7 @@ async function watch(lunch) {
   const nameOf = x => (store(x.id) || { name: '목록에서 빠진 가게' }).name;
   return {
     now: new Date().toISOString(), today,
-    review,
+    review, learned,
     done: lines.filter(x => x.review && !x.off).slice(-10).reverse(),
     service: {
       web: { last: last('visit', 'web'), fail: count(today, 'fail'), failed: last('fail') },

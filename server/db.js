@@ -14,10 +14,20 @@ const SETUP = [
   `CREATE OR REPLACE TRIGGER events_stay BEFORE TRUNCATE ON events FOR EACH STATEMENT EXECUTE FUNCTION events_keep()`,
   // 날짜와 종류마다 쓴 횟수만 센다
   `CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, last TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (day, what))`,
+  // 규칙이 못 읽은 말과 Solar가 읽은 뜻(got). 이름과 연락처를 지운 글만 담고 누가 적었는지는 담지 않는다
+  `CREATE TABLE IF NOT EXISTS missed (kind TEXT NOT NULL, text TEXT NOT NULL, got JSONB, n INTEGER NOT NULL DEFAULT 1, last TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, text))`,
+  // 배운 말과 그 뜻
+  `CREATE TABLE IF NOT EXISTS lessons (word TEXT PRIMARY KEY, means TEXT NOT NULL, via TEXT NOT NULL, day TEXT NOT NULL)`,
 ];
 const ALL = 'SELECT id, type, store, ref, who, via, day, at, data FROM events ORDER BY id';
 const COUNT = 'INSERT INTO counts (day, what, n) VALUES ($1, $2, 1) ON CONFLICT (day, what) DO UPDATE SET n = counts.n + 1, last = now()';
 const USED = 'SELECT day, what, n, last FROM counts WHERE day >= $1 ORDER BY day, what';
+// 30일이 지났거나 500건이 넘는 오래된 말은 새 말을 담을 때 지운다
+const MISS = `WITH old AS (DELETE FROM missed WHERE (kind, text) <> ($1, $2) AND (last < now() - interval '30 days' OR (kind, text) IN (SELECT kind, text FROM missed ORDER BY last DESC OFFSET 500)))
+  INSERT INTO missed (kind, text) VALUES ($1, $2) ON CONFLICT (kind, text) DO UPDATE SET n = missed.n + 1, last = now() RETURNING got`;
+const GOT = 'UPDATE missed SET got = $3::jsonb WHERE kind = $1 AND text = $2';
+const MISSES = "SELECT kind, text, got, n, last FROM missed WHERE last >= now() - interval '30 days' ORDER BY last DESC LIMIT 500";
+const LEARN = 'INSERT INTO lessons (word, means, via, day) VALUES ($1, $2, $3, $4) ON CONFLICT (word) DO UPDATE SET means = EXCLUDED.means, via = EXCLUDED.via, day = EXCLUDED.day';
 // 여러 줄을 한 문장으로 넣어서, 중간에 멈추면 하나도 저장되지 않는다
 const ADD = `INSERT INTO events (type, store, ref, who, via, day, data)
   SELECT type, store, ref, who, via, day, coalesce(data, '{}')
@@ -30,7 +40,7 @@ function wrap({ query, setup }) {
     try { return await query(q, v); }
     catch (e) {
       if (e.code !== '42P01') throw e; // 표가 아직 없으면 만들고 다시 한다
-      await setup(SETUP);
+      try { await setup(SETUP); } catch (x) { if (!['23505', '42P07', '42710', 'XX000'].includes(x.code)) throw x; } // 거의 동시에 온 다른 요청이 먼저 만든 경우
       return query(q, v);
     }
   };
@@ -39,6 +49,13 @@ function wrap({ query, setup }) {
     add: async list => (await run(ADD, [JSON.stringify(list)])).map(r => Number(r.id)),
     count: async (day, what) => { await run(COUNT, [day, what]); },
     used: async from => (await run(USED, [from])).map(r => ({ ...r, n: Number(r.n) })),
+    miss: async (kind, text) => (await run(MISS, [kind, text]))[0].got || null, // 전에 Solar가 읽은 뜻이 있으면 돌려준다
+    got: async (kind, text, x) => { await run(GOT, [kind, text, JSON.stringify(x)]); },
+    misses: async () => (await run(MISSES, [])).map(r => ({ ...r, n: Number(r.n) })),
+    drop: async (kind, text) => { await run('DELETE FROM missed WHERE kind = $1 AND text = $2', [kind, text]); },
+    words: async () => run('SELECT word, means, via, day FROM lessons ORDER BY day DESC, word', []),
+    learn: async x => { await run(LEARN, [x.word, x.means, x.via, x.day]); },
+    forget: async word => { await run('DELETE FROM lessons WHERE word = $1', [word]); },
   };
 }
 

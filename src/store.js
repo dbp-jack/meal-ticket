@@ -22,7 +22,7 @@ const vStore = (s, side) => {
 
   // ── dh
   const walkSpan = d != null
-    ? `<span>${icon('walk')}<b class="num">${esc(Rules.distText(d))}</b> 걸어서 약 ${Rules.walkMin(d)}분</span>`
+    ? `<span>${icon('walk')}<b class="num">${esc(Rules.distText(d))}</b>${d === 0 ? '이에요' : ` 걸어서 약 ${Rules.walkMin(d)}분`}</span>`
     : `<span>${icon('pin')}위치 확인 중</span>`;
 
   html += `<div class="dh">
@@ -98,7 +98,7 @@ const vStore = (s, side) => {
   } else {
     html += `<p class="hint">아직 확인한 메뉴가 없어요. 카카오맵에서 찾아볼 수 있어요.</p>`;
   }
-  const mapQuery = encodeURIComponent('독산동 ' + s.name);
+  const mapQuery = encodeURIComponent((s.place ? '' : '독산동 ') + s.name);
   html += `<div class="links"><a href="https://map.kakao.com/link/search/${mapQuery}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div></section>`;
 
   // ── 위치
@@ -148,7 +148,7 @@ const vStore = (s, side) => {
       html += `<li class="${cls}"><time>${esc(date)}</time><span>${esc(t)}${e.via === '런치봇' ? '<small>런치봇으로 알림</small>' : ''}</span></li>`;
     }
   }
-  html += `</ol></section>`;
+  html += `</ol>${s.log && s.log.length ? '' : '<p class="hint">아직 결제해 봤다는 기록이 없어요.</p>'}</section>`;
 
   // ── 참고
   if (s.note) {

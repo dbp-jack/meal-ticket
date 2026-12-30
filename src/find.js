@@ -1,7 +1,7 @@
 /* find.js: 찾기 화면과 출발지 창 */
-const CATS = ['한식', '분식', '중식', '패스트푸드', '베이커리', '편의점', '카페'];
-const CAT_ART = { 전체: 'bapsang', 한식: 'gomtang', 분식: 'gimbap', 중식: 'jjamppong', 패스트푸드: 'burger', 베이커리: 'bread', 편의점: 'dosirak', 카페: 'coffee', 기타: 'plate' };
-const kindOf = s => CATS.includes(s.cat) ? s.cat : '기타'; // 일식과 양식처럼 칩에 없는 종류는 '기타'로 묶는다
+const CATS = ['한식', '분식', '중식', '일식', '양식', '패스트푸드', '베이커리', '편의점', '카페'];
+const CAT_ART = { 전체: 'bapsang', 한식: 'gomtang', 분식: 'gimbap', 중식: 'jjamppong', 일식: 'plate', 양식: 'plate', 패스트푸드: 'burger', 베이커리: 'bread', 편의점: 'dosirak', 카페: 'coffee', 기타: 'plate' };
+const kindOf = s => CATS.includes(s.cat) ? s.cat : '기타';
 const PLACES = [{ name: DATA.campus.name, addr: DATA.campus.addr, lat: DATA.campus.lat, lon: DATA.campus.lon }, { name: '독산역 1호선', addr: '독산역', lat: 37.466069, lon: 126.889476 }];
 const visible = () => DATA.stores.map(s => ({ s, d: dOf(s) })).filter(x => (!S.only || Rules.usable(x.s)) && (S.cat === '전체' || kindOf(x.s) === S.cat) && (x.d === null ? !S.only : x.d <= S.dist)).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
 const control = () => `<div class="ctl">${seg('dist', [[300, '300m'], [500, '500m'], [1000, '1km']], S.dist)}<button class="sw" role="switch" aria-checked="${S.only}" data-act="only"><span>결제되는 곳만</span><i></i></button></div>`;

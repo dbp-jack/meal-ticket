@@ -10,7 +10,9 @@ const parts = at => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZo
 const time = at => { const p = parts(at); return `${p.month}/${p.day} ${p.hour}:${p.minute}`; }, md = day => day.slice(5).replace('-', '/');
 const ago = at => { const m = Math.floor((Date.now() - new Date(at)) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : time(at); };
 
-let data = null, busy = false, took = 0, sure = null, more = { days: false, recent: false, stores: false };
+let data = null, busy = false, loading = null, took = 0, sure = null, more = { days: false, recent: false, stores: false, missed: false };
+const typed = new Map(); // 못 읽은 말 옆에 적던 것. 화면을 다시 그려도 남긴다
+const typing = () => /^(INPUT|SELECT)$/.test((document.activeElement || {}).tagName);
 
 async function call(body) {
   const from = performance.now();
@@ -27,18 +29,20 @@ const toast = text => { const t = $('#toast'); t.textContent = text; t.classList
 const locked = () => { data = null; document.title = '식권 지켜보기'; $('#when').textContent = '링크를 아는 사람만 볼 수 있어요'; $('#page').className = 'solo'; $('#page').replaceChildren(el('section', { class: 'lock' }, el('h2', {}, '링크가 맞지 않아요'), el('p', {}, '받은 링크를 처음부터 끝까지 그대로 열어 주세요.'))); };
 
 async function load(quiet) {
-  if (busy) return;
+  if (busy || loading) return;
   if (!/^[\w-]{20,64}$/.test(key())) return locked();
-  busy = true; $('#again').disabled = true;
-  try { data = await call(); draw(); }
-  catch (e) { if (e.locked) locked(); else { $('#when').textContent = data ? `${e.message} ${time(data.now)}에 받은 내용이에요` : e.message; if (!quiet) toast(e.message); } }
-  busy = false; $('#again').disabled = false;
+  $('#again').disabled = true;
+  loading = call().then(x => { data = x; if (!quiet || !typing()) draw(); }, e => { if (e.locked) locked(); else { $('#when').textContent = data ? `${e.message} ${time(data.now)}에 받은 내용이에요` : e.message; if (!quiet) toast(e.message); } });
+  await loading;
+  loading = null; $('#again').disabled = false;
 }
 /* 검토 결과 보내기. 받은 새 자료로 바로 다시 그린다 */
-async function act(body, done) {
+async function act(body, done, after) {
   if (busy) return;
-  busy = true; sure = null; for (const b of document.querySelectorAll('main button')) b.disabled = true;
-  try { data = await call(body); toast(done); } catch (e) { if (e.locked) { busy = false; return locked(); } toast(e.message); }
+  busy = true; sure = null;
+  await loading; // 새로 받는 중에 눌렀으면 다 받은 뒤에 보낸다
+  for (const b of document.querySelectorAll('main button')) b.disabled = true;
+  try { data = await call(body); toast(done); if (after) after(); } catch (e) { if (e.locked) { busy = false; return locked(); } toast(e.message); }
   busy = false; draw();
 }
 
@@ -75,10 +79,37 @@ const service = () => {
 const uses = () => {
   const now = data.days[0], all = x => x.web + x.bot, list = more.days ? data.days : data.days.slice(0, 7), top = Math.max(1, ...data.days.map(all)), num = n => el('td', { class: n ? '' : 'z' }, n);
   const bar = n => { const i = el('i'); i.style.width = `${n / top * 100}%`; return el('td', { class: n ? 'bar' : 'bar z' }, el('span', {}, i, el('span', {}, n))); };
-  return el('section', { class: 'uses' }, el('h2', {}, '쓴 횟수'), el('p', { class: 'help' }, '횟수만 세고 적은 문장과 쓴 사람은 남기지 않아요. 못 읽음은 뜻을 다 읽지 못한 추천 질문이에요.'),
+  return el('section', { class: 'uses' }, el('h2', {}, '쓴 횟수'), el('p', { class: 'help' }, '누가 썼는지는 남기지 않아요. 못 읽음은 뜻을 다 읽지 못한 추천 질문이에요.'),
     el('div', { class: 'nums' }, [['연 기기', now.visit], ['추천', all(now)], ['제보', now.report], ['문제 제보', now.trouble]].map(([t, n]) => el('div', {}, el('b', {}, n), el('span', {}, `오늘 ${t}`)))),
     el('table', {}, el('thead', {}, el('tr', {}, ['날짜', '추천', '연 기기', '제보', '못 읽음'].map((t, i) => el('th', { scope: 'col', class: i === 1 ? 'bar' : '' }, t)))), el('tbody', {}, list.map(x => el('tr', {}, el('td', {}, md(x.day)), bar(all(x)), num(x.visit), num(x.report), num(x.miss))))),
     el('button', { type: 'button', class: 'more', click: () => { more.days = !more.days; draw(); } }, more.days ? '7일만 보기' : '14일 보기'));
+};
+
+/* 못 읽은 말: 규칙이 못 읽어 Solar에 물은 문장과 목록에서 못 찾은 가게 이름. 까닭을 보고 뜻을 골라 주면 웹과 런치봇이 바로 함께 배운다 */
+const CATS = ['한식', '분식', '중식', '일식', '양식', '패스트푸드', '베이커리', '편의점', '카페'], WORDS = { 국물: '국물 있는 것', 매콤: '매콤한 것', 빨리: '빨리 나오는 곳' };
+const obj = w => { const c = w.charCodeAt(w.length - 1) - 44032; return `‘${w}’${c >= 0 && c < 11172 && c % 28 ? '을' : '를'}`; };
+const meanText = m => { const [k, v] = String(m || '').split(':'); return { cat: v, word: WORDS[v], menu: `음식 이름 ‘${v}’`, pay: v === 'ok' ? '결제됐어요' : '결제 안 됐어요', skip: '뜻 없는 말' }[k] || ''; };
+const missRow = x => {
+  const id = x.kind + '|' + x.text, now = typed.get(id) || { word: x.word, means: x.means }, keep = more => typed.set(id, { ...(typed.get(id) || now), ...more });
+  const opt = (v, t) => el('option', { value: v, selected: v === now.means }, t), group = (label, L) => L.length > 0 && el('optgroup', { label }, L);
+  const near = x.like.map(s => opt('store:' + s.id, s.name)), all = data.stores.filter(s => !x.like.some(v => v.id === s.id)).map(s => opt('store:' + s.id, s.name)), menu = /^menu:/.test(x.means) && x.means;
+  const kinds = x.shop ? [group('이름이 비슷한 곳', near), group('결제 기록이 있는 곳', all)] : x.kind === '제보' ? [group('결제 결과', ['pay:ok', 'pay:no'].map(v => opt(v, meanText(v)))), group('그 밖', [opt('skip', meanText('skip'))])]
+    : [group('음식 종류', CATS.map(c => opt('cat:' + c, c))), group('찾는 것', Object.keys(WORDS).map(w => opt('word:' + w, WORDS[w]))), group('음식 이름', [menu && opt(menu, meanText(menu)), opt('menu', '이 말 그대로 음식 이름')].filter(Boolean)), group('그 밖', [opt('skip', meanText('skip'))])];
+  const word = el('input', { type: 'text', value: now.word, placeholder: x.shop ? '부르는 이름' : '배울 말', 'aria-label': '배울 말', maxlength: 20, autocomplete: 'off' }), means = el('select', { 'aria-label': x.shop ? '어느 가게인지' : '뜻' }, opt('', x.shop ? '어느 가게인가요?' : '무슨 뜻인가요?'), kinds);
+  word.addEventListener('input', () => keep({ word: word.value })); means.addEventListener('change', () => keep({ means: means.value }));
+  const go = () => { const w = word.value.trim(), m = means.value === 'menu' ? 'menu:' + w : means.value; if (!w || !m) { toast(x.shop ? '부르는 이름과 가게를 골라 주세요.' : '배울 말과 뜻을 골라 주세요.'); return; } act({ act: 'learn', word: w, means: m }, `${obj(w)} 배웠어요. 웹과 런치봇이 바로 써요.`, () => typed.delete(id)); };
+  return el('li', {}, el('span', {}, el('b', {}, x.text)), el('small', {}, [x.why, x.solar && x.means && `Solar는 ${meanText(x.means)}(으)로 읽음`, x.solar && !x.means && !x.shop && 'Solar도 뜻을 하나로 정하지 못함', `${x.n}번`, ago(x.last)].filter(Boolean).join(', ')),
+    el('button', { type: 'button', class: 'act', click: () => act({ act: 'drop', kind: x.kind, text: x.text }, '목록에서 지웠어요.') }, '지우기'), el('div', { class: 'teach' }, word, means, el('button', { type: 'button', class: 'act go', click: go }, '배우기')));
+};
+const missed = () => {
+  const { rows, read, words, failed } = data.learned, list = more.missed ? rows : rows.slice(0, 5);
+  if (failed) return el('section', { class: 'missed' }, el('h2', {}, '못 읽은 말'), el('p', {}, '못 읽은 말을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'));
+  return el('section', { class: 'missed' }, el('h2', {}, '못 읽은 말', el('b', { class: 'zero' }, rows.length)),
+    el('p', { class: 'help' }, '규칙이 못 읽어 Solar에 물은 문장과 목록에서 못 찾은 가게 이름이에요. 이름과 연락처는 지우고 30일 동안만 둬요.'),
+    el('p', { class: 'help' }, `추천에서 같은 말을 Solar가 세 번 같은 뜻으로 읽으면 스스로 배워요. 결제 말과 가게 이름은 여기서 골라야 배워요.${read ? ` 그동안 배워서 이제 읽는 문장은 ${read}개예요.` : ''}`),
+    rows.length ? el('ul', { class: 'lines' }, list.map(missRow)) : el('p', { class: 'none' }, '지금은 못 읽은 말이 없어요.'),
+    rows.length > 5 && el('button', { type: 'button', class: 'more', click: () => { more.missed = !more.missed; draw(); } }, more.missed ? '접기' : `${rows.length}개 모두 보기`),
+    words.length > 0 && el('div', { class: 'taught' }, el('h3', {}, `배운 말 ${words.length}개`), el('ul', { class: 'lines' }, words.map(w => el('li', {}, el('span', {}, el('b', {}, w.word + ' '), /^store:/.test(w.means) ? w.say : meanText(w.means)), el('small', {}, `${md(w.day)}, ${w.via === '스스로' ? '스스로 배움' : '확인하고 배움'}`), el('button', { type: 'button', class: 'act', click: () => act({ act: 'forget', word: w.word }, `${obj(w.word)} 잊었어요.`) }, '잊기'))))));
 };
 
 const recent = () => {
@@ -98,11 +129,11 @@ function draw() {
   $('#when').textContent = `${time(data.now)} 기준, 1분마다 새로 받아요`;
   document.title = data.review.length ? `(${data.review.length}) 식권 지켜보기` : '식권 지켜보기';
   const page = $('#page'); page.className = '';
-  page.replaceChildren(el('div', { class: 'col' }, review(), recent(), done()), el('div', { class: 'col' }, service(), uses(), stores()));
+  page.replaceChildren(el('div', { class: 'col' }, review(), missed(), recent(), done()), el('div', { class: 'col' }, service(), uses(), stores()));
 }
 
 $('#again').addEventListener('click', () => { sure = null; load(); });
 addEventListener('hashchange', () => load());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); });
-setInterval(() => { if (!document.hidden && sure === null) load(true); }, 60000);
+setInterval(() => { if (!document.hidden && sure === null && !typing()) load(true); }, 60000); // 적는 동안에는 다시 그리지 않는다
 load();

@@ -3,23 +3,13 @@
 process.env.LUNCH_SECRET = 'test-only'; process.env.MAIL_TO = 'me@example.com';
 const M = require('module'), load = M._load, crypto = require('node:crypto'), fs = require('fs'), path = require('path');
 M._load = (name, ...a) => name.startsWith('@neondatabase/') ? {} : name === '@vercel/functions' ? { waitUntil: p => p } : load(name, ...a);
-const { makeLunch, whoOf } = require('./lunch.js'), { queue } = require('./mail.js'), { opens, watch } = require('./watch.js'), { wrap } = require('./db.js'), web = require('./web.js'), DATA = require('../src/data.js');
+const { makeLunch, whoOf } = require('./lunch.js'), { memory } = require('./test-db.js'), { queue } = require('./mail.js'), { opens, watch } = require('./watch.js'), { wrap } = require('./db.js'), web = require('./web.js'), DATA = require('../src/data.js');
 
 let good = 0, bad = 0;
 const ok = (name, pass, more = '') => { if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify(more)}`); };
 const same = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), { 나온값: a, 기대값: b });
 
-function memory() {
-  const rows = [], counts = [];
-  return { rows, counts, all: async () => rows.map(r => ({ ...r })),
-    add: async list => {
-      for (const x of list) if (x.type === 'cancel' && rows.some(r => r.type === 'cancel' && r.ref === x.ref)) throw Object.assign(new Error('이미 있음'), { code: '23505' });
-      return list.map(x => { rows.push({ ref: null, store: null, who: null, via: null, at: '2026-12-29T03:00:00Z', ...x, id: rows.length + 1 }); return rows.length; });
-    },
-    count: async (day, what) => { const c = counts.find(x => x.day === day && x.what === what); if (c) c.n++; else counts.push({ day, what, n: 1, last: '2026-12-29T03:00:00Z' }); },
-    used: async from => counts.filter(c => c.day >= from) };
-}
-const start = () => { const t = { at: new Date('2026-12-29T03:00:00Z') }, db = memory(); return { t, db, lunch: makeLunch(db, () => t.at) }; };
+const start = () => { const t = { at: new Date('2026-12-29T03:00:00Z') }, db = memory(() => t.at); return { t, db, lunch: makeLunch(db, () => t.at) }; };
 const [a, b, c] = ['a', 'b', 'c'].map(x => whoOf('web', x)), one = async (lunch, id) => (await lunch.state()).stores.find(s => s.id === id);
 
 (async () => {
@@ -62,15 +52,19 @@ const [a, b, c] = ['a', 'b', 'c'].map(x => whoOf('web', x)), one = async (lunch,
     same('제로페이만 확인된 곳은 따로 센다', [x.stores.filter(s => s.zero).length, x.stores.find(s => s.id === 's23').zero], [37, false]);
     ok('제보한 사람은 번호로만 보인다', x.recent.map(r => r.who).join() === '2,2,1' && ![a, b].some(w => JSON.stringify(x).includes(w)), x.recent);
     same('메일을 보낼 곳을 미리 보여 준다', [x.service.mail.wait, x.service.mail.mode], [['진미식당'], 'test']);
+    await lunch.learn.name('없는초밥집'); await lunch.learn.ask('추천', '김민수님이랑 이국적인 데'); await lunch.learn.keep('추천', '김민수님이랑 이국적인 데', { cat: '양식', want: [], avoid: [], menu: '', avoid_menu: '' }); await lunch.learn.act({ act: 'learn', word: '본비', means: 'store:s15' });
+    const y = await watch(lunch); same('못 읽은 말과 까닭, 배운 말을 함께 준다', [y.learned.rows.map(r => [r.kind, r.why, r.word, r.means, r.solar]), y.learned.words.map(w => [w.word, w.say, w.via])], [[['가게', '목록에 없는 이름', '없는초밥집', '', false], ['추천', '모르는 말', '이국적인', 'cat:양식', true]], [['본비', DATA.stores.find(s => s.id === 's15').name, '확인']]]);
+    ok('못 읽은 말에도 이름은 보이지 않는다', !JSON.stringify(y).includes('김민수'));
+    { const e = console.error; console.error = () => {}; const cut = await watch(makeLunch({ ...db, misses: async () => { throw new Error('끊김'); } }, () => t.at)); console.error = e; same('못 읽은 말을 불러오지 못해도 검토할 곳은 보여 준다', [cut.learned.failed, cut.review.length], [true, 2]); }
     const broken = makeLunch({ ...db, count: async () => { throw new Error('끊김'); } }, () => t.at), log = console.error; console.error = () => {}; await broken.count('web'); console.error = log; ok('횟수를 세지 못해도 멈추지 않는다', true); }
 
   // 4. 링크의 열쇠와 주소
   { const key = crypto.randomBytes(24).toString('base64url'), lock = crypto.createHash('sha256').update(key).digest('hex');
     ok('맞는 열쇠만 연다', opens(key, lock) && ![key.slice(1), key + 'a', '', undefined, lock].some(k => opens(k, lock)) && !opens(key, '') && !opens('', ''));
     const api = require('../api/watch.js'), ask = (headers = {}, body) => api[body ? 'POST' : 'GET'](new Request('https://x.test/api/watch', { method: body ? 'POST' : 'GET', headers: { host: 'x.test', ...headers }, ...(body && { body: JSON.stringify(body) }) }));
-    web.use({ now: () => { throw new Error('자료를 읽음'); }, review: () => { throw new Error('검토함'); } });
-    const no = await Promise.all([ask(), ask({ 'x-watch-key': 'a'.repeat(32) }), ask({ 'x-watch-key': 'a'.repeat(32) }, { act: 'ok', store: 's02' })]);
-    same('열쇠가 없으면 자료를 읽지 않고 돌려보낸다', no.map(r => r.status), [401, 401, 401]);
+    web.use({ now: () => { throw new Error('자료를 읽음'); }, review: () => { throw new Error('검토함'); }, learn: { act: () => { throw new Error('배움'); } } });
+    const no = await Promise.all([ask(), ask({ 'x-watch-key': 'a'.repeat(32) }), ask({ 'x-watch-key': 'a'.repeat(32) }, { act: 'ok', store: 's02' }), ask({ 'x-watch-key': 'a'.repeat(32) }, { act: 'learn', word: '가비당', means: 'skip' }), ask({}, { act: 'drop', kind: '추천', text: '속' })]);
+    same('열쇠가 없으면 자료를 읽거나 가르칠 수 없다', no.map(r => r.status), [401, 401, 401, 401, 401]);
     ok('답을 저장해 두지 않게 한다', no[0].headers.get('cache-control') === 'no-store');
     same('다른 사이트에서는 부를 수 없다', (await ask({ origin: 'https://evil.test' })).status, 403);
     const root = path.join(__dirname, '..'), text = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -92,7 +86,13 @@ const [a, b, c] = ['a', 'b', 'c'].map(x => whoOf('web', x)), one = async (lunch,
 
   // 6. DB 문장: 횟수 표가 아직 없으면 만들고 다시 센다
   { const seen = []; let made = false; const db = wrap({ query: async (q, v) => { seen.push([q.split(' ')[0], v]); if (!made) throw Object.assign(new Error('표 없음'), { code: '42P01' }); return []; }, setup: async list => { made = list.some(q => q.includes('counts')); } });
-    await db.count('2026-12-29', 'web'); same('표가 없으면 만들고 다시 센다', seen, [['INSERT', ['2026-12-29', 'web']], ['INSERT', ['2026-12-29', 'web']]]); }
+    await db.count('2026-12-29', 'web'); same('표가 없으면 만들고 다시 센다', seen, [['INSERT', ['2026-12-29', 'web']], ['INSERT', ['2026-12-29', 'web']]]);
+    same('검사에 쓰는 저장소의 함수 이름이 진짜와 같다', Object.keys(db).filter(k => typeof memory()[k] !== 'function'), []); }
+  { const seen = [], db = wrap({ query: async (q, v) => { seen.push([q, v]); return /RETURNING got/.test(q) ? [{ got: { cat: '양식' } }] : /FROM missed/.test(q) ? [{ kind: '추천', text: '속', got: null, n: '2', last: new Date() }] : []; } });
+    const got = [await db.miss('추천', '속'), (await db.misses())[0].n]; await db.got('추천', '속', { cat: '양식' }); await db.drop('추천', '속'); await db.learn({ word: '속', means: 'skip', via: '확인', day: '2026-12-29' }); await db.forget('속');
+    same('전에 읽은 뜻과 횟수를 돌려준다', got, [{ cat: '양식' }, 2]);
+    ok('적힌 글을 DB 문장에 이어 붙이지 않고 값으로만 넘긴다', seen.every(([q, v]) => !q.includes('속') && (q.match(/\$\d/g) || []).every(x => Number(x.slice(1)) <= v.length)), seen);
+    ok('담은 문장은 30일, 500건까지만 둔다', /30 days/.test(seen[0][0]) && /OFFSET 500/.test(seen[0][0]) && /30 days/.test(seen[1][0]), seen[0][0]); }
 
   console.log(`\n통과 ${good}, 실패 ${bad}`);
   process.exit(bad ? 1 : 0);

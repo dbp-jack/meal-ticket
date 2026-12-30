@@ -21,6 +21,7 @@ const Share = {
   home: !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname),
   url: location.hostname.endsWith('github.io') ? 'https://meal-ticket-opal.vercel.app' : '',
   rev: -1,
+  words: [], // 못 읽은 말에서 배운 것. 서버가 가게 목록과 함께 준다
   later: false,
 
   note(text) { $('.note').textContent = `${text} 제보자 이름은 저장하지 않아요.`; },
@@ -39,21 +40,26 @@ const Share = {
   },
 
   /* 규칙이 놓친 문장만 서버에 뜻을 물어본다. 답이 없으면 null이고, 그때는 규칙으로 읽는다 */
-  async read(kind, text) {
-    const need = kind === '추천' ? Rules.needCondition(text) : Rules.needReport(text, DATA.stores);
+  async read(kind, text, stores = DATA.stores) {
+    const need = kind === '추천' ? Rules.needCondition(text) : Rules.needReport(text, stores);
     if (!this.on || !need || text.length > 100) return null;
     try { return await Promise.race([this.call('read', { kind, text }), new Promise(go => setTimeout(go, 7000, null))]); } catch (e) { return null; }
   },
 
-  /* 날짜별 사용 횟수만 센다. 적은 문장과 쓴 사람은 남기지 않고, 세지 못해도 화면은 그대로 쓴다 */
+  /* 목록에서 찾지 못한 가게 이름을 알린다. 별명을 배우는 데 쓴다 */
+  lost(name) { if (this.on && name) this.call('read', { kind: '가게', text: name.slice(0, 40) }).catch(() => {}); },
+
+  /* 날짜별 사용 횟수를 센다. 쓴 사람은 남기지 않고, 세지 못해도 화면은 그대로 쓴다 */
   tick(...what) { if (this.on && this.rev >= 0) this.call('tick', { what: what.filter(Boolean) }).catch(() => {}); },
 
   /* 받은 상태로 가게 목록을 바꾼다. 지난 추천 답에 있는 가게도 새 상태를 보여 준다 */
   take(state) {
-    if (state.rev <= this.rev) return false;
-    this.rev = state.rev;
+    const words = state.words || this.words;
+    if (state.rev < this.rev || (state.rev === this.rev && JSON.stringify(words) === JSON.stringify(this.words))) return false;
+    Object.assign(this, { rev: state.rev, words });
     DATA.stores.splice(0, DATA.stores.length, ...state.stores);
-    for (const t of S.log) if (t.res) for (const x of [...t.res.top, ...t.res.left]) x.s = storeById(x.s.id) || x.s;
+    Places.tell(); Ask.ready(DATA.stores, words);
+    for (const t of S.log) if (t.res) for (const x of ['top', 'left', 'far', 'maybe', 'items', 'instead'].flatMap(k => t.res[k] || [])) x.s = storeById(x.s.id) || x.s;
     return true;
   },
   /* 글자를 적는 중이면 다 적은 뒤에 다시 그린다 */
@@ -79,8 +85,8 @@ const Share = {
   async send(x) {
     if (this.on) { const r = await this.call('report', x); this.take(r.state); return r; }
     const list = this.off(BOX.get('ticketEvents'), x.replace), id = list.length + 1, s = x.store ? storeById(x.store) : null;
-    const { result, why } = State.judge(x), shop = s && !s.fresh ? {} : { shop: s ? { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon } : { name: x.name, addr: x.addr, ...(x.spot || {}) } };
-    list.push({ id, type: 'report', store: s ? s.id : 'n' + id, who: 'me', via: '웹', day: today(), data: { result, ...(why && { why }), menu: x.menu, price: x.price, spot: x.spot, ...shop } });
+    const { result, why } = State.judge(x), shop = s && !s.fresh && !s.place ? {} : { shop: s ? { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon, cat: s.cat } : { name: x.name, addr: x.addr, cat: x.cat, ...(x.spot && x.spot !== 'yes' ? x.spot : {}) } };
+    list.push({ id, type: 'report', store: s && !s.place ? s.id : 'n' + id, who: 'me', via: '웹', day: today(), data: { result, ...(why && { why }), menu: x.menu, price: x.price, spot: x.spot, ...shop } });
     return { id, ...this.keep(list).get(id) };
   },
   /* 취소를 더한 목록. 같은 가게에 같은 결과로 여러 번 보냈으면 함께 취소한다 */
@@ -95,8 +101,10 @@ const Share = {
   },
 
   /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?new=새 가게 이름 */
-  link() {
-    const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report'), more = () => ({ result: ['ok', 'no', 'check'].find(k => k === q.get('result')) || null, menu: q.get('menu') || '', price: q.get('price') ? Rules.won(q.get('price')) : '' });
+  async link() {
+    const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report');
+    if (/^p/.test(id || '')) await Promise.race([Places.load(), pause(3000)]); // 결제 제보가 없는 음식점
+    const more = () => ({ result: ['ok', 'no', 'check'].find(k => k === q.get('result')) || null, menu: q.get('menu') || '', price: q.get('price') ? Rules.won(q.get('price')) : '' });
     if (id && !storeById(id)) toast('가게를 찾지 못했어요.');
     else if (q.get('store')) ACT.open(id);
     else if (q.get('report')) { const m = more(); startReport(id, m.result); Object.assign(S.rep, m); render(); }
@@ -105,6 +113,7 @@ const Share = {
     if (location.search) history.replaceState(null, '', location.pathname);
   },
   async start() {
+    Ask.ready(DATA.stores);
     /* 새 상태를 받은 뒤에 링크를 이어 간다. 서버가 느리면 2.5초만 기다린다 */
     await Promise.race([this.pull(true), new Promise(go => setTimeout(go, 2500))]);
     if (this.home && this.rev < 0) { this.on = false; this.note('제보는 이 브라우저에만 저장돼요.'); this.keep(BOX.get('ticketEvents')); this.redraw(); }

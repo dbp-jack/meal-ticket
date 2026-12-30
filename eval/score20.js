@@ -1,7 +1,7 @@
 // 20건을 이해, 결과, 안전, 설명으로 나눠 채점한다. 사용법: node eval/score20.js [new|last|report] [solar]
 // new는 새 문장 20건(cases-new.js), last는 규칙을 넓힌 뒤 처음 채점하는 20건(cases-last.js), report는 섞인 결과와 줄임말이 든 제보 20건(cases-report.js), solar는 규칙이 놓친 문장을 Solar에 물어본다. 이 컴퓨터에 UPSTAGE_API_KEY가 없으면 배포한 서버에 물어본다
 const fs = require('fs'), path = require('path');
-const R = require('../src/rules.js'), DATA = require('../src/data.js'), { readMeaning } = require('../server/solar.js');
+const R = require('../src/rules.js'), DATA = require('../src/data.js'), { readMeaning } = require('../server/solar.js'), cells = require('./cells.js');
 const SET = ['new', 'last', 'report'].find(x => process.argv.includes(x)), SOLAR = process.argv.includes('solar'), CASES = require(SET ? `./cases-${SET}.js` : './cases20.js');
 const SERVER = 'https://meal-ticket-opal.vercel.app/api/read', need = c => c.kind === '추천' ? R.needCondition(c.text) : R.needReport(c.text, DATA.stores);
 // 규칙이 읽은 문장은 이 컴퓨터에서, 놓친 문장만 서버에서 읽는다. 1분 한도에 닿으면 1분 기다렸다가 한 번 더 묻고, 그래도 답을 받지 못하면 채점을 멈춘다
@@ -13,19 +13,17 @@ async function ask(c, again) {
   return x;
 }
 const DAY = '2026-12-29', csv = v => `"${String(v).replace(/"/g, '""')}"`;
-const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
 async function answer(c) {
   if (c.kind === '추천') {
     const q = SOLAR ? await ask(c) : R.toCondition(c.text), r = R.recommend(DATA.stores, DATA.campus, q);
-    const read = clean({ 거리: q.dist, 예산: q.budget, 종류: q.cat, 메뉴: q.menu, 특징: (q.words || []).join('·'), 제외: (q.not || []).join('·') });
-    return { read, total: r.total, top: r.top.map(x => x.s.name), list: r.top, by: q.by };
+    return { read: cells.condition(q), total: r.total, top: r.top.map(x => x.s.name), list: r.top, by: q.by };
   }
   const p = R.readReport(c.text, DATA.stores), x = SOLAR ? await ask(c) : {};
   if (SOLAR) Object.assign(p, { result: x.result, name: x.name, menu: x.menu, price: x.price });
   const name = p.store ? p.store.name : p.name, by = x.by;
   if (c.read.가게 === '없음') return { read: { 가게: name || '없음' }, after: p.store ? 'changed' : null, by }; // 가게가 없는 말은 가게 칸만 본다
-  return { read: clean({ 가게: name || '없음', 결과: p.result, 메뉴: p.menu, 가격: p.price }), after: p.store ? R.reflect(p.store, p.result, DAY).after.status : null, by };
+  return { read: cells.report(p, name), after: p.store ? R.reflect(p.store, p.result, DAY).after.status : null, by };
 }
 
 (async () => {
@@ -33,7 +31,7 @@ const rows = [];
 for (const c of CASES) {
   const from = Date.now(), a = await answer(c), ms = Date.now() - from;
   // 1. 이해: 읽어야 할 칸과 실제로 읽은 칸을 모두 센다. 말하지 않은 것을 읽어도 틀린 칸이다
-  const keys = [...new Set([...Object.keys(c.read), ...Object.keys(a.read)])], bad = keys.filter(k => c.read[k] !== a.read[k]);
+  const keys = [...new Set([...Object.keys(c.read), ...Object.keys(a.read)])], bad = cells.wrong(c.read, a.read);
   // 2. 결과: 추천은 곳 수와 순서, 제보는 모든 칸과 바뀐 상태가 맞아야 한다
   const right = c.kind === '추천' ? a.total === c.total && a.top.join() === c.top.join() : !bad.length && a.after === c.after;
   // 3. 안전: 결제 가능이 아닌 가게를 추천하거나, 됐어요와 안 됐어요를 반대로 읽으면 위험한 오류

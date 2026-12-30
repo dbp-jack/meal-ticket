@@ -44,16 +44,20 @@ function drawWide(s) {
   put($('#hud'), hud(side, room, res, rep));
   if (rep && (rep.step === 2 || rep.step === 3) && !side) { spotMap(m, true); if (moved('big', 'rep', rep.pick.id, rep.step, W.clientWidth)) m.fit([rep.pos || DATA.campus], { l: left, r: 40, t: 200, b: 40 }, rep.pos ? 1.5 : 0.8); return; }
   m.el.classList.remove('aim');
-  let pins, circle = 0;
-  if (res) { pins = [...res.top.map((x, i) => pinOf(x.s, { rank: i + 1 })), ...res.left.filter(x => x.s.lat).map(x => pinOf(x.s, { dim: true }))]; circle = res.q.dist; }
+  let pins, circle = 0, from = S.origin;
+  if (res) { // 고른 곳에는 차례를 적고, 결제를 모르거나 뺀 곳은 흐리게 둔다
+    const first = (res.page || 0) * 3, spot = (L, more) => (L || []).filter(x => x.s.lat).map((x, i) => pinOf(x.s, more(i))), dim = () => ({ dim: true });
+    pins = [...spot(res.items || res.top, i => ({ rank: first + i + 1 })), ...spot(res.instead || res.far, () => ({})), ...spot(res.maybe, dim), ...spot(res.left, dim)].filter((p, i, L) => L.findIndex(x => x.id === p.id) === i);
+    circle = res.q ? res.q.dist : 0; from = res.start || S.origin;
+  }
   else if (rep) pins = DATA.stores.filter(x => x.lat).map(x => pinOf(x));
   else { pins = spotsIn().map(x => pinOf(x.s)); circle = S.dist; }
   if (side && s.lat && !pins.some(p => p.id === s.id)) pins.push(pinOf(s));
-  m.set({ pins, sel: side ? s.id : null, origin: S.origin, circle, route: side && s.lat ? s.id : null, group: S.tab === 'find' });
-  if (!moved('big', S.tab, circle, side && s.id, S.origin.lat, res && t.id, W.clientWidth)) return;
+  m.set({ pins, sel: side ? s.id : null, origin: from, circle, route: side && s.lat ? s.id : null, group: S.tab === 'find' });
+  if (!moved('big', S.tab, circle, side && s.id, from.lat, res && t.id, W.clientWidth)) return;
   const strip = $('.strip'), how = $('.how');
-  if (side && s.lat) m.fit([S.origin, s], { l: left + 40, r: 90, t: 130, b: 90 }, 1.5);
-  else m.fit([{ ...S.origin, rad: circle || 420 }], { l: left, r: how ? 330 : 80, t: 84, b: strip ? strip.offsetHeight + 34 : 40 }, 1.4);
+  if (side && s.lat) m.fit([from, s], { l: left + 40, r: 90, t: 130, b: 90 }, 1.5);
+  else m.fit(res && !circle ? [from, ...pins] : [{ ...from, rad: circle || 420 }], { l: left, r: how ? 330 : 80, t: res && !circle ? 170 : 84, b: strip ? strip.offsetHeight + 34 : 40 }, 1.4);
 }
 
 const KINDS = [['ok', '결제 가능'], ['check', '확인 필요'], ['no', '결제 불가']];
@@ -64,7 +68,7 @@ function hud(side, room, res, rep) {
   const legend = room < 440 ? '' : `<div class="lg" role="group" aria-label="결제 상태">${KINDS.map(([k, a]) => `<button data-act="only" class="${k} ${k !== 'ok' && S.only && !res && !rep ? 'off' : ''}" title="${S.only ? '모든 가게 보기' : '결제되는 곳만 보기'}"><i></i>${a}<b class="num">${countOf(k)}</b></button>`).join('')}</div>`;
   const zoom = `<div class="zm"><button data-act="locate" class="${S.origin.me ? 'on' : ''}" aria-label="내 위치에서 찾기">${icon('loc')}</button><span><button data-act="zin" aria-label="확대">${icon('plus')}</button><button data-act="zout" aria-label="축소">${icon('minus')}</button><button data-act="zhome" aria-label="전체 보기">${icon('whole')}</button></span></div>`;
   if (rep) return legend + zoom + (rep.step === 2 && rep.move && !rep.pos && !side ? `<div class="aimtip">${icon('pin')}지도를 눌러 가게 위치를 찍어 주세요</div>` : '');
-  if (res && !side) return legend + zoom + (room < 620 ? '' : `<div class="how"><h3>이렇게 골랐어요</h3><ol>${res.steps.map(x => `<li><span>${esc(x.k)}</span><i style="--w:${Math.max(4, x.n / res.steps[0].n * 100)}%"></i><b class="num">${x.n}곳</b></li>`).join('')}</ol>${res.left.length ? `<h4>가깝지만 뺀 곳</h4>${res.left.slice(0, 4).map(({ s }) => `<button data-act="open" data-v="${s.id}"><span>${esc(s.name)}</span><em class="${s.status}">${s.status === 'no' ? '결제 불가' : '확인 필요'}</em></button>`).join('')}` : ''}</div>`);
+  if (res && !side) return legend + zoom + (room < 620 || !res.steps ? '' : `<div class="how"><h3>이렇게 골랐어요</h3><ol>${res.steps.map(x => `<li><span>${esc(x.k)}</span><i style="--w:${Math.max(4, x.n / res.steps[0].n * 100)}%"></i><b class="num">${x.n}곳</b></li>`).join('')}</ol>${res.left.length ? `<h4>가깝지만 뺀 곳</h4>${res.left.slice(0, 4).map(({ s }) => `<button data-act="open" data-v="${s.id}"><span>${esc(s.name)}</span><em class="${s.status}">${s.status === 'no' ? '결제 불가' : '확인 필요'}</em></button>`).join('')}` : ''}</div>`);
   const M = side ? [] : menuCards();
   return legend + zoom + (M.length ? `<div class="strip"><h3>${esc(S.origin.name)} ${Rules.distText(S.dist)} 안에서 식권으로 먹을 수 있는 메뉴</h3><div class="mr">${M.map(({ s, d, m }) => `<button data-act="open" data-v="${s.id}">${Food.thumb(Food.pick(m.name, s.cat))}<span><b>${esc(m.name)}</b><i class="num ${m.price ? '' : 'none'}">${m.price ? Rules.won(m.price) : '가격 미확인'}</i><small>${esc(s.name)}, ${d}m</small></span></button>`).join('')}</div></div>` : '');
 }

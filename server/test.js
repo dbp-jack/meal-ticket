@@ -1,22 +1,15 @@
 // test.js: 저장 서버, 런치봇, 메일의 규칙 검사. 사용법: node server/test.js
 // 진짜 DB와 메일은 쓰지 않는다. 기억 속에만 쌓았다가 끝나면 사라진다
 process.env.LUNCH_SECRET = 'test-only';
-const R = require('../src/rules.js'), State = require('../src/state.js'), DATA = require('../src/data.js');
-const { makeLunch, whoOf } = require('./lunch.js'), { cleanName, cleanMenu } = require('./clean.js'), { handle, COMMANDS } = require('./bot.js'), { sendDaily, queue, letter, viaResend } = require('./mail.js');
+const R = require('../src/rules.js'), Names = require('../src/names.js'), State = require('../src/state.js'), DATA = require('../src/data.js'), NAMES = require('../eval/cases-names.js');
+const { makeLunch, whoOf } = require('./lunch.js'), { memory } = require('./test-db.js'), { cleanName, cleanMenu } = require('./clean.js'), { handle, COMMANDS } = require('./bot.js'), { sendDaily, queue, letter, viaResend } = require('./mail.js');
 
 let good = 0, bad = 0;
 const ok = (name, pass, more = '') => { if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify(more)}`); };
 const same = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), { 나온값: a, 기대값: b });
 
-// 기억 속 저장소. 진짜 DB처럼 같은 취소와 같은 메일 자리는 두 번 받지 않는다
-function memory() {
-  const rows = [], counts = {}, twice = () => { throw Object.assign(new Error('이미 있음'), { code: '23505' }); };
-  return { rows, counts, count: async (day, what) => { counts[what] = (counts[what] || 0) + 1; }, all: async () => rows.map(r => ({ ...r })), add: async list => {
-    for (const x of list) if (rows.some(r => (x.type === 'cancel' && r.type === 'cancel' && r.ref === x.ref) || (x.type === 'mail' && x.data.claim && r.type === 'mail' && r.data.claim === x.data.claim))) twice();
-    return list.map(x => { rows.push({ ref: null, store: null, who: null, via: null, ...x, id: rows.length + 1 }); return rows.length; });
-  } };
-}
-const start = (at = '2026-12-29T03:00:00Z') => { const t = { at: new Date(at) }, db = memory(); return { t, db, lunch: makeLunch(db, () => t.at) }; };
+const start = (at = '2026-12-29T03:00:00Z') => { const t = { at: new Date(at) }, db = memory(() => t.at); return { t, db, lunch: makeLunch(db, () => t.at) }; };
+const used = db => Object.fromEntries(db.counts.map(x => [x.what, x.n]));
 const one = (s, id) => s.stores.find(x => x.id === id);
 
 (async () => {
@@ -99,14 +92,16 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     const said = async p => { const { later } = await p; return later(); }, ids = m => m.components.flatMap(r => r.components).map(b => b.custom_id).filter(Boolean);
     same('디스코드 확인 요청에 답한다', (await handle({ type: 1 }, lunch)).now, { type: 1 });
     const soup = await said(cmd('추천', { 조건: '500m 안에서 따뜻한 국물' }));
-    same('/추천은 웹과 같은 곳을 고른다', soup.embeds[0].fields.map(f => f.name), ['1. 정든소문난순대국', '2. 진영면옥']);
-    ok('/추천의 가게마다 카카오맵 링크가 있다', soup.embeds[0].fields.every(f => f.value.includes('https://map.kakao.com/link/map/') && f.value.includes('https://map.kakao.com/link/by/walk/') && f.value.length <= 1024));
-    { const e = (await said(cmd('추천', { 조건: '기운 나는 보양식' }))).embeds[0], f = (await said(cmd('추천', { 조건: '피자' }))).embeds[0];
-      ok('/추천이 못 읽은 말을 알리고, 없는 메뉴에는 가게를 고르지 않는다', e.description.startsWith('이 말은 읽지 못해') && !f.fields && !f.description.includes('못해'), [e, f]); }
-    same('/추천은 문제를 알리는 단추만 붙이고 쓴 횟수를 센다', [soup.components[0].components.map(b => b.label), db.counts], [['지도에서 보기', '내 위치로 찾기', '결제가 안 됐어요'], { bot: 3, miss: 1 }]);
-    ok('/추천에 결제 안 되는 곳이 없다', (await Promise.all([['한식', 1000], ['분식', 1000], ['카페', 500], ['중식', 1000]].map(([종류, 거리]) => said(cmd('추천', { 종류, 거리 }))))).every(m => (m.embeds[0].fields || []).every(f => R.usable(DATA.stores.find(s => f.name.endsWith(s.name))))));
+    same('/추천은 웹과 같은 곳을 고르고, 모자라면 결제를 모르는 곳을 따로 보여 준다', soup.embeds[0].fields.map(f => f.name), ['1. 정든소문난순대국', '2. 진영면옥', '결제를 아직 모르는 곳']);
+    ok('/추천의 가게마다 카카오맵 링크가 있다', soup.embeds[0].fields.slice(0, 2).every(f => f.value.includes('https://map.kakao.com/link/map/') && f.value.includes('https://map.kakao.com/link/by/walk/') && f.value.length <= 1024));
+    { const e = (await said(cmd('추천', { 조건: '이국적인 데' }))).embeds[0], f = (await said(cmd('추천', { 조건: '피자' }))).embeds[0];
+      same('/추천이 모르는 말을 알리고, 모아 둔다고 적는다', [e.description.split('\n')[0].startsWith('‘이국적인’은 아직 모르는 말이라'), Boolean(e.footer), Boolean(f.footer), db.missed.map(x => [x.kind, x.text])], [true, true, false, [['추천', '이국적인 데']]]);
+      same('결제되는 곳이 없는 메뉴에는 다른 가게를 고르지 않고, 결제를 모르는 곳이라고 적는다', [f.title, f.fields.map(x => x.name), /물어보세요/.test(f.fields[0].value)], ['식권이 되는 곳은 아직 없어요', ['결제를 아직 모르는 곳'], true]); }
+    same('/추천에서 되는 곳에는 문제를, 모르는 곳에는 결제해 봤는지를 묻고 쓴 횟수를 센다', [soup.components.map(r => r.components.map(b => b.label)), used(db)], [[['지도에서 보기', '내 위치로 찾기'], ['결제가 안 됐어요', '모르는 곳에서 결제해 봤어요']], { bot: 3, miss: 1 }]);
+    { const L = (await Promise.all([['한식', 1000], ['분식', 1000], ['카페', 500], ['중식', 1000]].map(([종류, 거리]) => said(cmd('추천', { 종류, 거리 }))))).flatMap(m => m.embeds[0].fields.filter(f => /^\d+\. /.test(f.name)).map(f => f.name.replace(/^\d+\. /, '')));
+      ok('/추천에 결제 안 되는 곳이 없다', L.length >= 6 && L.every(n => R.usable(DATA.stores.find(s => s.name === n))), L); }
     const list = (await handle({ type: 4, data: { options: [{ name: '가게', value: '쭈꾸미', focused: true }] }, ...user('111') }, lunch)).now.data.choices;
-    same('가게 이름을 적으면 목록이 나온다', list.map(x => x.value).sort(), ['s04', 's05', 's51']);
+    same('가게 이름을 적으면 아는 가게가 먼저 나오고, 1.5km 안 음식점이 이어진다', [list.slice(0, 3).map(x => x.value).sort(), list.length > 3 && list.slice(3).every(x => /^p/.test(x.value) && x.name.includes('결제 제보 없음'))], [['s04', 's05', 's51'], true]);
     const mine = await cmd('제보', { 가게: 's02', 결과: 'no', 메뉴: '순대국', 가격: 9000 }); same('/제보는 나에게만 보인다', mine.now.data.flags, 64);
     const ask = await mine.later(); same('되던 곳이 안 됐다고 하면 이유를 묻는다', [ask.embeds[0].title, ask.components.map(r => r.components.map(b => b.label)), db.rows.length], ['어떤 문제가 있었나요?', [['안 받는다고 해요', '결제 오류가 났어요', '키오스크에서 안 됐어요', '문을 닫았어요', '그 밖의 이유예요'], ['그만두기']], 0]);
     const done = await said(tap(ids(ask)[0])), now2 = one(await lunch.state(), 's02'); same('이유를 고르면 바로 반영된다', [db.rows.length, now2.status, now2.log[now2.log.length - 1].text, db.rows[0].via], [1, 'check', '비플페이 결제 안 됨, 안 받는다고 함, 순대국 9,000원', '런치봇']);
@@ -116,14 +111,14 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     ok('/제보와 /확인에도 카카오맵 링크가 있다', [where.embeds[0].description, done.embeds[0].description, (await said(cmd('확인', { 가게: '정든순대국' }))).embeds[0].fields[0].value].every(t => t.includes('https://map.kakao.com/link/map/') && t.includes('https://map.kakao.com/link/by/walk/')));
     ok('남은 취소할 수 없다', (await said(tap(ids(done)[0], '222'))).embeds[0].title.includes('내가 보낸'));
     await said(tap(ids(done)[0])); same('제보 취소를 누르면 돌아온다', one(await lunch.state(), 's02').status, 'ok');
-    ok('목록에 없는 가게는 웹으로 이어 준다', (await said(cmd('제보', { 가게: '가산초밥', 결과: 'ok' }))).components[0].components[0].url.includes('new='));
+    ok('목록에 없는 가게는 웹으로 이어 준다', (await said(cmd('제보', { 가게: '없는초밥집', 결과: 'ok' }))).components[0].components[0].url.includes('new='));
     ok('단추 값은 100자까지', ids(await said(cmd('제보', { 가게: 's01', 결과: 'ok', 메뉴: '아주긴메뉴이름'.repeat(4), 가격: 12000 }))).every(x => x.length <= 100));
     const far = (await said(cmd('제보', { 가게: '아주긴새가게이름'.repeat(5), 결과: 'ok', 메뉴: '아주긴메뉴이름'.repeat(4), 가격: 12000 }))).components[0].components[0].url, wide = (await said(cmd('추천', { 조건: '따뜻한 국물 '.repeat(14) }))).components[0].components.map(b => b.url || '');
     ok('링크는 512자까지', [far, ...wide].every(u => u.length <= 512), far.length);
     // 제로페이만 확인된 곳: 결제된다고 말하지 않고, 추천에도 넣지 않는다
     { const e = (await said(cmd('확인', { 가게: '팔곱집' }))).embeds[0], twin = (await said(cmd('확인', { 가게: '김밥천국' }))).embeds[0], names = DATA.stores.filter(R.zeroOnly).map(s => s.name);
       same('/확인은 제로페이만 확인된 곳이라고 알려 준다', e.description, '**결제 확인 필요**\n제로페이는 되지만 비플페이도 되는지는 아직 몰라요.');
-      same('/확인은 이름이 비슷한 다른 지점도 보여 준다', [twin.title, (twin.fields.find(f => f.name === '이름이 비슷한 다른 곳') || { value: '' }).value.split('\n').length], ['수앤지 김밥천국', 2]);
+      same('/확인은 이름이 비슷한 다른 지점도 보여 준다', [twin.title, (twin.fields.find(f => f.name === '이름이 비슷한 다른 곳') || { value: '' }).value.split('\n').length], ['수앤지 김밥천국', 4]);
       const picks = (await Promise.all(['한식', '분식', '중식', '따뜻한 국물', '매콤한 거', '감자탕', '돈까스', '만원 이하'].map(조건 => said(cmd('추천', { 조건, 거리: 1000 }))))).flatMap(m => (m.embeds[0].fields || []).map(f => f.name));
       ok('/추천에 제로페이만 확인된 곳이 없다', picks.length > 5 && !picks.some(p => names.some(n => p.endsWith('. ' + n))), picks); }
     // 이미 알린 가게를 다시 누른 경우
@@ -155,7 +150,45 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     ok('정한 채널이 아니면 나에게만 안내한다', !other.later && other.now.data.flags === 64);
     ok('명령 이름과 설명이 디스코드 길이에 맞다', COMMANDS.every(c => c.description.length <= 100 && c.options.every(o => o.description.length <= 100 && (o.choices || []).length <= 25))); }
 
-  // 7. 메일: 진짜로 보내지 않고 보낼 내용만 받는다
+  // 7. 가게 이름 찾기와 추천 고르기. '메가커피 홈플러스 금천사거리'를 없다고 하고, 늘 같은 식당만 보여 준 뒤에 더했다
+  { const { lunch, db } = start(), all = (await lunch.shops()).all, L = Object.entries(NAMES).filter(([set]) => set !== '한줄제보').flatMap(([, v]) => v); // 한 줄 제보는 웹의 제보 칸에만 있어 test-solar.js에서 본다
+    same(`가게 이름 ${L.length}건을 찾고, 정할 수 없는 말은 정하지 않는다`, L.filter(([want, t]) => want === '정하지 않음' ? Names.one(all, t) : (Names.find(all, t)[0] || {}).name !== want).map(x => x.join(' | ')), []);
+    const user = id => ({ member: { user: { id } }, application_id: '1', token: 't' }), said = async p => (await p).later();
+    const cmd = (name, o = {}, id = '111') => said(handle({ type: 2, data: { name, options: Object.entries(o).map(([name, value]) => ({ name, value })) }, ...user(id) }, lunch)), tap = (custom_id, id = '111', flags = 64) => said(handle({ type: 3, data: { custom_id }, message: { flags }, ...user(id) }, lunch));
+    const press = (m, label) => (m.components.flatMap(r => r.components).find(b => b.label.startsWith(label)) || {}).custom_id, names = m => m.embeds[0].fields.filter(f => /^\d+\. /.test(f.name)).map(f => f.name.replace(/^\d+\. /, '')), box = (m, name) => (m.embeds[0].fields.find(f => f.name === name) || { value: '' }).value;
+
+    // 목록에 없던 음식점을 이름으로 찾아 알리면, 새 가게로 들어가고 그 종류의 추천에 나온다
+    const mega = '메가 엠지씨커피 금천 홈플러스 사거리점', ask = await cmd('제보', { 가게: '메가커피 홈플러스 금천사거리', 결과: 'ok' }), done = await tap(press(ask, '네, 여기예요')), s = (await lunch.state()).stores.find(x => x.name === mega);
+    same('음식점 목록에서 찾아 새 가게로 넣는다', [ask.embeds[0].title, ask.embeds[0].description.includes(mega), done.embeds[0].title, s && [s.status, s.cat]], ['여기 맞나요?', true, '제보 고마워요', ['one', '카페']]);
+    ok('제보한 카페가 카페 추천에 나온다', names(await cmd('추천', { 종류: '카페', 거리: 500 })).includes(mega));
+    same('다시 적어도 같은 가게로 찾는다', (await cmd('제보', { 가게: '메가커피 금천 홈플러스사거리점', 결과: 'ok' })).embeds[0].title, '이미 알려 주신 내용이에요');
+    const many = await cmd('제보', { 가게: '메가커피', 결과: 'ok' }), none = await cmd('제보', { 가게: '김민수님이 알려준 없는초밥집', 결과: 'ok', 메뉴: '모둠초밥' });
+    same('지점이 여럿이면 고르게 한다', [many.embeds[0].title, many.components[0].components.length > 3, many.components[1].components[0].label], ['어느 가게인가요?', true, '이 중에 없어요']);
+    ok('찾지 못하면 까닭과 할 일을 알리고, 이름을 지운 말만 담는다', none.embeds[0].title.endsWith('목록에서 찾지 못했어요') && /1\.5km/.test(none.embeds[0].description) && none.components[0].components[0].url.includes('new=') && db.missed.some(x => x.kind === '가게') && !JSON.stringify([db.missed, none]).includes('김민수'), [none, db.missed]);
+
+    // 조건에 맞는 곳이 세 곳보다 많으면 다음 세 곳을 볼 수 있다
+    let m = await cmd('추천', { 조건: '500m 이내 식당' }); const seen = [...names(m)], total = Number((m.embeds[0].title.match(/(\d+)곳 중/) || [])[1]);
+    for (let i = 0; seen.length < total && i < 9; i++) { m = await tap(press(m, '다른 곳 보기')); seen.push(...names(m)); }
+    ok("'다른 곳 보기'를 누르면 겹치지 않고 모두 보여 준다", total > 6 && seen.length === total && new Set(seen).size === total, [total, seen]);
+    ok('식당을 물으면 카페와 편의점을 섞지 않는다', !seen.some(n => ['카페', '편의점'].includes(all.find(x => x.name === n).cat)), seen);
+    const firsts = new Set(); for (let i = 0; i < 12; i++) firsts.add(names(await cmd('추천', { 조건: '500m 이내 식당' })).join()); ok('같은 질문에도 처음 세 곳이 늘 같지는 않다', firsts.size > 1, [...firsts]);
+
+    // 한 가게의 메뉴와 조건에 맞는 메뉴
+    const menu = await cmd('추천', { 조건: '본죽 메뉴 추천' }), same1 = await cmd('추천', { 가게: 's06' }), star = await cmd('추천', { 조건: '스타벅스 메뉴 추천' }), dish = await cmd('추천', { 조건: '메뉴 추천해줘' });
+    same('가게를 적으면 그 가게의 메뉴를 보여 준다', [menu.embeds[0].fields[0].name.startsWith('본죽&비빔밥'), menu.embeds[0].fields[0].value.includes('• '), menu.embeds[0].fields[0].value === same1.embeds[0].fields[0].value], [true, true, true]);
+    ok('메뉴와 결제를 모르는 가게는 모른다고 한다', /결제|비플페이/.test(star.embeds[0].description) && star.embeds[0].fields.every(f => !f.name.startsWith('스타벅스') || f.value.includes('메뉴를 아직 몰라요')), star.embeds[0]);
+    ok('메뉴를 물으면 가게가 아니라 메뉴 이름으로 답한다', dish.embeds[0].title === '이 메뉴는 어때요?' && names(dish).length === 3 && names(dish).every(n => /원$|가격 미확인$/.test(n)), dish.embeds[0]);
+
+    // 모자랄 때: 조금 더 먼 곳과 결제를 아직 모르는 곳을 섞지 않고 따로 보여 준다
+    const cold = await cmd('추천', { 조건: '300m 안에서 냉면' }), japan = await cmd('추천', { 조건: '일식' });
+    same('300m 안에 없으면 조금 더 걸으면 되는 곳을 알린다', [names(cold), box(cold, '조금 더 걸으면 되는 곳').startsWith('진영면옥')], [[], true]);
+    ok('결제되는 곳이 없는 종류에는 결제를 모르는 곳이라고 적는다', !names(japan).length && box(japan, '결제를 아직 모르는 곳').includes('물어보세요'), japan.embeds[0]);
+    const ids = [m, menu, dish, cold, japan, many].flatMap(x => x.components.flatMap(r => r.components)); ok('새 단추도 100자, 링크는 512자까지', ids.every(b => (b.custom_id || '').length <= 100 && (b.url || '').length <= 512), ids);
+
+    // 저장소가 늦어도 가게 목록은 3초 안에 답한다
+    const from = Date.now(), slow = await handle({ type: 4, data: { options: [{ name: '가게', value: '메가커피', focused: true }] }, ...user('111') }, { ...lunch, shops: () => new Promise(() => {}) }); ok('저장소가 늦으면 처음 목록으로 답한다', slow.now.data.choices.length > 3 && Date.now() - from < 2600, Date.now() - from); }
+
+  // 8. 메일: 진짜로 보내지 않고 보낼 내용만 받는다
   { const { lunch, t, db } = start(), out = [], post = async m => { out.push(m); };
     Object.assign(process.env, { RESEND_API_KEY: 'x', MAIL_TO: 'help@bizzeropay.com' });
     ok('발신 주소가 없으면 비플페이로 보내지 않는다', !(await sendDaily(lunch, post)).sent && !out.length);
