@@ -1,7 +1,7 @@
 // test-solar.js: 뜻 읽기의 안전장치 검사. 사용법: node server/test-solar.js
 // Solar를 부르지 않는다. 정해 둔 가짜 답을 넣어 우리 코드가 거르는지만 본다
 process.env.LUNCH_SECRET = 'test-only'; delete process.env.UPSTAGE_API_KEY;
-const M = require('module'), load = M._load; M._load = (n, ...a) => n.startsWith('@neondatabase/') ? {} : load(n, ...a); // DB는 쓰지 않으니 빈 것으로 끼운다
+const M = require('module'), load = M._load; M._load = (n, ...a) => n.startsWith('@neondatabase/') ? {} : n === '@vercel/functions' ? { waitUntil: p => p } : load(n, ...a); // DB는 쓰지 않으니 빈 것으로 끼운다
 const R = require('../src/rules.js'), DATA = require('../src/data.js'), { readMeaning } = require('./solar.js'), { POST, room } = require('../api/read.js');
 let good = 0, bad = 0;
 const same = (name, a, b) => { const pass = JSON.stringify(a) === JSON.stringify(b); if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify({ 나온값: a, 기대값: b })}`); };
@@ -36,11 +36,18 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
   // 4. 제보: 결과가 다르면 정하지 않는다
   const report = (t, x) => readMeaning('제보', t, says({ result: 'check', shop: '', menu: '', ...x }));
   same('규칙이 모르는 결과를 채운다', (await report('롯데리아 결제되는 줄 알았는데 아니래요', { result: 'no' })).result, 'no');
-  same('규칙과 Solar가 다르면 사용자에게 맡긴다', (await report('진미식당 앞 손님은 안 됐는데 저는 됐어요', { result: 'ok' })).result, 'check');
+  same('규칙과 Solar가 다르면 사용자에게 맡긴다', (await report('진미식당 앞 손님은 안 됐는데 저는 됐어요', { result: 'no' })).result, 'check');
   same('정해지지 않은 결과는 받지 않는다', (await report('진영면옥 비플 그거 했어요', { result: '가능' })).result, 'check');
   same('목록에 없는 가게 이름을 읽는다', (await report('가산초밥 모둠초밥 1만 2천원 비플 됩니다', { result: 'ok', shop: '가산초밥', menu: '모둠초밥' })).name, '가산초밥');
   same('문장에 없는 가게 이름은 버린다', (await report('비플 안 되는 곳 많네요', { result: 'no', shop: '진미식당' })).name, '');
   same('목록에 있는 가게는 규칙이 찾은 이름을 쓴다', (await report('롯데리아 되는 줄 알았는데 아니래요', { result: 'no', shop: '되는' })).name, '롯데리아 독산점');
+
+  same('섞인 말도 규칙과 Solar가 같으면 그 결과로 읽는다', (await report('롯데리아 키오스크는 안 되고 카운터에서 결제됐어요', { result: 'ok' })).result, 'ok');
+  same('Solar가 준 줄임말도 원래 메뉴 이름으로 적는다', (await report('진영면옥 평냉 되는지 몰랐는데 비플 그거 했어요', { result: 'ok', menu: '평냉' })).menu, '평양냉면');
+  same('가게 이름에 든 음식은 메뉴로 적지 않는다', (await report('빨간불 쭈꾸미 비플 그거 했어요', { result: 'ok', menu: '쭈꾸미' })).menu, '');
+  // 됐다는 말과 안 됐다는 말이 섞인 제보. 앞은 읽어야 할 결과
+  for (const [want, t] of [['ok', '롯데리아 키오스크는 안 되고 카운터에서 결제됐어요'], ['ok', '롯데리아 키오스크만 되고 카운터는 안 된대요'], ['ok', '수앤지 제로페이는 안 되고 비플은 됩니다'], ['no', '진미식당 카드는 되는데 비플은 안 된대요'], ['no', '어제는 됐는데 오늘은 가비당 안 되네요'], ['ok', '원래 안 됐는데 지금은 구천동 순대국 돼요'], ['ok', '진미식당 앞 손님은 안 됐는데 저는 됐어요'], ['ok', '파리바게뜨 케이크는 안 되고 빵은 비플 돼요'], ['ok', '자작나무 카페 처음엔 튕겼는데 다시 찍으니까 결제됨'], ['no', '본죽 비플 되냐고 물어봤더니 안 된대요'], ['check', '롯데리아 키오스크는 안 돼요'], ['check', '가비당 카드로 결제했어요'], ['check', 'GS25 줄이 길어서 결제 안 하고 나왔어요']]) same(`섞인 제보: ${t}`, R.readReport(t, DATA.stores).result, want);
+  same('이름의 띄어쓰기가 달라도 찾고, 이름 뒤의 메뉴는 남긴다', ['정든 순대국 결제됐어요', '안 될 줄 알았는데 관사부 간짬뽕 되네요', '북창동 순두부찌개 식권으로 먹음', 'CU 예스점 도시락 비플 됨'].map(t => (r => [r.store && r.store.id, r.menu])(R.readReport(t, DATA.stores))), [['s02', ''], ['s18', '간짬뽕'], ['s20', '순두부찌개'], ['s11', '도시락']]);
 
   // 5. 실패하면 규칙으로 읽는다
   await mute(async () => { for (const [n, f] of [['오류', async () => { throw new Error('x'); }], ['빈 답', async () => null]]) same(`Solar ${n}이면 규칙으로 읽는다`, (await readMeaning('추천', '느끼한 거 말고 한식', f)).by, '규칙'); });

@@ -21,6 +21,7 @@ const ask = (text, cond) => {
   Promise.all([cond || Share.read('추천', text), new Promise(go => setTimeout(go, 560))]).then(([read]) => {
     const c = read || Rules.toCondition(text);
     t.miss = cond ? '' : Rules.missed(text, c);
+    if (!cond) Share.tick('web', t.miss && 'miss');
     t.res = Rules.recommend(DATA.stores, S.origin, c);
     render();
     const lastTurn = document.querySelector('.turn:last-of-type');
@@ -41,7 +42,7 @@ const turn = t => {
   if (top.length) return wrap(`<div class="bub bot"><b>${total > 3 ? total + '곳 중 먼저 가 볼 3곳이에요' : total + '곳 찾았어요'}</b><p>${esc(t.miss || t.from + '에서 가까운 순으로 골랐어요.')}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: i + 1 }, i)).join('')}</div>`);
   const far = q.dist < 1000 && Rules.recommend(DATA.stores, S.origin, { ...q, dist: 1000 }).top.length > 0, food = q.menu && !far;
   const title = food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
-  const say = food ? '메뉴를 모르는 가게도 있어요. 먹어 본 곳이 있으면 제보해 주세요.' : far ? '거리를 1km로 넓혀 볼까요?' : '음식 종류나 가격 조건을 빼 보세요.';
+  const say = food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : far ? '거리를 1km로 넓혀 볼까요?' : '음식 종류나 가격 조건을 빼 보세요.';
   return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(t.miss || say)}</p><div class="tags">${tagsOf(q)}</div><div class="acts"><button class="btn s" data-act="${far ? 'widen' : 'loose'}">${far ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>`);
 };
 

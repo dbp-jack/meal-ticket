@@ -51,11 +51,11 @@ const Rules = (() => {
   const when = (s) => {
     if (s.status === 'no') {
       const lastLog = (s.log && s.log.length > 0) ? s.log[s.log.length - 1] : null;
-      if (lastLog && lastLog.date) return md(lastLog.date) + ' 제보';
+      if (lastLog && lastLog.date) return md(lastLog.date) + (lastLog.via === '검토' ? ' 확인' : ' 제보');
       return '제보 없음';
     }
     if (s.status === 'check') {
-      if (s.mixed) return '제보가 엇갈려요';
+      if (s.mixed) return '제보를 확인하는 중';
       return '결제 여부를 몰라요';
     }
     // ok / one
@@ -188,20 +188,11 @@ const Rules = (() => {
   ];
 
   const SHORT = { 평냉: '평양냉면', 비냉: '비빔냉면', 김찌: '김치찌개', 된찌: '된장찌개' }; // 줄여 부르는 메뉴
+  const longMenu = t => String(t || '').replace(/평냉|비냉|김찌|된찌/g, x => SHORT[x]);
+  const nameRx = n => { const l = [...n.replace(/\s/g, '')].map(c => c.replace(/[.*+?^${}()|[\]\\]/, '\\$&')); return new RegExp(l.join(l.length > 3 ? '\\s*' : ''), 'i'); };
   const readMenu = (text, store) => {
     if (!text) return '';
-    let cleaned = text.replace(/평냉|비냉|김찌|된찌/g, x => SHORT[x]);
-    // store가 있으면 가게 이름/별명을 글에서 제거
-    if (store) {
-      const exclusions = new Set();
-      exclusions.add(store.name);
-      if (store.alias) store.alias.forEach(a => exclusions.add(a));
-      const sorted = [...exclusions].sort((a, b) => b.length - a.length);
-      for (const ex of sorted) {
-        const escaped = ex.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        cleaned = cleaned.replace(new RegExp(escaped, 'gi'), '');
-      }
-    }
+    const cleaned = longMenu(text);
     // menus에 있는 이름이 글에 들어있으면 그것 반환
     if (store && store.menus && store.menus.length > 0) {
       const sortedMenus = [...store.menus].sort((a, b) => b.name.length - a.name.length);
@@ -485,19 +476,45 @@ const Rules = (() => {
     return { q, top, total, steps, left };
   };
 
-  // 결제 결과 읽기: 홀이나 자리 이야기는 빼고, 폐업은 결제 안 됨, 단말기 교체는 확인 필요로 본다
-  const PAID = /됐|되었|됩니다|돼요|되네|되던|된대|된다|잘\s*돼|결제\s*(완료|했|함)|가능|성공|(^|\s|결제)됨|되더라|긁혔|결제\s*먹혔|(비플\S*|식권|비플페이)\s*(으로|로)\s*(\S+\s*)?(계산|결제|냈|샀|먹었|긁었)/;
-  const FAIL = /안\s*(돼|되|됩|됨|된|됐|될|받|먹혀|먹혔|먹히|먹힘|긁)|불가|못\s*(했|써|쓰|하|씀)|거절|거부|실패|튕|(결제|카드)\s*[가는]?\s*막/;
-  const ASKING = /(됐|되었|되|돼)으?면\s*(좋|해)|(되|된|될|돼|됐|가능한|가능할)\s*(나요|까요?|가요|는지|런지)|(돼요|되요|됩니까|가능해요?)\s*\?/; // 바람과 질문은 결과가 아니다
-  const FLIP = /줄\s*알았는데|다더니|다고\s*(하|했)더니|다던데|다길래/; // 앞은 기대나 소문, 뒤가 실제 결과
+  // 결제 결과 읽기: 홀이나 자리 이야기는 빼고, 폐업은 결제 안 됨, 단말기 고장이나 교체는 확인 필요로 본다
+  const PAID = /됐|되었|됩니다|돼요|돼서|되네|되던|되더|되고|되는데|되지만|되긴|된대|된다|잘\s*돼|결제\s*(완료|했|함)|가능|성공|(^|\s|결제)됨|긁혔|결제\s*먹혔|(비플\S*|식권)\s*(으로|로)\s*(\S+\s*)?((계산|결제)(?!\s*(하려|할|하러|되는지))|냈|샀|먹었|먹음|긁|찍었|해결|때웠|때움)|(비플\S*|식권)\s*(긁었|긁음|썼|찍었|사용했)|(비플\S*|식권)\s*(을|를|도)?\s*받(기\s*시작|는대|는다|아요|네|더|습니다|으신)/g;
+  const FAIL = /안\s*(돼|되|됩|됨|된|됐|될|받|먹혀|먹혔|먹히|먹힘|긁)|되(지|질)\s*않|(비플\S*|식권)\s*안\s*(하신|한대|한다|해요|하더|하네|합니다|하는)|(비플\S*|식권)\s*(을|를|은|는)?\s*(뺐|뺀대|없앴|없앤|끊었|중단|해지)|(카드|현금|계좌이체)만\s*(돼|되|된|됨|받)|불가|못\s*(했|써|썼|쓰|하|씀|냈|내|긁)|거절|거부|실패|튕|(결제|카드)\s*[가는]?\s*막/g;
+  const ASKING = /(됐|되었|되|돼)으?면\s*(좋|해)|(되|된|될|돼|됐|가능한|가능할)\s*(나요|까요?|가요|는지|런지)|(가능한|가능할|될)지|(되|될)려나|(돼요|되요|됩니까|가능해요?)\s*\?/; // 바람과 질문은 결과가 아니다
+  const FLIP = /줄\s*알았는데|다더니|다고\s*(하|했)더니|다던데|다길래|(물어|여쭤)\s*(봤는데|봤더니|보니까?)/; // 앞은 기대나 소문이나 질문, 뒤가 실제 결과
+  const SHAKY = /단말기|포스기|먹통|교체\s*중|오늘만|일시|고장|점검/; // 잠깐 안 되는 것
+  const PAYS = /비플|식권|카드|현금|계좌|상품권|제로페이|서울페이|카카오페이|네이버페이|삼성페이|애플페이|페이코|토스(?!트)/g;
+  const byOther = t => { const m = t.replace(/(비플\S*|식권)\s*카드/g, '비플').match(PAYS); return !!m && !/비플|식권/.test(m[m.length - 1]); }; // 카드나 제로페이 이야기
+  const MACHINE = /키오스크|테이블\s*오더|태블릿|바코드|QR|큐알|앱/i; // 기계에서만 안 된 것은 가게가 안 된다는 뜻이 아니다
+  // 됐다는 말과 안 됐다는 말을 나온 차례대로 찾는다. t는 앞의 말 다음부터 그 말까지의 글. '가야 돼요'의 '돼요'는 결과가 아니다
+  const outcomes = text => {
+    const L = [], blank = text.replace(/(해|가|내|줘|와|써|어|아|봐)야\s*(돼|되|됩|된)[가-힣]*/g, m => ' '.repeat(m.length)).replace(FAIL, (m, ...a) => { L.push({ r: 'no', at: a.find(x => typeof x === 'number'), len: m.length }); return ' '.repeat(m.length); });
+    for (const m of blank.matchAll(PAID)) L.push({ r: 'ok', at: m.index, len: m[0].length });
+    L.sort((a, b) => a.at - b.at);
+    return L.map((x, i) => ({ ...x, t: text.slice(i ? L[i - 1].at + L[i - 1].len : 0, x.at + x.len) }));
+  };
+  // 섞여 있으면 차례로 좁힌다: 비플페이 이야기 → 내가 겪은 일 → 지금 이야기 → 되는 방법이 있는지 → 마지막에 한 말
+  const settle = all => {
+    let L = all;
+    const mixed = () => new Set(L.map(x => x.r)).size > 1, keep = f => { const n = L.filter(f); if (mixed() && n.length) L = n; };
+    keep(x => !byOther(x.t));
+    keep(x => /(^|\s)(저는|저도|제가|나는|나도|내가|난)\s/.test(x.t));
+    keep(x => !/어제|저번|지난|예전|전에|원래|처음|아까|그때/.test(x.t));
+    keep(x => /오늘|지금|이제|방금|이번|요즘/.test(x.t));
+    keep(x => x.r === 'ok' || !(MACHINE.test(x.t) || /카운터|계산대/.test(x.t))); // 한 곳에서만 안 되면 결제되는 가게다
+    if (mixed() && L.every(x => /[가-힣](은|는|만)\s/.test(x.t))) keep(x => x.r === 'ok'); // '케이크는 안 되고 빵은 돼요'
+    return L.length ? L[L.length - 1].r : 'check';
+  };
   const readPay = text => {
     const t = String(text || '').replace(/(홀|자리|매장\s*(안|내))(?:(?!결제|카드|비플|식권)[^.!?\n]){0,14}(안\s*(돼|되|됩|됨|된|됐)|불가|못)[^.!?\n]{0,8}/g, ' ');
-    if (/폐업|간판이|없어졌|이사\s*갔|문\s*닫았/.test(t)) return { result: 'no', sure: true };
-    if (/단말기|교체\s*중|오늘만|일시|고장|점검/.test(t) || ASKING.test(t)) return { result: 'check', sure: true };
     const flip = t.match(FLIP), now = flip ? t.slice(flip.index + flip[0].length) : t;
-    const no = FAIL.test(now), yes = PAID.test(now.replace(new RegExp(FAIL.source, 'g'), ' '));
-    if (flip && !no && !yes) return /^[^가-힣]*(아니|안\s|못)/.test(now) && !FAIL.test(t.slice(0, flip.index)) ? { result: 'no', sure: true } : { result: 'check', sure: false };
-    return { result: no ? 'no' : yes ? 'ok' : 'check', sure: no !== yes }; // 됐다는 말과 안 됐다는 말이 함께 있으면 확실하지 않다
+    if (/폐업|간판이|없어졌|이사\s*갔|문\s*닫았/.test(now)) return { result: 'no', sure: true };
+    if (ASKING.test(now) || /결제\s*(는|를|도)?\s*안\s*(하고|했|함)/.test(now)) return { result: 'check', sure: true }; // 묻는 말이거나 결제해 보지 않았다
+    const all = outcomes(now), L = all.filter(x => x.r === 'no' || !byOther(x.t)), shaky = now.search(SHAKY), last = L[L.length - 1], one = new Set(L.map(x => x.r)).size === 1;
+    if (shaky >= 0 && !(last && last.r === 'ok' && last.at > shaky)) return { result: 'check', sure: true };
+    if (flip && !all.length) return /^[^가-힣]*(아니|안\s|못)/.test(now) && !outcomes(t.slice(0, flip.index)).some(x => x.r === 'no') ? { result: 'no', sure: true } : { result: 'check', sure: false };
+    if (!L.length) return { result: 'check', sure: all.length > 0 && !flip }; // 카드로 냈다는 말은 비플페이가 된다는 말이 아니다
+    if (one && last.r === 'no' && L.every(x => MACHINE.test(x.t))) return { result: 'check', sure: true };
+    return { result: settle(L), sure: one && !L.every(x => byOther(x.t) && !/카드/.test(x.t)) }; // 됐다는 말과 안 됐다는 말이 함께 있으면 Solar에게도 물어본다
   };
 
   // ── 6) readReport(text, stores) ──────────────────────────────────
@@ -506,7 +523,7 @@ const Rules = (() => {
 
     const result = readPay(text).result;
 
-    // store 찾기: name과 alias 중 가장 긴 이름 매칭
+    // store 찾기: name과 alias 중 가장 긴 이름 매칭. 네 글자부터는 띄어쓰기가 달라도 찾는다
     let matchedStore = null;
     let matchedName = '';
     const nameCandidates = [];
@@ -514,16 +531,13 @@ const Rules = (() => {
       const candidates = [s.name];
       if (s.alias) candidates.push(...s.alias);
       for (const c of candidates) {
-        const escaped = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        if (new RegExp(escaped, 'i').test(text)) {
-          nameCandidates.push({ name: c, store: s, len: c.length });
-        }
+        if (nameRx(c).test(text)) nameCandidates.push({ name: c, store: s, len: c.length, as: text.toLowerCase().includes(c.toLowerCase()) });
       }
     }
     if (nameCandidates.length > 0) {
       nameCandidates.sort((a, b) => b.len - a.len);
       matchedStore = nameCandidates[0].store;
-      matchedName = nameCandidates[0].name;
+      matchedName = nameCandidates.filter(x => x.store === matchedStore).sort((a, b) => b.as - a.as)[0].name; // 적힌 그대로인 이름이 먼저다. '북창동 순두부찌개'의 가게 이름은 '북창동'
     }
 
     // store가 없을 때: 결제 말 앞에 나오는 가게 이름 찾기
@@ -546,7 +560,7 @@ const Rules = (() => {
       }
     }
 
-    const menu = readMenu(text, matchedStore);
+    const menu = readMenu(matchedStore ? text.replace(nameRx(matchedName), ' ') : text, matchedStore); // '관사부 간짬뽕'에서 '관사부'만 가게 이름으로 본다
     const price = readPrice(text);
 
     return { store: matchedStore, name, result, menu, price };
@@ -602,7 +616,7 @@ const Rules = (() => {
     won, md, meters, walkMin, distText,
     priceOf, usable, priceText, menuText, when,
     readPrice, readMenu, toCondition,
-    recommend, readReport, reflect, needCondition, needReport, missed,
+    recommend, readReport, reflect, needCondition, needReport, missed, longMenu, nameRx,
   };
 })();
 

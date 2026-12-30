@@ -89,7 +89,7 @@ const DATA = {
       addr: '시흥대로141길 47, 1층', lat: 37.474981, lon: 126.89753, check: '확인',
       main: '도시락·간편식', price: null, ref: null,
       menus: [],
-      src: '-', tags: [], alias: ['gs25금천태양점', '금천태양점', 'gs25'], note: '',
+      src: '-', tags: [], alias: ['gs25금천태양점', '금천태양점', '태양점', 'gs25'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },
@@ -98,7 +98,7 @@ const DATA = {
       addr: '가산로3길 13, 1층', lat: 37.472201, lon: 126.894872, check: '확인',
       main: '도시락·간편식', price: null, ref: 5900,
       menus: [{ name: '감자크런치닭강정 도시락', price: 5900 }, { name: '양많이김치제육정식 도시락', price: 6700 }, { name: '두툼함박마제소밥 도시락', price: 5000 }],
-      src: 'CU 상품 안내 12/28', tags: [], alias: ['cu금천예스점', '금천예스점', '씨유금천예스점'], note: '',
+      src: 'CU 상품 안내 12/28', tags: [], alias: ['cu금천예스점', '금천예스점', '씨유금천예스점', '예스점'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },

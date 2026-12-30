@@ -19,12 +19,15 @@ const head = req => ({
 const reply = (req, body, status = 200) => Response.json(body, { status, headers: head(req) });
 const OPTIONS = req => new Response(null, { status: 204, headers: head(req) });
 
+// 오류 횟수를 센다. 저장소를 열지 못한 때에도 답은 돌려준다
+const failed = async () => { try { await lunch().count('fail'); } catch (e) { /* 저장소를 열지 못함 */ } };
 // 오류가 나면 받은 내용은 남기지 않고 어느 줄인지만 적는다
 const guard = (name, work) => async req => {
   if (!known(req)) return reply(req, { error: '다른 사이트에서는 부를 수 없어요.' }, 403);
   try { return await work(req); }
   catch (e) {
     console.error('오류', name, e.code || e.name, (String(e.stack).split('\n').find(l => /^\s+at /.test(l)) || '').trim());
+    await failed();
     return reply(req, { error: '처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.' }, 500);
   }
 };
@@ -36,4 +39,4 @@ async function read(req) {
 // 브라우저마다 만든 임의 값으로 같은 사람인지 안다. 바꾼 값만 저장한다
 const who = req => { const k = req.headers.get('x-lunch-key') || ''; return /^[\w-]{16,64}$/.test(k) ? whoOf('web', k) : null; };
 
-module.exports = { lunch, use, guard, reply, read, who, OPTIONS };
+module.exports = { lunch, use, guard, failed, reply, read, who, OPTIONS };

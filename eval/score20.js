@@ -1,13 +1,14 @@
-// 20건을 이해, 결과, 안전, 설명으로 나눠 채점한다. 사용법: node eval/score20.js [new|last] [solar]
-// new는 새 문장 20건(cases-new.js), last는 규칙을 넓힌 뒤 처음 채점하는 20건(cases-last.js), solar는 규칙이 놓친 문장을 Solar에 물어본다. 이 컴퓨터에 UPSTAGE_API_KEY가 없으면 배포한 서버에 물어본다
+// 20건을 이해, 결과, 안전, 설명으로 나눠 채점한다. 사용법: node eval/score20.js [new|last|report] [solar]
+// new는 새 문장 20건(cases-new.js), last는 규칙을 넓힌 뒤 처음 채점하는 20건(cases-last.js), report는 섞인 결과와 줄임말이 든 제보 20건(cases-report.js), solar는 규칙이 놓친 문장을 Solar에 물어본다. 이 컴퓨터에 UPSTAGE_API_KEY가 없으면 배포한 서버에 물어본다
 const fs = require('fs'), path = require('path');
 const R = require('../src/rules.js'), DATA = require('../src/data.js'), { readMeaning } = require('../server/solar.js');
-const SET = ['new', 'last'].find(x => process.argv.includes(x)), SOLAR = process.argv.includes('solar'), CASES = require(SET ? `./cases-${SET}.js` : './cases20.js');
+const SET = ['new', 'last', 'report'].find(x => process.argv.includes(x)), SOLAR = process.argv.includes('solar'), CASES = require(SET ? `./cases-${SET}.js` : './cases20.js');
 const SERVER = 'https://meal-ticket-opal.vercel.app/api/read', need = c => c.kind === '추천' ? R.needCondition(c.text) : R.needReport(c.text, DATA.stores);
-// 규칙이 읽은 문장은 이 컴퓨터에서, 놓친 문장만 서버에서 읽는다. 답을 받지 못하면 채점을 멈춘다
-async function ask(c) {
+// 규칙이 읽은 문장은 이 컴퓨터에서, 놓친 문장만 서버에서 읽는다. 1분 한도에 닿으면 1분 기다렸다가 한 번 더 묻고, 그래도 답을 받지 못하면 채점을 멈춘다
+async function ask(c, again) {
   if (process.env.UPSTAGE_API_KEY || !need(c)) return readMeaning(c.kind, c.text);
   const r = await fetch(SERVER, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lunch-key': 'score-check-000000000000' }, body: JSON.stringify({ kind: c.kind, text: c.text }) }), x = await r.json();
+  if (r.status === 429 && !again) { await new Promise(f => setTimeout(f, 61000)); return ask(c, true); }
   if (!r.ok || x.by !== 'Solar') { console.log(`${c.id}번: 서버의 Solar 답을 받지 못해 채점을 멈췄습니다 (${r.status}). 1분 뒤 다시 실행해 주세요`); process.exit(1); }
   return x;
 }
@@ -53,7 +54,7 @@ fs.writeFileSync(path.join(__dirname, `../work/score${SET ? '-' + SET : '20'}-${
 
 const sum = (l, f) => l.reduce((n, x) => n + f(x), 0), pct = (a, b) => `${a}/${b} (${Math.round(a / b * 100)}%)`;
 for (const r of rows) if (!r.right || r.bad.length) console.log(`${r.c.id}번 ${r.right ? '결과 맞음' : '결과 불일치'} | ${r.c.text} | 틀린 칸: ${r.bad.join(', ') || '없음'} | 실제 ${got(r)}`);
-for (const [name, l] of [['추천', rows.filter(r => r.c.kind === '추천')], ['제보', rows.filter(r => r.c.kind === '제보')], ['전체', rows]]) {
+for (const [name, l] of [['추천', rows.filter(r => r.c.kind === '추천')], ['제보', rows.filter(r => r.c.kind === '제보')], ['전체', rows]].filter(x => x[1].length)) {
   const t = l.filter(r => r.tell);
   console.log(`${name} | 이해 ${pct(sum(l, r => r.hit), sum(l, r => r.cells))} | 결과 ${sum(l, r => +r.right)}/${l.length} | 위험한 오류 ${sum(l, r => +r.danger)}건` + (t.length ? ` | 설명 ${pct(sum(t, r => r.tell[0] + r.tell[1] + r.tell[2]), t.length * 3)}` : ''));
 }

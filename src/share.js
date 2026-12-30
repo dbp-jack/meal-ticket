@@ -8,10 +8,10 @@ const BOX = {
 };
 /* 이 브라우저에서 보낸 제보. 쌓인 기록에 아직 남아 있는 것만 내 제보로 본다 */
 const Mine = {
-  said: { ok: '결제됐어요', no: '결제 안 됐어요', check: '결제 여부는 몰라요' },
   of(s) { return [...BOX.get('ticketMine')].reverse().find(m => (s.log || []).some(e => e.id === m.id && e.res === m.result)) || null; },
+  now(s) { const m = this.of(s); return m && m.day === today() ? m : null; }, // 오늘 알린 것
   add(m) { BOX.set('ticketMine', [...BOX.get('ticketMine'), m].slice(-50)); },
-  text(m) { return [this.said[m.result], m.menu, m.price && Rules.won(m.price)].filter(Boolean).join(', '); },
+  text(m) { return State.tell(m); },
 };
 const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const typing = () => /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName);
@@ -45,6 +45,9 @@ const Share = {
     try { return await Promise.race([this.call('read', { kind, text }), new Promise(go => setTimeout(go, 7000, null))]); } catch (e) { return null; }
   },
 
+  /* 날짜별 사용 횟수만 센다. 적은 문장과 쓴 사람은 남기지 않고, 세지 못해도 화면은 그대로 쓴다 */
+  tick(...what) { if (this.on && this.rev >= 0) this.call('tick', { what: what.filter(Boolean) }).catch(() => {}); },
+
   /* 받은 상태로 가게 목록을 바꾼다. 지난 추천 답에 있는 가게도 새 상태를 보여 준다 */
   take(state) {
     if (state.rev <= this.rev) return false;
@@ -76,8 +79,8 @@ const Share = {
   async send(x) {
     if (this.on) { const r = await this.call('report', x); this.take(r.state); return r; }
     const list = this.off(BOX.get('ticketEvents'), x.replace), id = list.length + 1, s = x.store ? storeById(x.store) : null;
-    const shop = s && !s.fresh ? {} : { shop: s ? { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon } : { name: x.name, addr: x.addr, ...(x.spot || {}) } };
-    list.push({ id, type: 'report', store: s ? s.id : 'n' + id, who: 'me', via: '웹', day: today(), data: { result: x.result, menu: x.menu, price: x.price, spot: x.spot, ...shop } });
+    const { result, why } = State.judge(x), shop = s && !s.fresh ? {} : { shop: s ? { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon } : { name: x.name, addr: x.addr, ...(x.spot || {}) } };
+    list.push({ id, type: 'report', store: s ? s.id : 'n' + id, who: 'me', via: '웹', day: today(), data: { result, ...(why && { why }), menu: x.menu, price: x.price, spot: x.spot, ...shop } });
     return { id, ...this.keep(list).get(id) };
   },
   /* 취소를 더한 목록. 같은 가게에 같은 결과로 여러 번 보냈으면 함께 취소한다 */
@@ -96,7 +99,7 @@ const Share = {
     const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report'), more = () => ({ result: ['ok', 'no', 'check'].find(k => k === q.get('result')) || null, menu: q.get('menu') || '', price: q.get('price') ? Rules.won(q.get('price')) : '' });
     if (id && !storeById(id)) toast('가게를 찾지 못했어요.');
     else if (q.get('store')) ACT.open(id);
-    else if (q.get('report')) { startReport(id); Object.assign(S.rep, more()); render(); }
+    else if (q.get('report')) { const m = more(); startReport(id, m.result); Object.assign(S.rep, m); render(); }
     if (q.get('new')) { S.tab = 'report'; S.rep = { ...newReport(), manual: true, name: q.get('new'), ...more() }; render(); }
     if (q.get('q')) { const go = () => ask(q.get('q')); if (q.get('here')) ACT.locate(null, null, go); else go(); }
     if (location.search) history.replaceState(null, '', location.pathname);
@@ -107,6 +110,7 @@ const Share = {
     if (this.home && this.rev < 0) { this.on = false; this.note('제보는 이 브라우저에만 저장돼요.'); this.keep(BOX.get('ticketEvents')); this.redraw(); }
     this.link();
     if (!this.on) return;
+    if (this.rev >= 0 && BOX.get('ticketDay')[0] !== today()) { BOX.set('ticketDay', [today()]); this.tick('visit'); } // 한 기기는 하루에 한 번만 센다
     /* 쓰는 동안에는 1분마다 새 제보를 받는다. 5분 동안 만지지 않으면 쉰다 */
     let used = Date.now();
     for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => { used = Date.now(); });

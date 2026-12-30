@@ -8,8 +8,9 @@ const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 function queue(stores, events, mode = 'test') {
   const done = new Map();
   for (const e of events) if (e.type === 'mail' && e.data.step === 'sent' && e.data.mode === mode) for (const x of e.data.items) done.set(x.id, Math.max(x.upto, done.get(x.id) ?? -1));
-  return stores.filter(s => s.no > 0 && !R.usable(s) && s.log.some(x => x.id && x.res === 'no')).map(s => {
-    const no = s.log.filter(x => x.id && x.res === 'no').pop();
+  const said = s => s.log.filter(x => x.id && x.res === 'no' && x.via !== '검토');
+  return stores.filter(s => s.no > 0 && !R.usable(s) && said(s).length).map(s => {
+    const no = said(s).pop();
     return { id: s.id, name: s.name, addr: s.addr || '확인 필요', day: no.date, upto: no.id, count: s.no, state: s.status === 'no' ? '결제 불가' : '확인 필요' };
   }).filter(x => x.upto > (done.get(x.id) ?? -1));
 }

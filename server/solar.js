@@ -57,8 +57,8 @@ function mixCondition(rule, x, sentence) {
 }
 // 규칙과 Solar가 결제 결과를 다르게 읽으면 정하지 않고 사용자에게 맡긴다
 function mixReport(rule, x, sentence) {
-  const said = ['ok', 'no', 'check'].includes(x.result) ? x.result : 'check';
-  return { result: rule.result === 'check' ? said : said === rule.result ? said : 'check', name: rule.store ? rule.store.name : cleanName(inside(x.shop, sentence)), menu: cleanMenu(inside(x.menu, sentence)) || rule.menu, price: rule.price };
+  const said = ['ok', 'no', 'check'].includes(x.result) ? x.result : 'check', rest = rule.store ? sentence.replace(R.nameRx(rule.name), ' ') : sentence; // 가게 이름에 든 음식은 메뉴가 아니다
+  return { result: rule.result === 'check' ? said : said === rule.result ? said : 'check', name: rule.store ? rule.store.name : cleanName(inside(x.shop, sentence)), menu: cleanMenu(R.longMenu(inside(x.menu, rest))) || rule.menu, price: rule.price };
 }
 
 const kept = new Map();
@@ -73,7 +73,7 @@ async function readMeaning(kind, input, call = viaSolar) {
     if (kept.size > 300) kept.clear();
     if (call === viaSolar) kept.set(key, x);
     return { ...(kind === '추천' ? mixCondition : mixReport)(rule, x, sentence), by: 'Solar' };
-  } catch (e) { console.error('Solar', e.code || e.name); return plain('규칙'); } // 적은 문장은 남기지 않는다
+  } catch (e) { console.error('Solar', e.code || e.name); return { ...plain('규칙'), slow: true }; } // 적은 문장은 남기지 않는다
 }
 
 module.exports = { readMeaning, MAX };

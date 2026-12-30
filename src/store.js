@@ -96,7 +96,7 @@ const vStore = (s, side) => {
     html += `</div>`;
     html += `<p class="hint">${esc(s.src)} 기준이에요. 가게에서 다를 수 있어요.</p>`;
   } else {
-    html += `<p class="hint">아직 확인한 메뉴가 없어요. 먹어 봤다면 알려 주세요.</p>`;
+    html += `<p class="hint">아직 확인한 메뉴가 없어요. 카카오맵에서 찾아볼 수 있어요.</p>`;
   }
   const mapQuery = encodeURIComponent('독산동 ' + s.name);
   html += `<div class="links"><a href="https://map.kakao.com/link/search/${mapQuery}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div></section>`;
@@ -110,10 +110,11 @@ const vStore = (s, side) => {
     const isEst = s.check === '추정';
     const adCls = isEst ? 'w' : '';
     const noteCls = isEst ? 'w' : 'g';
-    const noteText = isEst ? (s.fresh || s.moves ? '교육생이 지도에 찍은 위치예요. 한 명 더 확인하면 확정돼요' : '같은 이름이 여러 곳이라 확인이 필요해요') : '위치를 확인했어요';
+    const noteText = isEst ? (s.fresh || s.moves ? '교육생이 지도에 찍은 위치예요. 아직 확인하는 중이에요' : '같은 이름이 여러 곳이라 확인이 필요해요') : '위치를 확인했어요';
     html += `<div class="ad ${adCls}">${icon('pin')}<span>${esc(s.addr)}<small class="${noteCls}">${esc(noteText)}</small></span></div>`;
+    if (isEst && k !== 'check') html += `<div class="links"><button data-act="wrongspot">위치가 달라요</button></div>`; // 확인이 필요한 곳은 제보할 때 위치도 묻는다
   } else {
-    html += `<p class="hint">아직 정확한 위치를 몰라요. 다녀왔다면 제보로 알려 주세요.</p>`;
+    html += k === 'check' ? '<p class="hint">아직 정확한 위치를 몰라요. 다녀왔다면 제보로 알려 주세요.</p>' : '<p class="hint">아직 정확한 위치를 몰라요.</p><div class="links"><button data-act="wrongspot">지도에 위치 찍기</button></div>';
   }
   html += `</section>`;
 
@@ -122,18 +123,15 @@ const vStore = (s, side) => {
     html += `<section class="tipbox"><h3>결제할 때</h3><p>주문하기 전에 "비플페이 식권 되나요?"라고 물어보세요. 12,000원을 넘으면 넘는 금액은 비플머니로 같이 결제돼요. 키오스크에서는 이 방법이 안 돼요.</p></section>`;
   }
 
-  // ── 비플페이 결제 경험: 내가 알렸으면 그 내용을, 오늘 제보가 있으면 그 결과를 먼저 보여 준다
-  const my = Mine.of(s), said = (s.log || []).filter(e => e.id && e.date === today()).map(e => e.res);
-  const more = t => `<button class="btn sub me" data-act="metoo">${t}</button>`;
+  // ── 비플페이 결제 경험: 내가 알린 내용, 그리고 지금 상태에 맞는 것만 묻기
+  const my = Mine.of(s);
   if (my) {
     html += `<section class="did"><h3>내가 알린 내용</h3><p>${esc(Rules.md(my.day))}, ${esc(Mine.text(my))}</p><div class="two">
       <button class="btn sub" data-act="myundo" data-v="${my.id}">제보 취소</button>
       <button class="btn sub" data-act="myedit" data-v="${esc(s.id)}">고치기</button>
-    </div>${my.day === today() ? '' : more('다시 결제해 봤어요')}</section>`;
-  } else if (said.includes('ok') || said.includes('no')) {
-    const what = said.includes('ok') && said.includes('no') ? '결제됐다는 제보와 안 됐다는 제보가 모두' : said.includes('ok') ? '결제됐다는 제보가' : '결제가 안 됐다는 제보가';
-    html += `<section class="did"><h3>오늘 들어온 제보가 있어요</h3><p>${what} 들어왔어요.</p>${more('나도 결제해 봤어요')}</section>`;
-  } else html += `<section class="did"><h3>비플페이로 결제해 봤나요?</h3>${didAsk()}</section>`;
+    </div></section>`;
+  }
+  if (!Mine.now(s)) html += askBox(s);
 
   // ── 결제 기록
   html += `<section><h3>결제 기록</h3><ol class="hist">`;
@@ -170,12 +168,14 @@ const vStore = (s, side) => {
   return html;
 };
 
-const didAsk = () => `<div class="two">
-    <button class="btn sub no" data-act="quick" data-v="no">${icon('no')}안 됐어요</button>
-    <button class="btn sub ok" data-act="quick" data-v="ok">${icon('ok')}됐어요</button>
-  </div>`;
-/* 단추 자리만 바꾼다. 화면을 다시 그리면 맨 위로 올라간다 */
-ACT.metoo = (v, b) => { const el = b.closest('.did'); b.outerHTML = didAsk(); el.querySelector('[data-act="quick"]').focus(); };
+/* 이미 결제되는 곳에는 됐는지 다시 묻지 않는다. 가 보니 안 됐을 때 알리는 단추만 둔다 */
+const askBox = s => {
+  const box = (title, text, buttons) => `<section class="did"><h3>${title}</h3><p>${text}</p>${buttons}</section>`;
+  const say = (v, t) => `<button class="btn sub ${v}" data-act="quick" data-v="${v}">${icon(v)}${t}</button>`;
+  if (Rules.usable(s)) return box('가 보니 결제가 안 됐나요?', '이미 결제되는 곳으로 올라 있어요. 안 됐을 때만 알려 주세요. 확인할 때까지 추천에서 뺄게요.', say('no', '결제가 안 됐어요'));
+  if (s.status === 'no') return box('이제 결제되나요?', '안 된다고 알려진 곳이에요. 결제해 보고 됐을 때만 알려 주세요.', say('ok', '이제 결제돼요'));
+  return box(s.mixed ? '제보를 확인하는 중이에요' : '비플페이로 결제해 봤나요?', s.mixed ? '됐다는 제보와 안 됐다는 제보가 모두 있어 추천에서 뺐어요. 결제해 봤다면 알려 주세요.' : '아직 결제되는지 몰라요. 결제해 봤다면 알려 주세요.', `<div class="two">${say('no', '안 됐어요')}${say('ok', '됐어요')}</div>`);
+};
 ACT.quick = (v) => {
   if (typeof startReport === 'function') startReport(S.sel, v, true);
 };

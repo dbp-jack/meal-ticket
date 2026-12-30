@@ -10,8 +10,8 @@ const same = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), {
 
 // 기억 속 저장소. 진짜 DB처럼 같은 취소와 같은 메일 자리는 두 번 받지 않는다
 function memory() {
-  const rows = [], twice = () => { throw Object.assign(new Error('이미 있음'), { code: '23505' }); };
-  return { rows, all: async () => rows.map(r => ({ ...r })), add: async list => {
+  const rows = [], counts = {}, twice = () => { throw Object.assign(new Error('이미 있음'), { code: '23505' }); };
+  return { rows, counts, count: async (day, what) => { counts[what] = (counts[what] || 0) + 1; }, all: async () => rows.map(r => ({ ...r })), add: async list => {
     for (const x of list) if (rows.some(r => (x.type === 'cancel' && r.type === 'cancel' && r.ref === x.ref) || (x.type === 'mail' && x.data.claim && r.type === 'mail' && r.data.claim === x.data.claim))) twice();
     return list.map(x => { rows.push({ ref: null, store: null, who: null, via: null, ...x, id: rows.length + 1 }); return rows.length; });
   } };
@@ -70,6 +70,8 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     same('새 가게에 안 됐어요면 결제 불가', (await lunch.report({ name: '없던가게', result: 'no' }, a, '웹')).after, 'no');
     ok('2km 밖의 위치는 받지 않는다', Boolean((await lunch.report({ store: 's01', result: 'ok', spot: { lat: 37.56, lon: 126.97 } }, a, '웹')).error));
     same('추정이던 위치는 맞다고 하면 확인으로 바뀐다', one((await lunch.report({ store: 's03', result: 'ok', spot: 'yes' }, a, '웹')).state, 's03').check, '확인');
+    const pin = await lunch.report({ store: 's06', result: 'check', spot: { lat: 37.4713, lon: 126.8980 } }, a, '웹'), put = one(pin.state, 's06');
+    same('위치만 새로 알리면 결제 상태는 그대로 두고 위치만 바꾼다', [put.status, put.lat, put.log[put.log.length - 1].text, State.say(pin)], ['ok', 37.4713, '위치를 새로 알림', '본죽&비빔밥의 위치를 기록했어요. 결제 여부는 바꾸지 않았어요.']);
     const far = { lat: 37.4730, lon: 126.8990 }, first = one((await lunch.report({ store: 's01', result: 'ok', spot: far }, a, '웹')).state, 's01'), second = one((await lunch.report({ store: 's01', result: 'ok', spot: far }, c, '웹')).state, 's01');
     same('확인된 위치는 두 명이 찍어야 바뀐다', [first.lat, second.lat], [37.471582, 37.473]);
     const eat = one((await lunch.report({ store: 's02', result: 'ok', menu: '순대국', price: 9500 }, c, '웹')).state, 's02');
@@ -100,15 +102,17 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     ok('/추천의 가게마다 카카오맵 링크가 있다', soup.embeds[0].fields.every(f => f.value.includes('https://map.kakao.com/link/map/') && f.value.includes('https://map.kakao.com/link/by/walk/') && f.value.length <= 1024));
     { const e = (await said(cmd('추천', { 조건: '기운 나는 보양식' }))).embeds[0], f = (await said(cmd('추천', { 조건: '피자' }))).embeds[0];
       ok('/추천이 못 읽은 말을 알리고, 없는 메뉴에는 가게를 고르지 않는다', e.description.startsWith('이 말은 읽지 못해') && !f.fields && !f.description.includes('못해'), [e, f]); }
+    same('/추천은 문제를 알리는 단추만 붙이고 쓴 횟수를 센다', [soup.components[0].components.map(b => b.label), db.counts], [['지도에서 보기', '내 위치로 찾기', '결제가 안 됐어요'], { bot: 3, miss: 1 }]);
     ok('/추천에 결제 안 되는 곳이 없다', (await Promise.all([['한식', 1000], ['분식', 1000], ['카페', 500], ['중식', 1000]].map(([종류, 거리]) => said(cmd('추천', { 종류, 거리 }))))).every(m => (m.embeds[0].fields || []).every(f => R.usable(DATA.stores.find(s => f.name.endsWith(s.name))))));
     const list = (await handle({ type: 4, data: { options: [{ name: '가게', value: '쭈꾸미', focused: true }] }, ...user('111') }, lunch)).now.data.choices;
     same('가게 이름을 적으면 목록이 나온다', list.map(x => x.value).sort(), ['s04', 's05']);
     const mine = await cmd('제보', { 가게: 's02', 결과: 'no', 메뉴: '순대국', 가격: 9000 }); same('/제보는 나에게만 보인다', mine.now.data.flags, 64);
-    const ask = await mine.later(); same('/제보는 위치부터 묻는다', [ask.embeds[0].title, db.rows.length], ['여기 맞나요?', 0]);
-    const done = await said(tap(ids(ask)[0])); same('누르면 바로 반영된다', [db.rows.length, one(await lunch.state(), 's02').status, db.rows[0].via], [1, 'check', '런치봇']);
+    const ask = await mine.later(); same('되던 곳이 안 됐다고 하면 이유를 묻는다', [ask.embeds[0].title, ask.components.map(r => r.components.map(b => b.label)), db.rows.length], ['어떤 문제가 있었나요?', [['안 받는다고 해요', '결제 오류가 났어요', '키오스크에서 안 됐어요', '문을 닫았어요', '그 밖의 이유예요'], ['그만두기']], 0]);
+    const done = await said(tap(ids(ask)[0])), now2 = one(await lunch.state(), 's02'); same('이유를 고르면 바로 반영된다', [db.rows.length, now2.status, now2.log[now2.log.length - 1].text, db.rows[0].via], [1, 'check', '비플페이 결제 안 됨, 안 받는다고 함, 순대국 9,000원', '런치봇']);
+    const where = await said(cmd('제보', { 가게: 's19', 결과: 'ok' })); same('확인이 필요한 곳은 위치부터 묻는다', [where.embeds[0].title, db.rows.length], ['여기 맞나요?', 1]);
     ok('디스코드 번호를 그대로 저장하지 않는다', !JSON.stringify(db.rows).includes('111') && db.rows[0].who.length === 32);
     ok('/확인은 웹과 같은 상태를 알려 준다', (await said(cmd('확인', { 가게: '정든순대국' }))).embeds[0].description.includes('결제 확인 필요'));
-    ok('/제보와 /확인에도 카카오맵 링크가 있다', [ask.embeds[0].description, done.embeds[0].description, (await said(cmd('확인', { 가게: '정든순대국' }))).embeds[0].fields[0].value].every(t => t.includes('https://map.kakao.com/link/map/') && t.includes('https://map.kakao.com/link/by/walk/')));
+    ok('/제보와 /확인에도 카카오맵 링크가 있다', [where.embeds[0].description, done.embeds[0].description, (await said(cmd('확인', { 가게: '정든순대국' }))).embeds[0].fields[0].value].every(t => t.includes('https://map.kakao.com/link/map/') && t.includes('https://map.kakao.com/link/by/walk/')));
     ok('남은 취소할 수 없다', (await said(tap(ids(done)[0], '222'))).embeds[0].title.includes('내가 보낸'));
     await said(tap(ids(done)[0])); same('제보 취소를 누르면 돌아온다', one(await lunch.state(), 's02').status, 'ok');
     ok('목록에 없는 가게는 웹으로 이어 준다', (await said(cmd('제보', { 가게: '가산초밥', 결과: 'ok' }))).components[0].components[0].url.includes('new='));
@@ -119,16 +123,27 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     const before = db.rows.length, first = await said(tap(ids(await said(tap('c|s07|no||')))[0])), twice = await said(tap('c|s07|no||', '111', 0));
     same('이미 알린 내용이면 있다고 알려 준다', [first.embeds[0].title, twice.embeds[0].title, db.rows.length - before], ['제보 고마워요', '이미 알려 주신 내용이에요', 1]);
     const fix = await said(cmd('제보', { 가게: 's07', 결과: 'no', 메뉴: '김밥', 가격: 4000 }));
-    same('내용이 다르면 수정 전과 후를 보여 주고 묻는다', [fix.embeds[0].title, fix.embeds[0].fields.map(f => f.value), db.rows.length - before], ['이미 알린 곳이에요. 제보를 수정할까요?', ['결제 안 됐어요', '결제 안 됐어요, 김밥, 4,000원'], 1]);
+    same('내용이 다르면 수정 전과 후를 보여 주고 묻는다', [fix.embeds[0].title, fix.embeds[0].fields.map(f => f.value), db.rows.length - before], ['이미 알린 곳이에요. 제보를 수정할까요?', ['결제 안 됐어요 (안 받는다고 함)', '결제 안 됐어요 (안 받는다고 함), 김밥, 4,000원'], 1]);
     same('그대로 두면 바뀌지 않는다', [(await said(tap('k|s07'))).embeds[0].title, db.rows.length - before], ['그대로 두었어요', 1]);
     const fixed = await said(tap(ids(fix)[0])), log = one(await lunch.state(), 's07').log.filter(x => x.id);
-    same('수정하면 앞의 제보를 대신한다', [fixed.embeds[0].title, fixed.embeds[0].fields.slice(0, 2).map(f => f.name), log.length, log[0].text], ['제보를 고쳤어요', ['수정 전', '수정 후'], 1, '비플페이 결제 안 됨, 김밥 4,000원']);
+    same('수정하면 앞의 제보를 대신한다', [fixed.embeds[0].title, fixed.embeds[0].fields.slice(0, 2).map(f => f.name), log.length, log[0].text], ['제보를 고쳤어요', ['수정 전', '수정 후'], 1, '비플페이 결제 안 됨, 안 받는다고 함, 김밥 4,000원']);
     const flip = await said(tap(ids(await said(tap('c|s07|ok||')))[0])); same('반대 결과로 고치면 상태도 바뀐다', [flip.embeds[0].fields.find(f => f.name === '결제 상태').value, one(await lunch.state(), 's07').status], ['결제 확인 필요 → 비플페이 결제 가능', 'ok']);
-    same('다른 사람에게는 그대로 묻는다', (await said(tap('c|s07|no||', '222'))).embeds[0].title, '여기 맞나요?');
+    same('다른 사람에게는 그대로 묻는다', (await said(tap('c|s07|no||', '222'))).embeds[0].title, '어떤 문제가 있었나요?');
     const pick = await said(tap('a|s07,s03', '111', 0)); same('이미 알린 곳에는 내 제보 보기만 나온다', pick.components.map(r => r.components.map(b => b.label)), [['수앤지 김밥천국 내 제보 보기'], ['진미식당 안 됐어요']]);
     const my = await said(tap('m|s07')); await said(tap(ids(my)[0])); same('내 제보 보기에서 취소할 수 있다', one(await lunch.state(), 's07').log.filter(x => x.id).length, 0);
     const asks = async 가게 => (await said(cmd('확인', { 가게 }))).components[0].components.slice(1).map(b => b.label);
-    same('/확인은 상태에 맞는 것만 묻는다', [await asks('s03'), await asks('s16'), await asks('s19')], [['안 됐다면 알려주기'], ['이제 결제돼요'], ['됐어요', '안 됐어요']]);
+    same('/확인은 상태에 맞는 것만 묻는다', [await asks('s03'), await asks('s16'), await asks('s19')], [['결제가 안 됐어요'], ['이제 결제돼요'], ['됐어요', '안 됐어요']]);
+    // 이미 결제되는 곳: 됐는지 다시 묻거나 등록하게 하지 않고, 문제만 받는다
+    { const labels = m => m.components.flatMap(r => r.components).map(b => b.label), n = db.rows.length, all = [];
+      for (const s of (await lunch.state()).stores.filter(R.usable)) all.push(...labels(await said(cmd('확인', { 가게: s.id }))), ...labels(await said(tap('a|' + s.id, '333', 0))));
+      ok("이미 결제되는 곳에는 어디에도 '됐어요'나 '알려주기' 단추가 없다", all.length > 40 && all.every(t => /^지도에서 보기$|결제가 안 됐어요$| 안 됐어요$/.test(t)), all);
+      const yes = await said(cmd('제보', { 가게: 's14', 결과: 'ok', 메뉴: '카페라떼', 가격: 4500 }, '333')), after = one(await lunch.state(), 's14');
+      same('이미 결제되는 곳에 됐다고 보내면 묻지 않고 날짜와 메뉴만 반영한다', [yes.embeds[0].title, labels(yes), db.rows.length - n, after.status, after.last, after.menus[0].name], ['이미 결제되는 곳이에요', ['웹에서 보기', '제보 취소'], 1, 'ok', '2026-12-29', '카페라떼']);
+      const none = await said(cmd('제보', { 가게: 's13', 결과: 'check' }, '333')); same('이미 결제되는 곳에 모른다고 보내면 저장하지 않는다', [none.embeds[0].title, labels(none), db.rows.length - n], ['이미 결제되는 곳이에요', ['웹에서 보기', '결제가 안 됐어요'], 1]);
+      const why = await tap('w|s08', '333', 0), inside = await tap('w|s08', '333'); same('모두에게 보이는 글에서 누르면 나에게만 답한다', [why.now, inside.now, (await why.later()).embeds[0].title], [{ type: 5, data: { flags: 64 } }, { type: 6 }, '어떤 문제가 있었나요?']);
+      const kiosk = await said(tap('t|s08|kiosk||', '333')); same('키오스크에서만 안 된 것은 가게 상태를 바꾸지 않는다', [one(await lunch.state(), 's08').status, kiosk.embeds[0].description.startsWith('키오스크에서는 원래')], ['ok', true]);
+      await said(tap('t|s09|fail||', '333')); await said(tap('t|s09|fail||', '333')); same('이유를 두 번 눌러도 제보는 하나', one(await lunch.state(), 's09').log.filter(x => x.id).length, 1);
+      const bad = await said(cmd('제보', { 가게: 's16', 결과: 'no' }, '333')); same('이미 안 되는 곳에 안 됐다고 보내면 알린 사람 수에 더한다', [bad.embeds[0].title, one(await lunch.state(), 's16').no], ['이미 안 된다고 알려진 곳이에요', 2]); }
     process.env.DISCORD_CHANNEL_ID = '9'; const other = await cmd('추천'); delete process.env.DISCORD_CHANNEL_ID;
     ok('정한 채널이 아니면 나에게만 안내한다', !other.later && other.now.data.flags === 64);
     ok('명령 이름과 설명이 디스코드 길이에 맞다', COMMANDS.every(c => c.description.length <= 100 && c.options.every(o => o.description.length <= 100 && (o.choices || []).length <= 25))); }

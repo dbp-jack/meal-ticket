@@ -54,7 +54,8 @@ function makeLunch(db, clock = () => new Date()) {
     if (s && s.fresh) shop = { name: s.name, addr: s.addr, lat: s.lat, lon: s.lon };
 
     const price = Math.round(Number(x.price));
-    const data = { result: x.result, menu: cleanMenu(x.menu), price: price >= 500 && price <= 100000 ? price : null, spot, ...(shop && { shop }) };
+    const { result, why } = State.judge(x);
+    const data = { result, ...(why && { why }), menu: cleanMenu(x.menu), price: price >= 500 && price <= 100000 ? price : null, spot, ...(shop && { shop }) };
     const one = { type: 'report', store: s ? s.id : 'n' + crypto.randomUUID().slice(0, 8), who, via, day: today, data };
     const id = Math.max(...await db.add([...undo(old, who, via), one])), next = await now();
     return { id, ...next.note.get(id), state: open(next) };
@@ -70,13 +71,35 @@ function makeLunch(db, clock = () => new Date()) {
     return { store: e.store, name: s ? s.name : e.data.shop.name, after: s ? s.status : null, state: open(next) };
   }
 
+  // 검토: 모니터링 화면에서 정한다. ok와 no는 결제 상태를 정하고, undo는 검토 하나를 되돌리고, skip은 잘못 온 제보를 뺀다
+  async function review({ act, store, id }) {
+    const { events, stores } = await now(), by = '검토', off = new Set(events.filter(e => e.type === 'cancel').map(e => e.ref));
+    if (act === 'ok' || act === 'no') {
+      if (!stores.some(s => s.id === store)) return { error: '가게를 찾지 못했어요. 새로고침해 주세요.' };
+      await db.add([{ type: 'report', store, who: by, via: by, day: day(), data: { result: act, review: true } }]);
+      return {};
+    }
+    const e = events.find(x => x.type === 'report' && x.id === Number(id) && !off.has(x.id)), was = e && Boolean(e.data.review);
+    const list = act === 'undo' && was ? [e] : act === 'skip' && e && !was ? mine(events, e.id, e.who) : [];
+    if (!list.length) return { error: '이미 처리했거나 없는 기록이에요.' };
+    try { await db.add(undo(list, by, by)); }
+    catch (x) { if (x.code !== '23505') throw x; }
+    return {};
+  }
+
+  // 사용 횟수: 날짜와 종류마다 숫자만 더한다. 누가 무엇을 적었는지는 남기지 않는다. 세지 못해도 하던 일은 그대로 한다
+  async function count(...what) {
+    try { for (const w of what.filter(Boolean)) await db.count(day(), w); }
+    catch (e) { console.error('횟수를 세지 못함', e.code || e.name); }
+  }
+
   // 이 가게에 남아 있는 내 마지막 제보
   const last = async (store, who) => {
     const events = await db.all(), off = new Set(events.filter(e => e.type === 'cancel').map(e => e.ref));
     return events.filter(e => e.type === 'report' && e.who === who && e.store === store && !off.has(e.id)).pop() || null;
   };
 
-  return { state: async () => open(await now()), now, report, cancel, last, db, day };
+  return { state: async () => open(await now()), now, report, cancel, review, count, last, db, day };
 }
 
 module.exports = { makeLunch, whoOf, dayOf };

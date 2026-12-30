@@ -1,7 +1,7 @@
 // POST /api/discord: 디스코드가 런치봇의 명령과 단추를 보내는 곳
 const crypto = require('node:crypto');
 const { waitUntil } = require('@vercel/functions');
-const { lunch } = require('../server/web.js'), { handle } = require('../server/bot.js');
+const { lunch, failed } = require('../server/web.js'), { handle } = require('../server/bot.js');
 
 // 디스코드가 보낸 요청이 맞는지 서명을 확인한다. 5분이 지난 요청도 받지 않는다
 function real(raw, sign, time) {
@@ -15,9 +15,9 @@ function real(raw, sign, time) {
 // '생각 중'으로 보낸 답을 진짜 내용으로 바꾼다
 async function fill(body, message) {
   const r = await fetch(`https://discord.com/api/v10/webhooks/${body.application_id}/${body.token}/messages/@original`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: '', components: [], allowed_mentions: { parse: [] }, ...message }) });
-  if (!r.ok) console.error('디스코드 답 실패', r.status);
+  if (!r.ok) { console.error('디스코드 답 실패', r.status); await failed(); }
 }
-const sorry = e => { console.error('런치봇 오류', e.code || e.name, (String(e.stack).split('\n').find(l => /^\s+at /.test(l)) || '').trim()); return { embeds: [{ color: 0xe09a17, title: '처리하지 못했어요', description: '잠시 뒤 다시 해 주세요.' }] }; };
+const sorry = async e => { console.error('런치봇 오류', e.code || e.name, (String(e.stack).split('\n').find(l => /^\s+at /.test(l)) || '').trim()); await failed(); return { embeds: [{ color: 0xe09a17, title: '처리하지 못했어요', description: '잠시 뒤 다시 해 주세요.' }] }; };
 
 const POST = async req => {
   const raw = await req.text();
