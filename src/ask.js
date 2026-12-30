@@ -44,16 +44,16 @@ const Ask = ((R, N) => {
   // 한 가게에서 먹을 메뉴 고르기. 적은 조건에 맞고 식권 금액 안인 것만 준다. 비싸서 뺀 것(dear), 맞는 것이 없어 다른 메뉴를 보여 주는지(miss), 메뉴를 모르는지(none)도 알려 준다
   const KIND = { 국물: /탕|국(?!수)|찌개|전골|우동|라면|칼국수|수제비|짬뽕/, 매콤: /매[운콤]|불(?!고기)|얼큰|쭈꾸미|낙지|제육|떡볶이|마라|비빔냉면|짬뽕|김치/ };
   const menus = (s, c = {}) => {
-    const most = c.budget || 12000, has = (m, w) => m.name.includes(w) || Boolean(KIND[w] && KIND[w].test(m.name)), L = (s.menus || []).filter(m => !(c.not || []).some(w => has(m, w)));
-    const fit = L.filter(m => (!c.menu || m.name.includes(c.menu)) && (c.words || []).every(w => !KIND[w] || has(m, w))), miss = L.length > 0 && !fit.length, from = miss ? L : fit;
+    const most = c.budget || 12000, has = (m, w, off) => R.eats(m.name, w, off) || Boolean(KIND[w] && KIND[w].test(m.name)), L = (s.menus || []).filter(m => !(c.not || []).some(w => has(m, w, true)));
+    const fit = L.filter(m => (!c.menu || R.eats(m.name, c.menu)) && (c.words || []).every(w => !KIND[w] || has(m, w))), miss = L.length > 0 && !fit.length, from = miss ? L : fit;
     return { list: from.filter(m => !(m.price > most)).slice(0, 5), dear: from.filter(m => m.price > most), none: !(s.menus || []).length, miss };
   };
 
   // 결제를 아직 모르는 곳 가운데 조건에 맞는 가까운 곳. 안 된다는 제보가 있는 곳은 뺀다
   // 음식점 목록은 이름과 종류만 알아서, 음식 이름이 가게 이름에 들어 있거나 종류가 뚜렷한 곳만 고른다
   const maybe = (list, from, q, n = 3) => {
-    const said = (s, w) => N.plain(s.name).includes(N.plain(w)), sort = s => s.cat === q.cat && (q.cat !== '카페' || N.kind(s.name) === '카페') && (!q.look || q.look.test(N.plain(s.name)));
-    const fit = s => s.status === 'check' && !s.mixed && s.lat && !q.not.some(w => said(s, w)) && (s.place ? (q.menu ? said(s, q.menu) : !q.words.length && sort(s)) : R.fits(s, q) || Boolean(q.menu && said(s, q.menu)));
+    const said = (s, w, off) => N.plain(s.name).includes(N.plain(w)) || R.eats(N.plain(s.name), w, off), sort = s => s.cat === q.cat && (q.cat !== '카페' || N.kind(s.name) === '카페') && (!q.look || q.look.test(N.plain(s.name)));
+    const fit = s => s.status === 'check' && !s.mixed && s.lat && !q.not.some(w => said(s, w, true)) && (s.place ? (q.menu ? said(s, q.menu) : !q.words.length && sort(s)) : R.fits(s, q) || Boolean(q.menu && said(s, q.menu)));
     if (!q.cat && !q.menu && !q.words.length) return [];
     const L = list.filter(fit).map(s => ({ s, d: R.meters(s, from) })).sort((a, b) => Boolean(a.s.place) - Boolean(b.s.place) || a.d - b.d), near = L.filter(x => x.d <= q.dist);
     return (near.length ? near : L.filter(x => x.d <= 1000)).slice(0, n);
@@ -71,7 +71,7 @@ const Ask = ((R, N) => {
 
   const tell = q => [q.cat, q.menu, ...(q.words || []), ...(q.not || []).map(x => N.label(x) + ' 빼고')].filter(Boolean);
   // 뜻은 알지만 자료가 없어 빼고 고른 말
-  const wish = text => { const L = R.wishes(text), [, at] = (text || '').match(R.PLACE) || []; return [/제로\s?페이/.test(text || '') && '제로페이만 확인된 곳은 제보 화면에 모아 두었어요. 여기서는 비플페이가 되는 곳만 골랐어요.', at && !spotIn(at) && `${R.josa('‘' + at, '’은', '’는')} 위치를 아직 몰라서 캠퍼스에서 찾았어요.`, L.length && `${R.josa(L.join(', '), '은', '는')} 아직 자료가 없어서 빼고 골랐어요.`].filter(Boolean).join(' '); };
+  const wish = text => { const L = R.wishes(text), [, at] = (text || '').match(R.PLACE) || []; return [/제로\s?페이/.test(text || '') && '제로페이만 확인된 곳은 제보 화면에 모아 두었어요. 여기서는 비플페이가 되는 곳만 골랐어요.', /채식|비건/.test(text || '') && R.toCondition(text).menu === '샐러드' && '채식 메뉴인지는 아직 몰라서 샐러드를 파는 곳으로 찾았어요. 들어가는 재료는 주문 전에 물어보세요.', (/알[레러]르?[기지]/.test(text || '') || R.toCondition(text).not.some(n => /^(?:고기|해물|생선)$/.test(n))) && '음식에 들어가는 재료까지는 몰라요. 못 먹는 재료는 주문 전에 꼭 물어보세요.', at && !spotIn(at) && `${R.josa('‘' + at, '’은', '’는')} 위치를 아직 몰라서 캠퍼스에서 찾았어요.`, L.length && `${R.josa(L.join(', '), '은', '는')} 아직 자료가 없어서 빼고 골랐어요.`].filter(Boolean).join(' '); };
 
   // 가게를 묻는 말의 답: 가까운 지점 세 곳과 메뉴, 결제되는 곳이 없으면 대신 갈 곳
   const rank = s => R.usable(s) ? 0 : s.status === 'no' ? 3 : s.place ? 2 : 1;

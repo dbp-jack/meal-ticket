@@ -40,6 +40,10 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
       same('메뉴를 모르는 가게는 모른다고 답하고 대신 갈 곳을 보여 준다', (a => [a.title, a.instead.length > 0, a.instead.every(v => R.usable(v.s))])(Ask.about(all, DATA.campus, Ask.read(all, '연화루 메뉴 추천'))), ['연화루의 메뉴는 아직 몰라요', true, true]);
     }
     same('위치를 모르는 곳과 제로페이는 어떻게 골랐는지 알린다', ['마리오아울렛 근처', '홈플러스 근처', '제로페이 되는 곳', '한식'].map(t => Boolean(Ask.wish(t))), [true, false, true, false]);
+    same(`고기, 집밥처럼 묶어 부르는 말 ${WORDS.흔한말.length}건을 Solar 없이 읽는다`, WORDS.흔한말.filter(([want, t]) => { const x = Ask.read(all, t), a = Object.entries(cells.condition(x.cond)).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`); return R.needCondition(t) || tidy(a) !== tidy(want.split(', ').filter(Boolean)); }).map(x => x[1]), []);
+    { const f = t => Ask.picks(all, DATA.campus, { cond: { ...R.toCondition(t), dist: 1000 } }), meat = f('고기 먹고 싶어'), no = Array.from({ length: 9 }, (_, page) => Ask.picks(all, DATA.campus, { cond: { ...R.toCondition('고기 안 먹어요'), dist: 1000 } }, { page }).top.map(x => x.s)).flat();
+      same('고기는 고기 메뉴가 있는 밥집에서 찾고, 못 먹는다고 하면 그런 가게와 순대국집을 뺀다', [meat.top.length > 0, meat.top.every(x => x.s.menus.some(m => R.eats(m.name, '고기'))), meat.top.some(x => x.s.cat === '패스트푸드'), no.length > 0, no.filter(s => /순대|제육|삼겹|버거|곰탕/.test([s.main, ...s.menus.map(m => m.name)].join())).map(s => s.name)], [true, true, false, true, []]);
+      same('못 먹는 재료를 말하면 물어보라고 알린다', ['해물 알레르기 있어', '고기 못 먹어요', '고기 먹고 싶어'].map(t => /재료까지는 몰라요/.test(Ask.wish(t))), [true, true, false]); }
     { const f = t => Ask.picks(all, DATA.campus, { cond: R.toCondition(t) }), a = f('짜장면'), b = f('얼큰한 국물'); same('이름에 그 음식이 든 곳이 없으면 같은 종류의 가까운 곳이라고 밝힌다', [a.total, a.maybe.length, a.maybe.every(x => x.s.cat === '중식' && !R.usable(x.s)), /중식집을 찾았어요/.test(a.ask), b.total, b.maybe.length > 0], [0, 3, true, true, 0, true]); }
     same('모르는 낱말과 까닭을 가려낸다', ['이국적인 데', '아무거나 상관없는데 삼삼한 걸로', '설탕 없는 걸로', '부담 없는 카페', '카페 추천해줘'].map(t => (x => x && [x.why, x.words.join()])(R.whyNot(t))), [['모르는 말', '이국적인'], ['모르는 말', '삼삼한'], ['무엇을 빼 달라는지 모름', '설탕'], null, null]); }
 
