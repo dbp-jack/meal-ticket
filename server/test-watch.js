@@ -75,7 +75,9 @@ const [a, b, c] = ['a', 'b', 'c'].map(x => whoOf('web', x)), one = async (lunch,
     const root = path.join(__dirname, '..'), text = f => fs.readFileSync(path.join(root, f), 'utf8');
     ok('저장소에는 바꾼 값만 있다', /^[0-9a-f]{64}$/.test(require('./watch-lock.js')));
     ok('화면은 받은 글을 글자로만 넣고 다른 곳을 부르지 않는다', !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/.test(text('watch/watch.js')) && !/https?:\/\//.test(text('watch/watch.js') + text('watch/index.html') + text('watch/watch.css')) && !/<script>|\sstyle=|\son\w+=/.test(text('watch/index.html')));
-    ok('검색에 나오지 않게 한다', /noindex/.test(text('watch/index.html')) && /noindex/.test(text('vercel.json'))); }
+    ok('검색에 나오지 않게 한다', /noindex/.test(text('watch/index.html')) && /noindex/.test(text('vercel.json')));
+    const rule = JSON.parse(text('vercel.json')).headers[0];
+    same('모니터링 화면의 어느 주소에나 보안 머리글이 붙는다', ['/watch', '/watch/', '/watch/index.html', '/watch/watch.js'].filter(u => !new RegExp('^' + rule.source + '$').test(u)), []); }
 
   // 5. 웹에서 쓴 횟수 받기
   { const { lunch, db } = start(), { POST, room } = require('../api/tick.js'), send = (what, key = 'k'.repeat(32)) => POST(new Request('https://x.test/api/tick', { method: 'POST', headers: { 'x-lunch-key': key }, body: JSON.stringify({ what, text: '적은 문장' }) }));

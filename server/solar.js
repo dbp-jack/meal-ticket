@@ -55,10 +55,11 @@ function mixCondition(rule, x, sentence) {
   const q = empty ? { cat: rule.cat, menu: rule.menu, words: rule.words } : mine;
   return { dist: rule.dist, budget: rule.budget, cat: not.includes(q.cat) ? undefined : q.cat, menu: not.some(n => q.menu && q.menu.includes(n)) ? undefined : q.menu, words: q.words.filter(w => !not.includes(w)), not };
 }
-// 규칙과 Solar가 결제 결과를 다르게 읽으면 정하지 않고 사용자에게 맡긴다
+// 규칙이 확실히 읽은 결과는 Solar가 반대로 읽을 때만 접는다. 확실하지 않으면 규칙의 짐작과 Solar의 답이 같을 때만 받아들인다. 나머지는 정하지 않고 사용자에게 맡긴다
 function mixReport(rule, x, sentence) {
   const said = ['ok', 'no', 'check'].includes(x.result) ? x.result : 'check', rest = rule.store ? sentence.replace(R.nameRx(rule.name), ' ') : sentence; // 가게 이름에 든 음식은 메뉴가 아니다
-  return { result: rule.result === 'check' ? said : said === rule.result ? said : 'check', name: rule.store ? rule.store.name : cleanName(inside(x.shop, sentence)), menu: cleanMenu(R.longMenu(inside(x.menu, rest))) || rule.menu, price: rule.price };
+  const against = rule.sure && rule.result !== 'check' && said !== 'check' && said !== rule.result;
+  return { result: rule.sure ? (against ? 'check' : rule.result) : !rule.guess || said === rule.guess ? said : 'check', name: rule.store ? rule.store.name : cleanName(inside(x.shop, sentence)), menu: cleanMenu(R.longMenu(inside(x.menu, rest))) || rule.menu, price: rule.price };
 }
 
 const kept = new Map();
