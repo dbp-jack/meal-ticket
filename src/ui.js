@@ -22,6 +22,9 @@ const S = {
   log: [],
   rep: null,
   pin: null,
+  q: '', // 찾기 화면의 검색어
+  more: false, menus: '', // menus: 메뉴를 모두 펼친 가게
+  show: '' // 고른 결제 상태(ok, check, no). 지도 위 단추로 고른다,
 };
 
 const ICON = {
@@ -66,10 +69,10 @@ const seg = (act, items, now) => {
 };
 
 /* dish가 있으면 가게보다 메뉴를 앞에 보여 준다 */
-const card = ({ s, d, rank, why, dish }, n = 0, act = 'open') => {
-  const [name, sub, price, some] = dish ? [dish.name, s.name, dish.price ? Rules.won(dish.price) : '가격 미확인', dish.price] : [s.name, Rules.menuText(s), Rules.priceText(s), Rules.priceOf(s)];
+const card = ({ s, d, rank, why, dish, want }, n = 0, act = 'open') => {
+  const [name, sub, price, some] = dish ? [dish.name, s.name, dish.price ? Rules.won(dish.price) : '가격 미확인', dish.price] : [s.name, Rules.menuText(s, want), Rules.priceText(s), Rules.priceOf(s)];
   const on = act === 'pin' ? S.pin === s.id : S.open && S.sel === s.id;
-  return `<button class="card ${s.status}" data-act="${act}" data-v="${s.id}" style="--n:${n}" ${on ? 'aria-current="true"' : ''}>${Food.thumb(dish ? Food.pick(dish.name, s.cat) : Food.of(s)).replace('</span>', rank ? `<i class="rk">${rank}</i></span>` : '</span>')}<span class="bd"><span class="a"><b>${esc(name)}</b><i class="num">${d === null ? '위치 확인 중' : Rules.distText(d)}</i></span><span class="b"><span>${esc(sub)}</span><b class="num ${some ? '' : 'none'}">${price}</b></span><span class="c">${chip(s.status)}<small>${esc(Rules.when(s))}</small></span></span>${why && !dish ? `<span class="why">${esc(why)}</span>` : ''}</button>`;
+  return `<button class="card ${s.status}" data-act="${act}" data-v="${s.id}" style="--n:${n}" ${on ? 'aria-current="true"' : ''}>${Food.thumb(dish ? Food.pick(dish.name, s.cat) : Food.of(s)).replace('</span>', rank ? `<i class="rk">${rank}</i></span>` : '</span>')}<span class="bd"><span class="a"><b>${esc(name)}</b><i class="num">${d === null ? '위치 확인 중' : Rules.distText(d)}</i></span><span class="b"><span>${esc(sub)}</span><b class="num ${some ? '' : 'none'}">${price}</b></span><span class="c">${chip(s.status)}<small>${esc(Rules.when(s))}${!dish && s.menus && s.menus.length > 3 ? `, 메뉴 ${s.menus.length}개` : ''}</small></span></span>${why && !dish ? `<span class="why">${esc(why)}</span>` : ''}</button>`;
 };
 
 const row = (s, d) => `<button class="row" data-act="open" data-v="${s.id}">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small>${esc(s.addr || '위치를 아직 몰라요')}</small></span>${d === null || d === undefined ? '' : `<i class="num">${Rules.distText(d)}</i>`}</button>`;

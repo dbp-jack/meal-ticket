@@ -32,9 +32,11 @@ const ask = async (text, x) => {
   S.open = false;
   render();
   [t.x] = await Promise.all([x || (was && was.x) || meaning(text), pause(560)]);
+  const fit = x || t.x.shop ? null : Ask.refine(Places.all(), text, t.x.cond);
   if (t.x.plain) t.miss = Rules.missed(text, t.x.cond);
-  t.wish = x ? '' : Ask.wish(text, t.x.cond);
+  t.wish = x ? '' : (fit && fit.note !== t.miss && fit.note) || Ask.wish(text, t.x.cond);
   if (!x) Share.tick('web', t.miss && 'miss');
+  if (fit) { t.x = { ...t.x, cond: fit.cond }; if (!fit.cond.stuck) t.miss = fit.note === t.miss ? t.miss : ''; }
   answer(t, was ? { seed: was.res.seed, page: was.res.page + 1 } : { seed: 1 + Math.floor(Math.random() * 99998) });
   render();
   showTurn(t);
@@ -44,26 +46,33 @@ const tagsOf = q => [Rules.distText(q.dist) + ' 안', Rules.won(q.budget) + ' �
 const farBox = L => L.length ? `<div class="sect"><h3>조금 더 걸으면 되는 곳</h3></div><div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : '';
 const maybeBox = (L, ask) => L.length ? `<div class="sect"><h3>결제를 아직 모르는 곳</h3></div><p class="care">${esc(ask)}</p><div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : '';
 
+const dearBox = (q, L) => L.length ? `<div class="sect"><h3>식권 금액을 넘는 곳</h3></div><p class="care">넘는 금액은 비플머니로 내요.</p><div class="rows">${L.map(x => row({ ...x.s, addr: `${q.menu ? (Rules.menuHit(x.s, q.menu) || { name: x.s.main }).name : x.s.main} ${Rules.won(x.price)}` }, x.d)).join('')}</div>` : '';
+const lostBox = L => L.length ? `<div class="sect"><h3>결제되지만 위치를 모르는 곳</h3></div><p class="care">결제됐다는 제보가 있어요. 어디인지 안다면 가게를 눌러 지도에 찍어 주세요.</p><div class="rows">${L.map(s => row(s)).join('')}</div>` : '';
+
 /* 제로페이를 직접 물었을 때만. 비플페이로 추천하는 곳과 섞지 않는다 */
 const zeroBox = (q, L) => q.zero ? `<div class="sect"><h3>제로페이만 확인된 곳</h3></div><p class="care">${L.length ? '비플페이는 아직 몰라요. 주문 전에 물어보세요.' : '조건에 맞는 곳을 1km 안에서 찾지 못했어요.'}</p>${L.length ? `<div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : ''}` : '';
 
 /* 한 가게의 메뉴. 지점이 여럿이면 가까운 세 곳을 보여 준다 */
 const menuRow = (m, s) => `<div>${Food.thumb(Food.pick(m.name, s.cat), 'xs')}<span>${esc(m.name)}</span><b class="num ${m.price ? '' : 'none'}">${m.price ? Rules.won(m.price) : '가격 미확인'}</b></div>`;
-const shopTurn = a => `<div class="bub bot"><b>${esc(a.title)}</b><p>${esc(a.say)}</p>${a.pay ? `<p class="ask">${esc(a.pay)}</p>` : ''}</div>${a.items.map(({ s, d, list }) => `<section class="mbox">${row(s, d)}<div class="ms">${chip(s.status)}${s.place ? '' : `<small>${esc(Rules.when(s))}</small>`}</div>${list.length ? `<div class="menus">${list.slice(0, a.items.length > 1 ? 3 : 5).map(m => menuRow(m, s)).join('')}</div>` : `<div class="links"><a href="https://map.kakao.com/link/search/${encodeURIComponent(s.name)}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div>`}</section>`).join('')}${a.instead.length ? `<div class="sect"><h3>대신 결제되는 곳</h3></div><div class="rows">${a.instead.map(x => row(x.s, x.d)).join('')}</div>` : ''}`;
+const shopTurn = a => `<div class="bub bot"><b>${esc(a.title)}</b><p>${esc(a.say)}</p>${a.pay ? `<p class="ask">${esc(a.pay)}</p>` : ''}</div>${a.items.map(({ s, d, list }) => `<section class="mbox">${row(s, d)}<div class="ms">${chip(s.status)}${s.place ? '' : `<small>${esc(Rules.when(s))}</small>`}</div>${list.length ? `<div class="menus">${list.slice(0, a.items.length > 1 ? 3 : 5).map(m => menuRow(m, s)).join('')}</div>${s.menus.length > Math.min(list.length, a.items.length > 1 ? 3 : 5) ? `<button class="btn s sub" data-act="open" data-v="${s.id}">메뉴 ${s.menus.length}개 모두 보기</button>` : ''}` : `<div class="links"><a href="https://map.kakao.com/link/search/${encodeURIComponent(s.name)}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div>`}</section>`).join('')}${a.instead.length ? `<div class="sect"><h3>대신 결제되는 곳</h3></div><div class="rows">${a.instead.map(x => row(x.s, x.d)).join('')}</div>` : ''}`;
+
+/* 추천은 세 곳만 고르니, 나머지는 찾기 화면의 검색으로 이어 준다 */
+const allBtn = q => { const n = q && q.menu ? Ask.total(Places.all(), q.menu) : 0; return n > 1 ? `<button class="btn s sub again" data-act="lookup" data-v="${esc(q.menu)}">${icon('search')}‘${esc(q.menu)}’ 검색 결과 ${n}곳 모두 보기</button>` : ''; };
+ACT.lookup = v => { ACT.tab('find'); S.q = v; render(); };
 
 const turn = t => {
   const wrap = x => `<section class="turn" id="turn${t.id}"><div class="bub me">${esc(t.text)}</div>${x}</section>`;
   if (!t.res) return wrap('<div class="bub bot dots" aria-label="찾는 중"><i></i><i></i><i></i></div>');
   if (t.res.items) return wrap(shopTurn(t.res));
-  const { q, top, total, page, pages, dish, how, far, maybe, zero } = t.res, note = t.miss || t.wish;
+  const { q, top, total, page, pages, dish, how, far, maybe, zero, lost, dear } = t.res, note = t.miss || t.wish;
   if (top.length) {
     const title = dish ? '이 메뉴는 어때요?' : pages < 2 ? `${total}곳 찾았어요` : `${total}곳 중 ${page ? '다른' : '먼저 가 볼'} ${top.length}곳이에요`;
-    return wrap(`<div class="bub bot"><b>${title}</b><p>${esc(note || how)}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: page * 3 + i + 1 }, i)).join('')}</div>${pages > 1 ? `<button class="btn s sub again" data-act="nextpick" data-v="${t.id}">다른 곳 보기</button>` : ''}${zeroBox(q, zero)}${farBox(far)}${maybeBox(maybe, t.res.ask)}`);
+    return wrap(`<div class="bub bot"><b>${title}</b><p>${esc(note || how)}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: page * 3 + i + 1, want: q.menu }, i)).join('')}</div>${pages > 1 ? `<button class="btn s sub again" data-act="nextpick" data-v="${t.id}">다른 곳 보기</button>` : ''}${zeroBox(q, zero)}${farBox(far)}${dearBox(q, dear)}${lostBox(lost)}${maybeBox(maybe, t.res.ask)}${allBtn(q)}`);
   }
   const food = q.menu && !far.length;
-  const title = far.length ? Rules.distText(q.dist) + ' 안에는 없어요' : maybe.length ? '식권이 되는 곳은 아직 없어요' : food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
-  const say = far.length ? '조금 더 걸으면 식권이 되는 곳이 있어요.' : maybe.length ? '결제를 아직 모르는 곳을 찾았어요.' : food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : '음식 종류나 가격 조건을 빼 보세요.';
-  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(note || say)}</p><div class="tags">${tagsOf(q)}</div><div class="acts"><button class="btn s" data-act="${far.length ? 'widen' : 'loose'}">${far.length ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>${zeroBox(q, zero)}${farBox(far)}${maybeBox(maybe, t.res.ask)}`);
+  const title = far.length ? Rules.distText(q.dist) + ' 안에는 없어요' : t.x.cond.stuck ? '맞는 곳을 찾지 못했어요' : dear.length ? '식권 금액 안에서는 없어요' : lost.length ? '위치를 모르는 곳만 찾았어요' : maybe.length ? '식권이 되는 곳은 아직 없어요' : food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
+  const say = far.length ? '조금 더 걸으면 식권이 되는 곳이 있어요.' : dear.length ? '조금 더 내면 먹을 수 있는 곳이 있어요.' : lost.length ? '식권으로 결제됐다는 제보가 있는 곳이에요.' : maybe.length ? '결제를 아직 모르는 곳을 찾았어요.' : food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : '음식 종류나 가격 조건을 빼 보세요.';
+  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(note || say)}</p>${t.x.cond.stuck ? '' : `<div class="tags">${tagsOf(q)}</div>`}<div class="acts"><button class="btn s" data-act="${far.length ? 'widen' : 'loose'}">${far.length ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>${zeroBox(q, zero)}${farBox(far)}${dearBox(q, dear)}${lostBox(lost)}${maybeBox(maybe, t.res.ask)}${allBtn(q)}`);
 };
 
 const vReco = () => {

@@ -3,7 +3,7 @@
 process.env.LUNCH_SECRET = 'test-only'; delete process.env.UPSTAGE_API_KEY;
 const M = require('module'), load = M._load; M._load = (n, ...a) => n.startsWith('@neondatabase/') ? {} : n === '@vercel/functions' ? { waitUntil: p => p } : load(n, ...a); // DB는 쓰지 않으니 빈 것으로 끼운다
 const R = require('../src/rules.js'), Names = require('../src/names.js'), Ask = require('../src/ask.js'), DATA = require('../src/data.js'), MIXED = require('../eval/cases-mixed.js'), TASTE = require('../eval/cases-taste.js'), WORDS = require('../eval/cases-words.js'), NAMES = require('../eval/cases-names.js'), cells = require('../eval/cells.js');
-const { readMeaning } = require('./solar.js'), { makeLunch } = require('./lunch.js'), { memory } = require('./test-db.js'), web = require('./web.js'), { POST, room } = require('../api/read.js');
+const State = require('../src/state.js'), { handle } = require('./bot.js'), { readMeaning } = require('./solar.js'), { makeLunch } = require('./lunch.js'), { memory } = require('./test-db.js'), web = require('./web.js'), { POST, room } = require('../api/read.js');
 let good = 0, bad = 0;
 const ok = (name, pass, more = '') => { if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify(more)}`); };
 const same = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), { 나온값: a, 기대값: b });
@@ -17,7 +17,7 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
   same('뺄 것과 원하는 것을 나눈다', (q => [q.cat, q.words, q.not])(R.toCondition('매운 거 말고 한식')), ['한식', [], ['매콤']]);
   same('뺀 가게는 나오지 않는다', R.recommend(DATA.stores, DATA.campus, { not: ['매콤'], dist: 1000 }).top.some(x => x.s.tags.includes('매콤')), false);
 
-  for (const m of ['마라탕', '피자', '치킨 먹고 싶어', '파스타', '돈가스']) same(`파는 곳을 모르는 메뉴는 다른 가게를 고르지 않는다: ${m}`, [R.needCondition(m), R.recommend(DATA.stores, DATA.campus, R.toCondition(m)).total], [false, 0]);
+  for (const m of ['마라탕', '피자', '치킨 먹고 싶어', '파스타', '탕수육']) same(`파는 곳을 모르는 메뉴는 다른 가게를 고르지 않는다: ${m}`, [R.needCondition(m), R.recommend(DATA.stores, DATA.campus, R.toCondition(m)).total], [false, 0]);
   same('피자나 햄버거는 햄버거 가게를 고른다', R.recommend(DATA.stores, DATA.campus, R.toCondition('피자나 햄버거')).q.cat, '패스트푸드');
   same('피자 말고 한식', (q => [q.cat, q.menu, q.not])(R.toCondition('피자 말고 한식')), ['한식', undefined, ['피자']]);
   same('못 읽은 말은 알린다', [Boolean(R.missed('이국적인 데', { words: [], not: [], by: '규칙' })), Boolean(R.missed('이국적인 데', { words: [], not: [], by: 'Solar' })), R.missed('이국적인 데', { words: ['국물'], not: [], by: 'Solar' }), R.missed('만원 이하 한식', R.toCondition('만원 이하 한식')), R.missed('', R.toCondition(''))], [true, true, '', '', '']);
@@ -44,7 +44,7 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
     { const f = t => Ask.picks(all, DATA.campus, { cond: { ...R.toCondition(t), dist: 1000 } }), meat = f('고기 먹고 싶어'), no = Array.from({ length: 9 }, (_, page) => Ask.picks(all, DATA.campus, { cond: { ...R.toCondition('고기 안 먹어요'), dist: 1000 } }, { page }).top.map(x => x.s)).flat();
       same('고기는 고기 메뉴가 있는 밥집에서 찾고, 못 먹는다고 하면 그런 가게와 순대국집을 뺀다', [meat.top.length > 0, meat.top.every(x => x.s.menus.some(m => R.eats(m.name, '고기'))), meat.top.some(x => x.s.cat === '패스트푸드'), no.length > 0, no.filter(s => /순대|제육|삼겹|버거|곰탕/.test([s.main, ...s.menus.map(m => m.name)].join())).map(s => s.name)], [true, true, false, true, []]);
       same('못 먹는 재료를 말하면 물어보라고 알린다', ['해물 알레르기 있어', '고기 못 먹어요', '고기 먹고 싶어'].map(t => /재료까지는 몰라요/.test(Ask.wish(t))), [true, true, false]); }
-    { const f = t => Ask.picks(all, DATA.campus, { cond: R.toCondition(t) }), a = f('짜장면'), b = f('얼큰한 국물'); same('이름에 그 음식이 든 곳이 없으면 같은 종류의 가까운 곳이라고 밝힌다', [a.total, a.maybe.length, a.maybe.every(x => x.s.cat === '중식' && !R.usable(x.s)), /중식집을 찾았어요/.test(a.ask), b.total, b.maybe.length > 0], [0, 3, true, true, 0, true]); }
+    { const f = t => Ask.picks(all, DATA.campus, { cond: R.toCondition(t) }), a = f('간짬뽕'), b = f('얼큰한 국물'); same('이름에 그 음식이 든 곳이 없으면 같은 종류의 가까운 곳이라고 밝힌다', [a.total, a.maybe.length, a.maybe.every(x => x.s.cat === '중식' && !R.usable(x.s)), /중식집을 찾았어요/.test(a.ask), b.total, b.maybe.length > 0], [0, 3, true, true, 0, true]); }
     same('모르는 낱말과 까닭을 가려낸다', ['이국적인 데', '아무거나 상관없는데 삼삼한 걸로', '설탕 없는 걸로', '부담 없는 카페', '카페 추천해줘'].map(t => (x => x && [x.why, x.words.join()])(R.whyNot(t))), [['모르는 말', '이국적인'], ['모르는 말', '삼삼한'], ['무엇을 빼 달라는지 모름', '설탕'], null, null]); }
 
   // 2. 부르는 때: 규칙이 읽은 문장은 보내지 않는다
@@ -148,6 +148,29 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
     for (const w of ['이국적인', '메가독산', '그거 했어요']) await L.act({ act: 'forget', word: w }); await L.act({ act: 'drop', kind: '가게', text: '없는초밥집' }); same('잊고 지울 수 있다', [db.lessons.length, (await read('이국적인 음식')).cat, db.missed.some(x => x.kind === '가게')], [0, undefined, false]);
     const cut = makeLunch({ ...db, miss: async () => { throw new Error('끊김'); }, got: async () => { throw new Error('끊김'); }, words: async () => { throw new Error('끊김'); } }, () => day.at);
     same('저장소가 끊겨도 문장은 읽는다', await mute(async () => [(await readMeaning('추천', '기력 보충 되는 거', says({ ...blank, want: ['국물'] }), cut.learn)).words, (await cut.state()).stores.length]), [['국물'], 58]); }
+
+  // 위치를 모르는 가게에 '됐어요'가 오면 바로 올라가고, 찾기 검색으로도 나온다
+  { const seed = DATA.stores.find(s => s.id === 's20'), was = { lat: seed.lat, lon: seed.lon, check: seed.check }; Object.assign(seed, { lat: null, lon: null, check: '모름' }); // 위치를 모르던 때로 되돌려 본다
+    const lunch = makeLunch(memory()), who = 'w'.repeat(32), sent = await lunch.report({ store: 's20', result: 'ok' }, who, '런치봇'), all = (await lunch.shops()).all, pick = (q, x = {}) => Ask.picks(all, DATA.campus, { cond: { ...R.toCondition(q), ...x } }, {}).lost.map(s => s.id), ids = (q, k = 'known') => Ask.search(all, q)[k].map(s => s.id);
+    same('위치를 몰라도 제보하면 바로 올라간다', [sent.after, sent.placed, /바로 올렸어요/.test(State.say(sent)), /지도에 찍어/.test(State.say(sent))], ['one', false, true, true]);
+    same('조건에 맞으면 위치를 모르는 곳으로 따로 추천한다', [pick('순두부찌개'), pick('국물'), pick('커피'), pick('한식 만원 이하'), pick('가까운 한식')], [['s20'], ['s20'], [], [], []]);
+    const bot = await (await handle({ type: 2, channel_id: process.env.DISCORD_CHANNEL_ID, member: { user: { id: '1' } }, data: { name: '추천', options: [{ name: '조건', value: '순두부찌개' }] } }, lunch)).later(); ok('런치봇도 따로 보여 주고 위치를 찍을 링크를 준다', bot.embeds[0].fields.some(f => f.name === '결제되지만 위치를 모르는 곳' && /spot=s20/.test(f.value)), bot);
+    same('검색은 이름, 메뉴, 종류로 찾고 위치를 모르는 곳도 준다', [ids('북창동'), ids('순두부찌개'), ids('스벅').length, ids('스벅', 'more').length > 0, ids('카페').includes('s14'), ids('없는초밥집').length, ids(' ').length], [['s20'], ['s20'], 0, true, true, 0, 0]);
+    const at = await lunch.report({ store: 's20', result: 'check', spot: { lat: DATA.campus.lat + 0.001, lon: DATA.campus.lon } }, who, '웹'); same('위치를 찍으면 지도와 추천 차례에 바로 들어간다', [at.placed, Ask.picks((await lunch.shops()).all, DATA.campus, { cond: R.toCondition('순두부찌개') }, {}).top.map(x => x.s.id)], [true, ['s20']]); Object.assign(seed, was); }
+
+  // 물은 음식과 상관없는 가게를 고르지 않는다
+  { const lunch = makeLunch(memory()), shops = await lunch.shops(), all = shops.all, D = DATA.campus, fit = q => { const x = Ask.read(all, q), r = Ask.refine(all, q, x.cond); return { ...Ask.picks(all, D, { cond: r.cond }, { seed: 7 }), note: r.note }; }, sells = (x, rx) => rx.test([x.s.name, x.s.main, ...x.s.menus.map(m => m.name)].join(' '));
+    const reply = async o => (await (await handle({ type: 2, channel_id: process.env.DISCORD_CHANNEL_ID, member: { user: { id: '1' } }, data: { name: '추천', options: Object.entries(o).map(([name, value]) => ({ name, value })) } }, lunch)).later());
+    const spelled = ['쭈꾸미', '주꾸미', '쭈구미', '쮸꾸미', '쭈꾸미'.normalize('NFD'), '쭈꾸미볶음', '쭈삼'].map(w => fit(w + ' 추천해줘')); ok('쭈꾸미를 어떻게 적어도 쭈꾸미 파는 곳만 나온다', spelled.every(p => p.top.length > 0 && [...p.top, ...p.far, ...p.dear].every(x => sells(x, /쭈꾸미/))), spelled.map(p => p.top.map(x => x.s.name)));
+    same('흔히 다르게 적는 이름을 읽는다', ['김치찌게', '된장찌게', '순댓국', '떡볶기', '떡뽁이', '육계장', '돈카츠', '돈가스', '자장면', '물냉', '뚝불', '스시'].map(w => R.toCondition(w + ' 먹고 싶어').menu), ['김치찌개', '된장찌개', '순대국', '떡볶이', '떡볶이', '육개장', '돈까스', '돈까스', '짜장면', '냉면', '뚝배기불고기', '초밥']);
+    same('음식 이름을 통째로 찾는다', ['오징어덮밥', '순대볶음', '김치볶음밥'].map(w => { const p = fit(w + ' 추천'), L = [...p.top, ...p.dear]; return L.length > 0 && L.every(x => x.s.menus.some(m => m.name.includes(w))); }), [true, true, true]);
+    same('글자만 겹치는 음식을 고르지 않는다', [fit('짬뽕').top.length, fit('수육').maybe.some(x => /수육개장/.test(x.s.name)), R.toCondition('베이커리 추천').menu, fit('커리').maybe.some(x => /베이커리/.test(x.s.name))], [0, false, undefined, false]);
+    const odd = fit('슈바인학센 추천해줘'); same('찾지 못하면 아무 데나 고르지 않고 알린다', [odd.top.length, odd.far.length, odd.maybe.length, /‘슈바인학센’은 아직 모르는 말이라/.test(odd.note)], [0, 0, 0, true]);
+    ok('비슷한 곳을 골랐으면 그렇다고 적는다', /‘도가니탕’을 파는 것이 확인된 곳은 아직 없어서/.test(fit('도가니탕 추천').note), fit('도가니탕 추천').note);
+    const none = await mute(() => reply({ 조건: '슈바인학센 추천해줘' })), bare = await reply({}), nfd = await reply({ 조건: '쭈꾸미 추천해줘'.normalize('NFD') }); same('런치봇도 물어본 말을 적고, 못 찾으면 가게를 늘어놓지 않는다', [none.embeds[0].fields || [], none.embeds[0].author.name, none.components[0].components[0].label, /찾는 음식을 적지 않아서/.test(bare.embeds[0].description), nfd.embeds[0].fields[0].name], [[], '물어본 말: 슈바인학센 추천해줘', '조건 없이 추천받기', true, '1. 쭈꾸미랑낙지랑']);
+    const rice = await reply({ 조건: '정든소문난순대국 메뉴' }), id = rice.components.flatMap(r => r.components).find(b => b.label === '메뉴 더 보기').custom_id, every = (await (await handle({ type: 3, channel_id: process.env.DISCORD_CHANNEL_ID, member: { user: { id: '1' } }, message: { flags: 0 }, data: { custom_id: id } }, lunch)).later()).embeds[0].fields[0]; same('메뉴 더 보기를 누르면 식권 금액 안의 것부터 모두 나온다', [every.name, every.value.split('\n').length, every.value.split('\n').slice(0, 4).every(l => /(?:8|10|11|12),000원$/.test(l))], ['정든소문난순대국 (18개)', 18, true]);
+    same('금액을 넘는 메뉴가 많으면 개수만 적는다', (({ x }) => Ask.about(all, D, x).say)({ x: Ask.read(all, '정든소문난순대국 메뉴 추천') }), '12,000원을 넘는 메뉴 14개는 뺐어요.');
+    const big = await (await handle({ type: 3, channel_id: process.env.DISCORD_CHANNEL_ID, member: { user: { id: '1' } }, message: { flags: 0 }, data: { custom_id: 'l|s02,s07,s19,s20' } }, lunch)).later(); ok('메뉴가 많아도 디스코드가 받는 길이를 넘지 않는다', big.embeds[0].fields.every(f => f.value.length <= 1024) && JSON.stringify(big.embeds).length < 6000, big.embeds[0].fields.map(f => f.value.length)); }
 
   // 7. 주소
   const box = memory(); web.use(makeLunch(box)); const settle = () => new Promise(f => setTimeout(f, 20));

@@ -15,9 +15,9 @@ const DATA = {
     {
       id: 's02', name: '정든소문난순대국', cat: '한식', status: 'ok', last: '2026-12-21',
       addr: '시흥대로123길 24', lat: 37.470861, lon: 126.897196, check: '확인',
-      main: '순대국', price: null, ref: null,
-      menus: [{ name: '순대국', price: null }],
-      src: '교육생 제보 12/21', tags: ['국물'], alias: ['정든소문난', '정든순대국'], note: '',
+      main: '순대국', price: null, ref: 10000,
+      menus: [{ name: '순대국(보통)', price: 10000 }, { name: '순대국정식(보통)', price: 12000 }, { name: '순대국(일반)', price: 11000 }, { name: '순대 1인분', price: 8000 }, { name: '순대국(특)', price: 13000 }, { name: '순대국정식(특)', price: 13000 }, { name: '술국(소)', price: 13000 }, { name: '술국(대)', price: 17000 }, { name: '머리고기', price: 20000 }, { name: '편육', price: 20000 }, { name: '오소리감투', price: 20000 }, { name: '순대볶음(소)', price: 25000 }, { name: '순대볶음(대)', price: 30000 }, { name: '곱창볶음(소)', price: 25000 }, { name: '곱창볶음(대)', price: 30000 }, { name: '곱창전골(소)', price: 25000 }, { name: '곱창전골(대)', price: 30000 }, { name: '모듬안주', price: 30000 }],
+      src: '카카오맵 12/31', tags: ['국물'], alias: ['정든소문난', '정든순대국'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },
@@ -33,9 +33,9 @@ const DATA = {
     {
       id: 's04', name: '빨간불 쭈꾸미', cat: '한식', status: 'ok', last: '2026-12-21',
       addr: '시흥대로 399, 시티렉스 1층 119호', lat: 37.469427, lon: 126.897467, check: '확인',
-      main: '쭈꾸미', price: null, ref: null,
-      menus: [],
-      src: '-', tags: ['매콤'], alias: ['빨간불쭈꾸미', '빨간불'], note: '',
+      main: '쭈꾸미', price: null, ref: 15000,
+      menus: [{ name: '쭈꾸미 1인분', price: 15000 }, { name: '쭈새우 1인분', price: 15000 }, { name: '쭈삼겹 1인분', price: 16000 }, { name: '쭈삼새 1인분', price: 17000 }, { name: '뜨끈한어묵탕', price: 7000, side: true }, { name: '쫄깃한입만두', price: 4000, side: true }, { name: '계란후라이 4개', price: 4000, side: true }, { name: '셀프주먹밥', price: 4000, side: true }],
+      src: '카카오맵 12/31', tags: ['매콤'], alias: ['빨간불쭈꾸미', '빨간불'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },
@@ -61,8 +61,8 @@ const DATA = {
       id: 's07', name: '수앤지 김밥천국', cat: '분식', status: 'ok', last: '2026-12-21',
       addr: '시흥대로138길 10-6', lat: 37.472468, lon: 126.899102, check: '확인',
       main: '김밥·분식', price: null, ref: null,
-      menus: [],
-      src: '-', tags: [], alias: ['수앤지김밥천국', '수앤지'], note: '',
+      menus: [{ name: '김밥', price: null }, { name: '돈까스', price: null }, { name: '김치찌개', price: null }, { name: '치즈돈까스', price: null }, { name: '고구마돈까스', price: null }, { name: '카레돈까스', price: null }, { name: '돈까스셋트', price: null }, { name: '치즈김밥', price: null }, { name: '크래미김밥', price: null }, { name: '고추김밥', price: null }, { name: '샐러드김밥', price: null }, { name: '김치김밥', price: null }, { name: '참치김밥', price: null }, { name: '날치알김밥', price: null }, { name: '더블치즈김밥', price: null }, { name: '돈까스김밥', price: null }, { name: '불고기김밥', price: null }, { name: '와사비참치김밥', price: null }, { name: '김치참치김밥', price: null }, { name: '와사비크래미김밥', price: null }, { name: '키토김밥', price: null }, { name: '땡초참치김밥', price: null }, { name: '치즈참치김밥', price: null }, { name: '고기만두', price: null }, { name: '떡만두', price: null }, { name: '라면', price: null }, { name: '얼큰라면', price: null }, { name: '만두라면', price: null }, { name: '짬뽕라면', price: null }, { name: '제육덮밥', price: null }, { name: '오징어덮밥', price: null }, { name: '김치덮밥', price: null }, { name: '참치덮밥', price: null }, { name: '된장찌개', price: null }, { name: '부대찌개', price: null }, { name: '참치찌개', price: null }, { name: '청국장', price: null }, { name: '순두부', price: null }, { name: '육개장', price: null }, { name: '북엇국', price: null }, { name: '떡국', price: null }, { name: '뚝배기불고기', price: null }, { name: '비빔밥', price: null }, { name: '오므라이스', price: null }, { name: '김치볶음밥', price: null }, { name: '참치김치볶음밥', price: null }, { name: '햄야채볶음밥', price: null }, { name: '우동', price: null }, { name: '쫄면', price: null }, { name: '잔치국수', price: null }, { name: '비빔국수', price: null }, { name: '야채비빔국수', price: null }, { name: '칼국수', price: null }, { name: '얼큰칼국수', price: null }, { name: '김치칼국수', price: null }, { name: '수제비', price: null }, { name: '얼큰수제비', price: null }, { name: '김치수제비', price: null }, { name: '물냉면', price: null }, { name: '비빔냉면', price: null }, { name: '야채비빔냉면', price: null }, { name: '날치알주먹밥', price: null }, { name: '불고기주먹밥', price: null }, { name: '김치주먹밥', price: null }, { name: '크래미샐러드', price: null }],
+      src: '카카오맵 12/31', tags: [], alias: ['수앤지김밥천국', '수앤지'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },
@@ -168,18 +168,18 @@ const DATA = {
     {
       id: 's19', name: '소공동뚝배기집', cat: '한식', status: 'ok', last: '2026-12-22',
       addr: '두산로 70, 지하1층 T-L122호', lat: 37.469028, lon: 126.895617, check: '추정',
-      main: '뚝배기', price: null, ref: null,
-      menus: [],
-      src: '-', tags: [], alias: ['소공동뚝배기', '소공동'], note: '',
+      main: '뚝배기', price: null, ref: 8900,
+      menus: [{ name: '소공동순두부', price: 8900 }, { name: '불고기뚝배기', price: 11900 }, { name: '특해물순두부', price: 10900 }, { name: '특버섯순두부', price: 9900 }, { name: '청국장', price: 9900 }, { name: '소공동순두부 계란말이 정식', price: 13500 }, { name: '소공동순두부(특) 계란말이 정식', price: 14900 }, { name: '청국장 계란말이 정식', price: 14900 }, { name: '콩비지 계란말이 정식', price: 14900 }, { name: '특버섯순두부 계란말이 정식', price: 15500 }, { name: '김치찌개 계란말이 정식', price: 15500 }, { name: '특해물순두부 계란말이 정식', price: 15900 }, { name: '차돌순두부 계란말이 정식', price: 15900 }, { name: '차돌짬뽕순두부 계란말이 정식', price: 15900 }, { name: '불고기뚝배기 계란말이 정식', price: 15900 }, { name: '스페셜순두부 계란말이 정식', price: 18500 }, { name: '직화구이 2인 세트', price: 20900 }, { name: '계란말이 2인 세트', price: 28900 }],
+      src: '카카오맵 배달 메뉴 12/31', tags: [], alias: ['소공동뚝배기', '소공동'], note: '',
       no: 0,
       log: [{ date: '2026-12-22', text: '디스코드에 맛있었다는 글이 올라옴. 비플페이로 결제한 곳으로 봄' }]
     },
     {
       id: 's20', name: '북창동순두부 독산점', cat: '한식', status: 'check', last: '',
-      addr: '', lat: null, lon: null, check: '모름',
+      addr: '시흥대로123길 14, 1층', lat: 37.470492, lon: 126.897265, check: '확인',
       main: '순두부찌개와 솥밥', price: 12000, ref: null,
-      menus: [{ name: '순두부찌개와 솥밥', price: 12000 }],
-      src: '교육생 제보', tags: ['국물'], alias: ['북창동순두부', '북창동'], note: '메뉴 제보만 있고 결제 여부는 없어요',
+      menus: [{ name: '순두부찌개와 솥밥', price: 12000 }, { name: '북창동순두부', price: 12000 }, { name: '소고기순두부', price: 12000 }, { name: '김치순두부', price: 12000 }, { name: '햄치즈순두부', price: 12000 }, { name: '콩비지순두부', price: 12000 }, { name: '해물순두부', price: 12500 }, { name: '통영굴순두부', price: 12500 }, { name: '소곱창순두부', price: 13000 }, { name: '청국장순두부', price: 13000 }],
+      src: '카카오맵과 다이닝코드 12/31', tags: ['국물'], alias: ['북창동순두부', '북창동'], note: '',
       no: 0,
       log: [{ date: '', text: '순두부찌개와 솥밥 12,000원 (결제 여부 언급 없음)' }]
     }

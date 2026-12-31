@@ -20,7 +20,7 @@ body[data-view=mobile] .dev{left:50%;margin-left:-198px} body[data-view=mobile] 
 .tabs{position:relative;z-index:4;display:grid;grid-template-columns:repeat(3,1fr);background:#fffffff5;box-shadow:0 -1px 0 #1630200a,0 -10px 28px -16px #1630202e;padding:8px 20px calc(6px + var(--hb));border-radius:26px 26px 0 0} .tabs::before{content:"";position:absolute;top:8px;left:calc(20px + (100% - 40px)*(var(--i)*2 + 1)/6 - 30px);width:60px;height:32px;border-radius:99px;background:var(--g-s);transition:left .45s var(--e)} .tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--ink3);padding-top:5px} .tabs button[aria-current=page]{color:var(--g-d);font-weight:750}
 .cats{display:flex;gap:4px;overflow-x:auto;padding:6px 15px 8px;scrollbar-width:none} .cat{flex:none;width:62px;display:grid;justify-items:center;gap:7px;font-size:12.5px;padding-top:4px} .cat b{font-weight:600;color:var(--ink2);white-space:nowrap} .cat .th{width:50px;height:50px;border-radius:50%;box-shadow:0 0 0 2.5px var(--bg);transition:box-shadow .25s,transform .3s var(--e)} .cat[aria-pressed=true] .th{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--g)} .cat[aria-pressed=true] b{color:var(--g-d);font-weight:800}
 .ctl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 20px 4px} .sw{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;white-space:nowrap} .sw i{width:40px;height:24px;border-radius:99px;background:#C4CEC7;position:relative;transition:background .25s} .sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .35s var(--e)} .sw[aria-checked=true] i{background:var(--g)} .sw[aria-checked=true] i::after{transform:translateX(16px)}
-.sect{display:flex;align-items:baseline;justify-content:space-between;padding:14px 22px 10px} .sect h2{font-size:16.5px;font-weight:800;letter-spacing:-.035em} .sect h3{font-size:14.5px;font-weight:800;letter-spacing:-.035em} .sect em{color:var(--g)} .sect small{font-size:12.5px;color:var(--ink3)}
+.sect{display:flex;align-items:baseline;justify-content:space-between;padding:14px 22px 10px} .sect h2{font-size:16.5px;font-weight:800;letter-spacing:-.035em} .sect h3{font-size:14.5px;font-weight:800;letter-spacing:-.035em} .sect em{color:var(--g)} .sect .txt{min-height:32px;padding:0 4px;color:var(--b,#3B5BDB);font-size:13.5px;font-weight:700} .sect small{font-size:12.5px;color:var(--ink3)}
 .th{position:relative;display:block;width:76px;height:76px;border-radius:20px;flex:none} .th>svg{width:100%;height:100%;display:block} .th.s{width:46px;height:46px;border-radius:15px} .th.xs{width:40px;height:40px;border-radius:13px} .th.xl{width:92px;height:92px;border-radius:50%} .th .rk{position:absolute;left:-5px;top:-5px;min-width:24px;height:24px;border-radius:99px;display:grid;place-items:center;background:var(--g);color:#fff;font-size:13px;font-weight:800;box-shadow:0 0 0 2.5px #fff}
 .list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 16px 20px} .find-list{padding-bottom:78px}
 .card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 14px;align-items:center;width:100%;padding:12px 16px 12px 12px;border-radius:24px;background:#fff;box-shadow:var(--sh1);transition:transform .3s var(--e),box-shadow .3s;animation:up .5s var(--e) backwards;animation-delay:calc(min(var(--n),8)*38ms)} .card:active{transform:scale(.982)} .card[aria-current]{box-shadow:0 0 0 2px var(--g),var(--sh2)}
@@ -39,6 +39,8 @@ body[data-view=mobile] .dev{left:50%;margin-left:-198px} body[data-view=mobile] 
 .app{overflow:clip}
 .btn[aria-busy=true]{opacity:.72;pointer-events:none}
 .st.none{padding:0 10px;color:var(--ink2);background:#EDF1EC}
+.top .look{height:46px;margin-top:10px;padding:0 6px 0 14px;border-radius:16px} .look input{min-width:0;border:0;background:none;outline:0;font-size:15px} .look input::-webkit-search-cancel-button{display:none} .look button{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;color:var(--ink3)} .look button svg{width:16px} .look input:placeholder-shown+button{display:none} .gap{display:block;height:78px}
+.btn.more{margin:8px 0}
 
 .chat{padding:2px 0 14px} .hi{padding:8px 22px 14px}
 .hi h2,.ask1 h2{font-size:22px;font-weight:800;letter-spacing:-.05em;line-height:1.35} .hi p,.ask1 p{color:var(--ink2);font-size:14px;margin-top:3px}
@@ -140,14 +142,14 @@ dl{display:grid;gap:9px;font-size:13.5px} dl>div{display:grid;grid-template-colu
 .rail{position:absolute;left:0;right:0;bottom:66px;display:flex;gap:10px;overflow-x:auto;padding:10px 16px 14px;scroll-snap-type:x mandatory;scrollbar-width:none} .rail .card{flex:none;width:320px;align-self:end;scroll-snap-align:center;box-shadow:var(--sh2)} .rail .card[aria-current]{box-shadow:0 0 0 2px var(--g),var(--sh2)}
 .mapm .att{bottom:134px;right:12px} .mapm .rail{bottom:4px} .mapm .nomap{bottom:16px} .fab.onmap{left:16px;margin:0;width:auto;height:38px;bottom:132px;padding:0 15px 0 12px;font-size:13px}
 @media(max-height:720px){.mapm .rail{padding-top:4px} .mapm .rail .th{width:58px;height:58px;border-radius:16px} .mapm .rail .card{padding:9px 12px 9px 9px} .fab.onmap{bottom:120px} .mapm .att{bottom:112px} .mapm .zm button:last-child{display:none}}
-.mcats{position:absolute;left:0;right:0;top:60px;display:flex;gap:7px;overflow-x:auto;padding:4px 12px 12px;scrollbar-width:none} .mcats::-webkit-scrollbar{display:none} .mcats button{flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 13px 0 5px;border-radius:99px;background:#fffffff5;box-shadow:var(--sh1);font-size:13px;font-weight:650;color:var(--ink2);transition:background .2s,color .2s} .mcats .th{width:27px;height:27px;border-radius:50%} .mcats [aria-pressed=true]{background:var(--g);color:#fff}
+.mcats{position:absolute;left:0;right:0;top:60px;display:flex;gap:7px;overflow-x:auto;padding:4px 12px 12px;scrollbar-width:none} .mcats[hidden]{display:none} .mcats::-webkit-scrollbar{display:none} .mcats button{flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 13px 0 5px;border-radius:99px;background:#fffffff5;box-shadow:var(--sh1);font-size:13px;font-weight:650;color:var(--ink2);transition:background .2s,color .2s} .mcats .th{width:27px;height:27px;border-radius:50%} .mcats [aria-pressed=true]{background:var(--g);color:#fff}
 .mapm .zm{position:absolute;right:12px;top:112px} .mapm .zm button{width:40px;height:40px} .mapm .zm span{border-radius:15px}
 .nomap{position:absolute;left:16px;right:16px;bottom:80px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:22px;background:#fff;box-shadow:var(--sh2)} .nomap b{display:block;font-size:15px;font-weight:750} .nomap small{font-size:13px;color:var(--ink3)} .nomap .btn{flex:none}
 
 /* wide.css: 웹의 넓은 지도 */
 .wide{position:absolute;inset:0} .mapfull{position:absolute;inset:0} .hud{position:absolute;inset:0;pointer-events:none} .hud>*{position:absolute;pointer-events:auto}
 .lg{left:var(--left);top:26px;display:flex;gap:4px;padding:5px;border-radius:99px;background:#fffffff2;box-shadow:var(--sh2);transition:left .5s var(--e)}
-.lg button{display:flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:99px;font-size:13.5px;font-weight:600;white-space:nowrap;transition:background .2s,opacity .2s} .lg button:hover{background:var(--bg)} .lg i{width:10px;height:10px;border-radius:50%;background:var(--g)} .lg .check i{background:var(--a-p)} .lg .no i{background:var(--r-p)} .lg b{font-weight:800} .lg .off{color:var(--ink3)} .lg .off i{opacity:.45}
+.lg button{display:flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:99px;font-size:13.5px;font-weight:600;white-space:nowrap;transition:background .2s,opacity .2s} .lg button:hover{background:var(--bg)} .lg button[aria-pressed=true]{background:var(--ink);color:#fff} .lg i{width:10px;height:10px;border-radius:50%;background:var(--g)} .lg .check i{background:var(--a-p)} .lg .no i{background:var(--r-p)} .lg b{font-weight:800} .lg .off{color:var(--ink3)} .lg .off i{opacity:.45}
 .zm{right:26px;top:26px;display:grid;gap:10px} .zm button{width:46px;height:46px;display:grid;place-items:center;color:var(--ink2);transition:background .2s} .zm>button,.zm>span{border-radius:17px;background:#fffffff2;box-shadow:var(--sh2);overflow:hidden} .zm>button{color:var(--b)} .zm>button.on{background:var(--b);color:#fff} .zm span{display:grid} .zm span button+button{box-shadow:0 -1px 0 var(--line)} .zm button:hover{background:var(--bg)} .zm>button.on:hover{background:var(--b-d)}
 .strip{left:var(--left);right:26px;bottom:26px;animation:up .5s .1s var(--e) backwards} .strip h3{display:inline-block;margin:0 0 10px;padding:6px 14px;border-radius:99px;background:#fffffff2;box-shadow:var(--sh1);font-size:13.5px;font-weight:750}
 .mr{--m:linear-gradient(90deg,#000 calc(100% - 70px),#0000);display:flex;gap:10px;overflow-x:auto;padding:4px 30px 14px 4px;margin:0 -26px -14px -4px;scrollbar-width:none;-webkit-mask:var(--m);mask:var(--m)}
@@ -186,9 +188,9 @@ const DATA = {
     {
       id: 's02', name: '정든소문난순대국', cat: '한식', status: 'ok', last: '2026-12-21',
       addr: '시흥대로123길 24', lat: 37.470861, lon: 126.897196, check: '확인',
-      main: '순대국', price: null, ref: null,
-      menus: [{ name: '순대국', price: null }],
-      src: '교육생 제보 12/21', tags: ['국물'], alias: ['정든소문난', '정든순대국'], note: '',
+      main: '순대국', price: null, ref: 10000,
+      menus: [{ name: '순대국(보통)', price: 10000 }, { name: '순대국정식(보통)', price: 12000 }, { name: '순대국(일반)', price: 11000 }, { name: '순대 1인분', price: 8000 }, { name: '순대국(특)', price: 13000 }, { name: '순대국정식(특)', price: 13000 }, { name: '술국(소)', price: 13000 }, { name: '술국(대)', price: 17000 }, { name: '머리고기', price: 20000 }, { name: '편육', price: 20000 }, { name: '오소리감투', price: 20000 }, { name: '순대볶음(소)', price: 25000 }, { name: '순대볶음(대)', price: 30000 }, { name: '곱창볶음(소)', price: 25000 }, { name: '곱창볶음(대)', price: 30000 }, { name: '곱창전골(소)', price: 25000 }, { name: '곱창전골(대)', price: 30000 }, { name: '모듬안주', price: 30000 }],
+      src: '카카오맵 12/31', tags: ['국물'], alias: ['정든소문난', '정든순대국'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },
@@ -204,9 +206,9 @@ const DATA = {
     {
       id: 's04', name: '빨간불 쭈꾸미', cat: '한식', status: 'ok', last: '2026-12-21',
       addr: '시흥대로 399, 시티렉스 1층 119호', lat: 37.469427, lon: 126.897467, check: '확인',
-      main: '쭈꾸미', price: null, ref: null,
-      menus: [],
-      src: '-', tags: ['매콤'], alias: ['빨간불쭈꾸미', '빨간불'], note: '',
+      main: '쭈꾸미', price: null, ref: 15000,
+      menus: [{ name: '쭈꾸미 1인분', price: 15000 }, { name: '쭈새우 1인분', price: 15000 }, { name: '쭈삼겹 1인분', price: 16000 }, { name: '쭈삼새 1인분', price: 17000 }, { name: '뜨끈한어묵탕', price: 7000, side: true }, { name: '쫄깃한입만두', price: 4000, side: true }, { name: '계란후라이 4개', price: 4000, side: true }, { name: '셀프주먹밥', price: 4000, side: true }],
+      src: '카카오맵 12/31', tags: ['매콤'], alias: ['빨간불쭈꾸미', '빨간불'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },
@@ -232,8 +234,8 @@ const DATA = {
       id: 's07', name: '수앤지 김밥천국', cat: '분식', status: 'ok', last: '2026-12-21',
       addr: '시흥대로138길 10-6', lat: 37.472468, lon: 126.899102, check: '확인',
       main: '김밥·분식', price: null, ref: null,
-      menus: [],
-      src: '-', tags: [], alias: ['수앤지김밥천국', '수앤지'], note: '',
+      menus: [{ name: '김밥', price: null }, { name: '돈까스', price: null }, { name: '김치찌개', price: null }, { name: '치즈돈까스', price: null }, { name: '고구마돈까스', price: null }, { name: '카레돈까스', price: null }, { name: '돈까스셋트', price: null }, { name: '치즈김밥', price: null }, { name: '크래미김밥', price: null }, { name: '고추김밥', price: null }, { name: '샐러드김밥', price: null }, { name: '김치김밥', price: null }, { name: '참치김밥', price: null }, { name: '날치알김밥', price: null }, { name: '더블치즈김밥', price: null }, { name: '돈까스김밥', price: null }, { name: '불고기김밥', price: null }, { name: '와사비참치김밥', price: null }, { name: '김치참치김밥', price: null }, { name: '와사비크래미김밥', price: null }, { name: '키토김밥', price: null }, { name: '땡초참치김밥', price: null }, { name: '치즈참치김밥', price: null }, { name: '고기만두', price: null }, { name: '떡만두', price: null }, { name: '라면', price: null }, { name: '얼큰라면', price: null }, { name: '만두라면', price: null }, { name: '짬뽕라면', price: null }, { name: '제육덮밥', price: null }, { name: '오징어덮밥', price: null }, { name: '김치덮밥', price: null }, { name: '참치덮밥', price: null }, { name: '된장찌개', price: null }, { name: '부대찌개', price: null }, { name: '참치찌개', price: null }, { name: '청국장', price: null }, { name: '순두부', price: null }, { name: '육개장', price: null }, { name: '북엇국', price: null }, { name: '떡국', price: null }, { name: '뚝배기불고기', price: null }, { name: '비빔밥', price: null }, { name: '오므라이스', price: null }, { name: '김치볶음밥', price: null }, { name: '참치김치볶음밥', price: null }, { name: '햄야채볶음밥', price: null }, { name: '우동', price: null }, { name: '쫄면', price: null }, { name: '잔치국수', price: null }, { name: '비빔국수', price: null }, { name: '야채비빔국수', price: null }, { name: '칼국수', price: null }, { name: '얼큰칼국수', price: null }, { name: '김치칼국수', price: null }, { name: '수제비', price: null }, { name: '얼큰수제비', price: null }, { name: '김치수제비', price: null }, { name: '물냉면', price: null }, { name: '비빔냉면', price: null }, { name: '야채비빔냉면', price: null }, { name: '날치알주먹밥', price: null }, { name: '불고기주먹밥', price: null }, { name: '김치주먹밥', price: null }, { name: '크래미샐러드', price: null }],
+      src: '카카오맵 12/31', tags: [], alias: ['수앤지김밥천국', '수앤지'], note: '',
       no: 0,
       log: [{ date: '2026-12-21', text: '비플식권으로 결제한 매장 목록에 있음' }]
     },
@@ -339,18 +341,18 @@ const DATA = {
     {
       id: 's19', name: '소공동뚝배기집', cat: '한식', status: 'ok', last: '2026-12-22',
       addr: '두산로 70, 지하1층 T-L122호', lat: 37.469028, lon: 126.895617, check: '추정',
-      main: '뚝배기', price: null, ref: null,
-      menus: [],
-      src: '-', tags: [], alias: ['소공동뚝배기', '소공동'], note: '',
+      main: '뚝배기', price: null, ref: 8900,
+      menus: [{ name: '소공동순두부', price: 8900 }, { name: '불고기뚝배기', price: 11900 }, { name: '특해물순두부', price: 10900 }, { name: '특버섯순두부', price: 9900 }, { name: '청국장', price: 9900 }, { name: '소공동순두부 계란말이 정식', price: 13500 }, { name: '소공동순두부(특) 계란말이 정식', price: 14900 }, { name: '청국장 계란말이 정식', price: 14900 }, { name: '콩비지 계란말이 정식', price: 14900 }, { name: '특버섯순두부 계란말이 정식', price: 15500 }, { name: '김치찌개 계란말이 정식', price: 15500 }, { name: '특해물순두부 계란말이 정식', price: 15900 }, { name: '차돌순두부 계란말이 정식', price: 15900 }, { name: '차돌짬뽕순두부 계란말이 정식', price: 15900 }, { name: '불고기뚝배기 계란말이 정식', price: 15900 }, { name: '스페셜순두부 계란말이 정식', price: 18500 }, { name: '직화구이 2인 세트', price: 20900 }, { name: '계란말이 2인 세트', price: 28900 }],
+      src: '카카오맵 배달 메뉴 12/31', tags: [], alias: ['소공동뚝배기', '소공동'], note: '',
       no: 0,
       log: [{ date: '2026-12-22', text: '디스코드에 맛있었다는 글이 올라옴. 비플페이로 결제한 곳으로 봄' }]
     },
     {
       id: 's20', name: '북창동순두부 독산점', cat: '한식', status: 'check', last: '',
-      addr: '', lat: null, lon: null, check: '모름',
+      addr: '시흥대로123길 14, 1층', lat: 37.470492, lon: 126.897265, check: '확인',
       main: '순두부찌개와 솥밥', price: 12000, ref: null,
-      menus: [{ name: '순두부찌개와 솥밥', price: 12000 }],
-      src: '교육생 제보', tags: ['국물'], alias: ['북창동순두부', '북창동'], note: '메뉴 제보만 있고 결제 여부는 없어요',
+      menus: [{ name: '순두부찌개와 솥밥', price: 12000 }, { name: '북창동순두부', price: 12000 }, { name: '소고기순두부', price: 12000 }, { name: '김치순두부', price: 12000 }, { name: '햄치즈순두부', price: 12000 }, { name: '콩비지순두부', price: 12000 }, { name: '해물순두부', price: 12500 }, { name: '통영굴순두부', price: 12500 }, { name: '소곱창순두부', price: 13000 }, { name: '청국장순두부', price: 13000 }],
+      src: '카카오맵과 다이닝코드 12/31', tags: ['국물'], alias: ['북창동순두부', '북창동'], note: '',
       no: 0,
       log: [{ date: '', text: '순두부찌개와 솥밥 12,000원 (결제 여부 언급 없음)' }]
     }
@@ -486,13 +488,16 @@ const Rules = (() => {
     return '가격 미확인';
   };
 
-  const menuText = (s) => {
+  const menuText = (s, want) => {
     if (!s.menus || s.menus.length === 0) {
       return s.main ? s.main + ', 메뉴 미확인' : '메뉴 미확인';
     }
-    const names = s.menus.slice(0, 3).map(m => m.name);
-    return names.join(', ');
+    return menuList(s, want).slice(0, 3).map(m => m.name).join(', ');
   };
+  // 찾는 메뉴, 식권 금액 안의 메뉴, 나머지 순서로 늘어놓는다. side는 곁들이는 메뉴
+  const menuList = (s, want, most = 12000) => { const at = m => (want && eats(m.name, want) ? 0 : 2) + (m.side || m.price > most ? 1 : 0); return (s.menus || []).map((m, i) => [m, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(x => x[0]); };
+  // 찾는 메뉴 하나. 여럿이면 식권 금액 안의 것부터 본다
+  const menuHit = (s, want, most = 12000) => { const L = (s.menus || []).filter(m => !m.side && eats(m.name, want)); return L.find(m => m.price && m.price <= most) || L.find(m => !m.price) || L[0]; };
 
   const when = (s) => {
     if (s.status === 'no') {
@@ -634,7 +639,14 @@ const Rules = (() => {
   ];
 
   const SHORT = { 평냉: '평양냉면', 비냉: '비빔냉면', 김찌: '김치찌개', 된찌: '된장찌개' }; // 줄여 부르는 메뉴
-  const longMenu = t => String(t || '').replace(/평냉|비냉|김찌|된찌/g, x => SHORT[x]);
+  // 흔히 다르게 적는 음식 이름을 한 가지로 맞춘다. 맥에서 풀려 들어온 글자(ㅉㅜ)도 먼저 한 글자로 합친다
+  const SPELL = [
+    [/[쭈주쮸][꾸구]미/g, '쭈꾸미'], [/쭈삼/g, '쭈꾸미'], [/낚지/g, '낙지'], [/순댓국/g, '순대국'], [/(김치|된장|부대|순두부|두부|고추장|동태|참치|비지)\s?찌게/g, '$1찌개'], [/육계장/g, '육개장'],
+    [/돈\s?(?:까쓰|카츠|가츠|까츠|가스|까스)/g, '돈까스'], [/자장면/g, '짜장면'], [/(^|[^간가-힣])짜장(?!면|밥|범벅|라면)/g, '$1짜장면'], [/떡\s?(?:볶기|뽁이|뽁기|복이|볶이)/g, '떡볶이'], [/물냉(?!면)/g, '물냉면'], [/칼국시/g, '칼국수'], [/뚝불(?!고기)/g, '뚝배기불고기'],
+    [/콜드\s?브루/g, '콜드 브루'], [/스시/g, '초밥'], [/크로와상/g, '크루아상'], [/(^|[^가-힣]|인도|치킨|비프)커리(?!큘럼|어)/g, '$1카레'],
+  ];
+  const tidy = t => SPELL.reduce((r, [rx, to]) => r.replace(rx, to), String(t || '').normalize('NFC'));
+  const longMenu = t => tidy(t).replace(/평냉|비냉|김찌|된찌/g, x => SHORT[x]);
   const nameRx = n => { const l = [...n.replace(/\s/g, '')].map(c => c.replace(/[.*+?^${}()|[\]\\]/, '\\$&')); return new RegExp(l.join(l.length > 3 ? '\\s*' : ''), 'i'); };
   const readMenu = (text, store) => {
     if (!text) return '';
@@ -687,7 +699,7 @@ const Rules = (() => {
   const AWAY = new RegExp('((?:[가-힣A-Za-z0-9]+(?:이랑|랑|하고|과|와)\\s+)*(?:(?:매운|매콤한|얼큰한|칼칼한)\\s+)?)' + THING + '(?:말고|말구|빼고|빼줘|제외하고|제외|싫\\S*|없는|없이|못\\s*먹\\S*|안\\s*먹(?:어요|는|고|습|음)\\S*|알[레러][르]?[기지]\\S*|질[려렸]\\S*|물[려렸]\\S*|지[겨긋]\\S*|안\\s*(?:들어[가간갈]\\S*|든|넣\\S*)|(?:한\\s*\\S{1,3}도|하나도|전혀|아예|조금도)\\s*(?:안|없)\\S*(?:\\s*(?:든|들어\\S*|넣\\S*))?|(?:이제|오늘은|오늘)?\\s*(?:그만\\S*|됐(?:고|어|다|습|으)\\S*|패스\\S*|사양\\S*|질리도록)|(?:어제|그제|그저께|아까|방금|아침에|맨날|매일)\\S*\\s+먹(?:었|어서|은|는)\\S*|먹으면\\s*(?:배|속|탈|안)\\S*(?:\\s*(?:아프|아파|아픈|쓰리|쓰려|나|돼|되)\\S*)?)|(?:안|덜)\\s*((?:매운|매콤|맵)[가-힣]*)|(맵|매콤하)지\\s*(?:않|안)[가-힣]*', 'g');
   const HAD = new RegExp('(?:어제|엊그제|그제|그저께|아까|방금|아침에|맨날|매일|계속)\\S*\\s+(?:점심에?\\s+|저녁에?\\s+)?' + THING.replace('이|가)', '이|가|만|도)') + '(?:먹(?:었|어서|은)|마(?:셨|셔서|신))\\S*', 'g'); // '어제 순대국 먹었는데'는 오늘은 다른 것을 찾는 말
   const splitAway = text => {
-    const off = [], want = String(text || '').replace(HAD, (m, a) => { off.push(a); return ' '; }).replace(AWAY, (m, more, a, b, c) => { if (/시간|상관|부담|(?:^|\s)돈\s*없/.test(m)) return m; off.push(...(more || '').split(/(?:이랑|랑|하고|과|와)?\s+/).filter(Boolean), a || '매콤'); return ' '; }); // '시간 없는데'는 빨리 먹고 싶다는 말이고, '상관없는데'와 '부담 없는'은 빼 달라는 말이 아니다
+    const off = [], want = tidy(text).replace(HAD, (m, a) => { off.push(a); return ' '; }).replace(AWAY, (m, more, a, b, c) => { if (/시간|상관|부담|(?:^|\s)돈\s*없/.test(m)) return m; off.push(...(more || '').split(/(?:이랑|랑|하고|과|와)?\s+/).filter(Boolean), a || '매콤'); return ' '; }); // '시간 없는데'는 빨리 먹고 싶다는 말이고, '상관없는데'와 '부담 없는'은 빼 달라는 말이 아니다
     return { off, want };
   };
   // 운영 화면에서 확인해 배운 말(words)과 아는 가게 이름(names). 새 상태를 받을 때마다 넣는다
@@ -696,7 +708,7 @@ const Rules = (() => {
   let BOOK = { words: [], names: [], plain: bare };
   const long = f => (a, b) => f(b).length - f(a).length;
   const know = ({ words = [], names = [], plain = bare }) => { BOOK = { words: [...words].sort(long(x => x.word)), names: [...new Set(names)].sort(long(x => x)), plain }; };
-  const taught = text => BOOK.words.filter(x => !/^store:/.test(x.means)).reduce((r, x) => nameRx(x.word).test(r.text) ? { text: r.text.replace(nameRx(x.word), ' '), got: [...r.got, x.means] } : r, { text: String(text || ''), got: [] });
+  const taught = raw => BOOK.words.filter(x => !/^store:/.test(x.means)).reduce((r, x) => nameRx(x.word).test(r.text) ? { text: r.text.replace(nameRx(x.word), ' '), got: [...r.got, x.means] } : r, { text: tidy(raw), got: [] });
   const nameIn = t => BOOK.names.find(n => BOOK.plain(t).includes(n)); // '롯데리아 말고'의 롯데리아
   const named = (s, n) => BOOK.names.includes(n) && [s.name, ...(s.alias || [])].some(a => BOOK.plain(a).includes(n));
 
@@ -707,20 +719,21 @@ const Rules = (() => {
   };
 
   // 아직 파는 가게를 모르지만 자주 찾는 메뉴. 추천 질문에서만 읽고, 비슷한 다른 음식을 대신 고르지 않는다
-  const MORE = /치맥|마라샹궈|마라탕|탕수육|피자(?!\s*빵)|파스타|스파게티|스테이크|리[조소]또|치킨(?!\s*버거)|닭강정|닭갈비|찜닭|닭발|삼겹살|갈비찜|족발|보쌈|곱창|막창|샤브샤브|쌀국수|라멘|마제소바|소바|텐동|규동|회덮밥|연어덮밥|오므라이스|카레|만두|돈가스|추어탕|매운탕|알탕|타코(?!야끼)|부리또|케밥|포케|생선구이|고등어|갈치조림|코다리|김치찜|아[구귀]찜|해물찜|닭볶음탕|닭도리탕|닭한마리|닭갈비|백숙|오리고기|장어|육회|수육|쌈밥|보리밥|솥밥|한정식|뷔페|청국장|동태탕|내장탕|콩국수|쫄면|라볶이|밀면|막국수|메밀|[모메]밀국수|모밀|잔치국수|가츠동|돈부리|타코야끼|양꼬치|훠궈|팟타이|똠얌꿍|브런치|오믈렛|토스트|핫도그/;
+  const MORE = /치맥|마라샹궈|마라탕|탕수육|피자(?!\s*빵)|파스타|스파게티|스테이크|리[조소]또|치킨(?!\s*버거)|닭강정|닭갈비|찜닭|닭발|삼겹살|갈비찜|족발|보쌈|곱창|막창|샤브샤브|쌀국수|라멘|마제소바|소바|텐동|규동|회덮밥|연어덮밥|오므라이스|카레|만두|돈가스|추어탕|매운탕|알탕|타코(?!야끼)|부리또|케밥|포케|생선구이|고등어|갈치조림|코다리|김치찜|아[구귀]찜|해물찜|닭볶음탕|닭도리탕|닭한마리|닭갈비|백숙|오리고기|장어|육회|수육|쌈밥|보리밥|솥밥|한정식|뷔페|청국장|동태탕|내장탕|콩국수|쫄면|라볶이|밀면|막국수|메밀|[모메]밀국수|모밀|잔치국수|가츠동|돈부리|타코야끼|양꼬치|훠궈|팟타이|똠얌꿍|브런치|오믈렛|토스트|핫도그|오징어|뚝배기불고기|뚝배기|두부김치|두루치기|목살|연어|물회|참치|필라프|카르보나라|까르보나라|(?:전복|호박|야채|팥|소고기|쇠고기|잣|녹두)죽|탕후루|대창|조개구이|월남쌈|똠[얌양]꿍|분짜|나시고랭|감바스|뇨끼|파히타|호떡|붕어빵|랍스터|대게|북경오리|카푸치노|마[끼키]아또/;
   // 여러 음식을 묶어 부르는 말. 글자가 같은 메뉴가 아니라 그 묶음에 드는 메뉴와 가게를 찾는다. 질문에서 읽는 말, 메뉴나 가게 이름에서 찾는 말, 빼 달라고 할 때 더 빼는 말 순서다
   const KINDS = [
     ['갈비', /갈비(?!탕|찜|만두)|갈빗집/, /^(?!.*닭갈비).*갈비(?!탕)/],
-    ['고기', /(?:^|[^물])고기(?!\s?(?:국|탕|죽)|[가-힣]*[죽밥면탕국찜])|고깃집/, /^(?!리아|.*(?:버거|도시락|토스트|죽$)).*(?:고기|고깃|삼겹|갈비(?!탕)|제육|숯불|정육|한우(?!물|국밥)|수육|보쌈|족발|목살|스테이크)/, /순대|곰탕|육개장|해장국|설렁탕|감자탕|돈[까가]스|카츠|버거|불고기|닭|치킨|함박|쇠고기|도시락/],
+    ['고기', /한우(?!물)|(?:^|[^물])고기(?!\s?(?:국|탕|죽)|[가-힣]*[죽밥면탕국찜])|고깃집/, /^(?!리아|.*(?:버거|도시락|토스트|죽$)).*(?:고기|고깃|삼겹|갈비(?!탕)|제육|숯불|정육|한우(?!물|국밥)|수육|보쌈|족발|목살|스테이크)/, /순대|곰탕|육개장|해장국|설렁탕|감자탕|돈[까가]스|카츠|버거|불고기|닭|치킨|함박|쇠고기|도시락/],
     ['해물', /해물|해산물/, /^(?!리아).*(?:해물|해산물|[쭈주]꾸미|낙지|오징어|문어|조개|꽃게|아[구귀]찜|동태|수산|회덮밥|횟집|회집)/, /새우|짬뽕|초밥|생선|알탕|매운탕/],
     ['생선', /(?:^|[^가-힣])생선(?!\s?[까가커])/, /생선|고등어|갈치|삼치|동태|명태|코다리|매운탕|연어|초밥|회덮밥|횟집|회집/],
     ['밀가루', /밀가루|글루텐/, /밀가루/, /국수|면(?!옥)|우동|라면|짬뽕|짜장|파스타|스파게티|수제비|만두|빵|버거|토스트|샌드|피자|돈[까가]스|카츠|튀김|도[너넛]|와플|케[이익]크|쿠키/],
-    ['맥주', /맥주|술집|호프집/, /^(?!.*커피).*(?:맥주|호프|비어|포차|주점)/],
+    ['전', /(?:파|김치|감자|부추|해물|녹두|육|모둠)전(?![가-힣])|빈대떡|부침개|^\s*전(?=\s*(?:추천|맛집|집|먹고\s*싶|$))/, /(?:파|김치|감자|부추|해물|녹두|육|모둠)전(?![가-힣])|빈대떡|부침/],
+    ['맥주', /맥주|술집|호프집|소주|막걸리|안주/, /^(?!.*커피).*(?:맥주|호프|비어|포차|주점)/],
     ['샐러드', /다이어트|채식|비건/, /샐러드|포케/],
     ['가벼운 음식', /가볍게|가벼운\s*(?:거|것|걸|게|음식|메뉴|요리|점심|저녁|식사|한\s*끼)/, /샐러드|포케|샌드위치|토스트|김밥|죽(?![가-힣])/],
     ['시원한 음식', /살얼음|(?:시원한|차가운)\s*(?:거|것|걸|게|음식|메뉴|요리|점심|면)/, /^(?!.*마제).*(?:냉면|막국수|밀면|콩국수|소바|메밀|[모메]밀|물회)/],
   ];
-  const kindOf = n => KINDS.find(x => x[0] === n), eats = (name, n, off) => { const k = kindOf(n), t = String(name).replace(/\s/g, ''); return k ? k[2].test(t) || Boolean(off && k[3] && k[3].test(t)) : String(name).includes(n); }; // 메뉴나 가게 이름이 찾는 음식에 드는지
+  const kindOf = n => KINDS.find(x => x[0] === n), eats = (name, n, off) => { const k = kindOf(n), t = String(name).replace(/\s/g, ''); return k ? k[2].test(t) || Boolean(off && k[3] && k[3].test(t)) : tidy(name).replace(/수육(?=개장)|짬뽕(?=라면|순두부)/g, '').includes(n); }; // 메뉴나 가게 이름이 찾는 음식에 드는지
   const EITHER = /(?:이?나|거나|또는|아니면|혹은)\s/; // '피자나 햄버거'처럼 하나만 맞아도 되는 말
   const moreMenu = text => (((text || '').match(MORE) || [''])[0]).replace('돈가스', '돈까스').replace('치맥', '치킨');
 
@@ -731,7 +744,7 @@ const Rules = (() => {
     if (!raw) return { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
     const result = { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
     let { text, got } = taught(raw);
-    text = text.replace(/사탕|설탕|목욕탕/g, ' ').replace(/가정식/g, '집밥').replace(SICK, ' 죽 '); // '설탕'의 '탕'은 국물이 아니다
+    text = text.replace(/사탕|설탕|목욕탕|허탕/g, ' ').replace(/가정식/g, '집밥').replace(SICK, ' 죽 '); // '설탕'의 '탕'은 국물이 아니다
 
     // dist: 적은 숫자를 그대로 쓴다. 걸어서 몇 분은 거리로 바꾼다
     const far = text.match(DIST), walk = text.match(WALK);
@@ -831,7 +844,7 @@ const Rules = (() => {
   // ── 5) recommend(stores, origin, cond, { seed, page, only }) ──────
   // 빼 달라고 한 것과 찾는 종류, 메뉴, 특징에 맞는 가게인지
   const fits = (s, q) => {
-    const tags = s.tags || [], menus = s.menus || [], has = (n, off) => menus.some(m => eats(m.name, n, off)) || Boolean(s.main && eats(s.main, n, off));
+    const tags = s.tags || [], menus = (s.menus || []).filter(m => !m.side), has = (n, off) => menus.some(m => eats(m.name, n, off)) || Boolean(s.main && eats(s.main, n, off));
     if (q.not.some(n => s.cat === n || tags.includes(n) || has(n, true) || named(s, n))) return false;
     if (q.meal && !q.cat && !q.menu && groupOf(s) > 1) return false;
     return (!q.cat || s.cat === q.cat) && (!q.menu || has(q.menu)) && q.words.every(w => tags.includes(w));
@@ -872,7 +885,7 @@ const Rules = (() => {
     const withinBudget = nearList.filter(s => {
       if (q.menu) {
         // 해당 메뉴의 가격을 본다 (메뉴 이름에 q.menu가 포함돼 있으면 매칭)
-        const menuItem = (s.menus || []).find(m => eats(m.name, q.menu));
+        const menuItem = menuHit(s, q.menu, q.budget);
         const p = menuItem ? menuItem.price : null;
         if (p == null) return true; // 모르면 통과
         return p <= q.budget;
@@ -901,7 +914,7 @@ const Rules = (() => {
 
       if (q.menu) {
         // 메뉴 이름에 q.menu가 포함돼 있으면 그 메뉴 이름으로 표시
-        const menuItem = (s.menus || []).find(m => eats(m.name, q.menu));
+        const menuItem = menuHit(s, q.menu, q.budget);
         if (menuItem) {
           const last = menuItem.name.charCodeAt(menuItem.name.length - 1) - 44032;
           whyParts.push('메뉴에 ' + menuItem.name + (last >= 0 && last < 11172 && last % 28 ? '이' : '가') + ' 있어요');
@@ -916,12 +929,12 @@ const Rules = (() => {
         whyParts.push('빨리 나온다는 제보');
       }
       if (q.words.includes('매콤')) {
-        const spicyMenu = (s.menus || []).find(m => eats(m.name, q.menu)) || null;
+        const spicyMenu = menuHit(s, q.menu, q.budget) || null;
         whyParts.push('매콤한 메뉴(' + (spicyMenu ? spicyMenu.name : s.main) + ')');
       }
       // 가격 조각
       if (q.menu) {
-        const menuItem = (s.menus || []).find(m => eats(m.name, q.menu));
+        const menuItem = menuHit(s, q.menu, q.budget);
         if (menuItem && menuItem.price != null) {
           whyParts.push(s.price != null ? won(menuItem.price) + '이라 식권 안에서 결제' : '참고 가격 ' + won(menuItem.price));
         } else if (s.price != null) {
@@ -1048,7 +1061,8 @@ const Rules = (() => {
   };
 
   // ── 6) readReport(text, stores) ──────────────────────────────────
-  const readReport = (text, stores) => {
+  const readReport = (raw, stores) => {
+    const text = String(raw || '').normalize('NFC');
     if (!text) return { store: null, name: '', result: 'check', sure: true, menu: '', price: null };
 
     // store 찾기: name과 alias 중 가장 긴 이름 매칭. 네 글자부터는 띄어쓰기가 달라도 찾는다
@@ -1126,12 +1140,15 @@ const Rules = (() => {
   // Solar에 물을 추천 질문: 모르는 말이 있거나, 빼 달라는 말이 있을 때. 빼 달라는 말은 규칙이 거꾸로 읽기 쉬워 한 번 더 읽힌다
   const needCondition = text => Boolean(whyNot(text)) || splitAway(text).off.length > 0;
   const josa = (w, a, b) => w + (ends(w) ? a : b);
+  // 질문에 적은 음식 이름. '돼지국밥'을 '국물'로만 읽고 다른 음식을 고르지 않게 통째로도 찾아본다
+  const DISH = /^[가-힣]{1,7}(?:국밥|탕|찌개|전골|볶음|구이|조림|찜|덮밥|비빔밥|볶음밥|주먹밥|김밥|초밥|국수|우동|냉면|라면|만두|까스|버거|피자|파스타|떡볶이|순두부|불고기|정식|라떼|토스트|샐러드|케이크|죽|떡|빵|짬뽕|튀김|갈비|스테이크|커피)$|^(?:순대|육회|쫄면|케이크|와플|빙수|마카롱|아이스크림|도넛|베이글|크루아상|스콘|스무디|에이드|튀김|떡국|북엇국|미역국|순두부|두부|수육|술국|라볶이|삼각김밥|컵라면|쌀국수|청국장|뼈해장국|뼈다귀해장국|간짜장|요거트|크로플)$/;
+  const dishes = text => splitAway(text).want.split(/[\s,.!?~]+/).map(w => stem(w).replace(/(?:맛집|전문점|집)$/, '')).filter(w => DISH.test(w) && !nameIn(w) && !/빵빵|생일|회식|가정식|일정식/.test(w));
   // 규칙도 Solar도 다 읽지 못했을 때 알리는 말. 읽었으면 빈 글자
   const missed = (text, c) => {
     const none = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length && !(c.by === 'Solar' && (c.cheap || c.near)), no = text && whyNot(text);
     if (!no || (c.by === 'Solar' && !none)) return '';
     const what = no.words.length ? `${josa('‘' + no.words.slice(0, 3).join(', '), '’은', '’는')} 아직 모르는 말이라` : none ? '이 말은 읽지 못해' : '읽지 못한 말이 있어';
-    return none ? `${what} 가까운 곳을 보여 드려요. 음식 이름으로 다시 적어 보세요.` : `${what} 읽은 조건으로만 골랐어요.`;
+    return none ? `${what} 맞는 곳을 찾지 못했어요. 음식 이름으로 다시 적거나 조건 없이 골라 보세요.` : `${what} 읽은 조건으로만 골랐어요.`;
   };
   const PAYTALK = /결제|비플|식권|페이|계산|카드|긁|됐|되|돼|된|안\s|못|거부|받/;
   const EATTALK = /먹|맛|추천|좋(았|아)|만족|든든|배부|친절|후기|다녀|갔다/;
@@ -1175,7 +1192,7 @@ const Rules = (() => {
     won, md, meters, walkMin, distText,
     priceOf, usable, zeroOnly, priceText, menuText, when,
     readPrice, readMenu, toCondition,
-    recommend, fits, broad, FLAGS, readReport, reflect, needCondition, needReport, talks, isKind: n => Boolean(kindOf(n)), away: text => splitAway(text).off.length > 0, whyNot, missed, wishes, eats, PLACE, longMenu, nameRx, know, josa,
+    recommend, fits, broad, FLAGS, readReport, reflect, needCondition, needReport, talks, isKind: n => Boolean(kindOf(n)), away: text => splitAway(text).off.length > 0, whyNot, missed, dishes, tidy, menuList, menuHit, wishes, eats, PLACE, longMenu, nameRx, know, josa,
   };
 })();
 
@@ -1184,7 +1201,7 @@ if (typeof module !== 'undefined') module.exports = Rules;
 // names.js: 적은 이름으로 가게를 찾는다. 웹, 서버, 런치봇이 함께 쓴다
 // 간판과 등록된 이름이 다르거나('메가커피'와 '메가엠지씨커피') 낱말 차례가 달라도('홈플러스 금천사거리'와 '금천 홈플러스 사거리점') 찾는다
 const Names = (() => {
-  const bare = t => String(t || '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
+  const bare = t => String(t || '').normalize('NFC').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
   // 한 상표를 부르는 여러 이름. 앞의 이름 하나로 맞춘 뒤 비교한다. 짧은 이름은 뒤에 지점 이름이 올 때만 그 상표로 본다('GS육천냉면'은 편의점이 아니다)
   const SPOT = '(?=$|금천|독산|가산|구로|시흥)';
   const SAME = [
@@ -1299,7 +1316,7 @@ const State = ((R, N) => {
   function addMenu(s, name, price, day) {
     if (price && (!R.priceOf(s) || (name && plain(s.main) === plain(name)))) s.price = price;
     if (!name) return;
-    const old = s.menus.find(m => plain(m.name) === plain(name));
+    const core = t => plain(String(t).replace(/\((?:보통|기본)\)|\s*1인분$/, '')), old = s.menus.find(m => plain(m.name) === plain(name)) || s.menus.find(m => core(m.name) === core(name)); // '순대국'으로 알리면 '순대국(보통)'의 가격을 고친다
     if (!s.main) s.main = name;
     if (old && !price) return;
     s.menus = [{ name: old ? old.name : name, price: price || null, day }, ...s.menus.filter(m => m !== old)];
@@ -1370,7 +1387,7 @@ const State = ((R, N) => {
     if (why === 'kiosk') return `키오스크에서는 원래 이 방법이 안 돼요. 카운터에서 결제해 보세요. ${name}의 결제 상태는 바꾸지 않았어요.`;
     if (dup) return '이미 알려 주신 내용이에요. 같은 사람의 제보는 한 번만 세요.';
     if (fresh) {
-      if (after === 'one') return `${ul} 새로 추가하고 '가능 제보 1명'을 붙였어요. ${placed ? '지도와 추천에 바로 나와요.' : '위치를 알면 지도와 추천에도 나와요.'}`;
+      if (after === 'one') return `${ul} 새로 추가하고 '가능 제보 1명'을 붙였어요. ${placed ? '지도와 추천에 바로 나와요.' : '위치를 알려 주면 지도에도 나와요.'}`;
       return `${ul} '${after === 'no' ? '결제 불가' : '확인 필요'}'로 추가했어요.`;
     }
     if (result === 'check' && moved) return `${name}의 위치를 기록했어요. 결제 여부는 바꾸지 않았어요.`;
@@ -1380,7 +1397,7 @@ const State = ((R, N) => {
       if (after === 'no') return `${ul} '결제 불가'로 바꿨어요.`;
       return `${ul} '확인 필요'로 바꿨어요. 제보를 확인할 때까지 추천에서 뺄게요.`;
     }
-    if (after === 'one') return `${name}에 '가능 제보 1명'을 붙였어요. 확인을 마치면 '결제 가능'으로 바뀌어요.`;
+    if (after === 'one') return `${name}에 '가능 제보 1명'을 붙여 바로 올렸어요. 한 명 더 됐다고 하면 '결제 가능'이 돼요.${placed ? '' : ' 위치를 아직 몰라서 지도에는 없어요. 지도에 찍어 주시면 바로 나와요.'}`;
     if (after === 'check') return `${un} 제보가 엇갈려서 '확인 필요'${before === 'no' ? '로 바꿨어요' : '예요'}. 한 명 더 됐다고 하면 다시 추천해요.`;
     return before === 'ok' ? `${name}의 마지막 결제 확인일을 오늘로 바꿨어요.` : `${i} '결제 가능'으로 바뀌었어요.`;
   }
@@ -1461,6 +1478,9 @@ const S = {
   log: [],
   rep: null,
   pin: null,
+  q: '', // 찾기 화면의 검색어
+  more: false, menus: '', // menus: 메뉴를 모두 펼친 가게
+  show: '' // 고른 결제 상태(ok, check, no). 지도 위 단추로 고른다,
 };
 
 const ICON = {
@@ -1505,10 +1525,10 @@ const seg = (act, items, now) => {
 };
 
 /* dish가 있으면 가게보다 메뉴를 앞에 보여 준다 */
-const card = ({ s, d, rank, why, dish }, n = 0, act = 'open') => {
-  const [name, sub, price, some] = dish ? [dish.name, s.name, dish.price ? Rules.won(dish.price) : '가격 미확인', dish.price] : [s.name, Rules.menuText(s), Rules.priceText(s), Rules.priceOf(s)];
+const card = ({ s, d, rank, why, dish, want }, n = 0, act = 'open') => {
+  const [name, sub, price, some] = dish ? [dish.name, s.name, dish.price ? Rules.won(dish.price) : '가격 미확인', dish.price] : [s.name, Rules.menuText(s, want), Rules.priceText(s), Rules.priceOf(s)];
   const on = act === 'pin' ? S.pin === s.id : S.open && S.sel === s.id;
-  return `<button class="card ${s.status}" data-act="${act}" data-v="${s.id}" style="--n:${n}" ${on ? 'aria-current="true"' : ''}>${Food.thumb(dish ? Food.pick(dish.name, s.cat) : Food.of(s)).replace('</span>', rank ? `<i class="rk">${rank}</i></span>` : '</span>')}<span class="bd"><span class="a"><b>${esc(name)}</b><i class="num">${d === null ? '위치 확인 중' : Rules.distText(d)}</i></span><span class="b"><span>${esc(sub)}</span><b class="num ${some ? '' : 'none'}">${price}</b></span><span class="c">${chip(s.status)}<small>${esc(Rules.when(s))}</small></span></span>${why && !dish ? `<span class="why">${esc(why)}</span>` : ''}</button>`;
+  return `<button class="card ${s.status}" data-act="${act}" data-v="${s.id}" style="--n:${n}" ${on ? 'aria-current="true"' : ''}>${Food.thumb(dish ? Food.pick(dish.name, s.cat) : Food.of(s)).replace('</span>', rank ? `<i class="rk">${rank}</i></span>` : '</span>')}<span class="bd"><span class="a"><b>${esc(name)}</b><i class="num">${d === null ? '위치 확인 중' : Rules.distText(d)}</i></span><span class="b"><span>${esc(sub)}</span><b class="num ${some ? '' : 'none'}">${price}</b></span><span class="c">${chip(s.status)}<small>${esc(Rules.when(s))}${!dish && s.menus && s.menus.length > 3 ? `, 메뉴 ${s.menus.length}개` : ''}</small></span></span>${why && !dish ? `<span class="why">${esc(why)}</span>` : ''}</button>`;
 };
 
 const row = (s, d) => `<button class="row" data-act="open" data-v="${s.id}">${Food.thumb(Food.of(s), 's')}<span><b>${esc(s.name)}</b><small>${esc(s.addr || '위치를 아직 몰라요')}</small></span>${d === null || d === undefined ? '' : `<i class="num">${Rules.distText(d)}</i>`}</button>`;
@@ -1594,7 +1614,7 @@ const Share = {
     Object.assign(this, { rev: state.rev, words });
     DATA.stores.splice(0, DATA.stores.length, ...state.stores);
     Places.tell(); Ask.ready(DATA.stores, words);
-    for (const t of S.log) if (t.res) for (const x of ['top', 'left', 'far', 'maybe', 'zero', 'items', 'instead'].flatMap(k => t.res[k] || [])) x.s = storeById(x.s.id) || x.s;
+    for (const t of S.log) if (t.res) { for (const x of ['top', 'left', 'far', 'maybe', 'zero', 'items', 'instead'].flatMap(k => t.res[k] || [])) x.s = storeById(x.s.id) || x.s; if (t.res.lost) t.res.lost = t.res.lost.map(s => storeById(s.id) || s); }
     return true;
   },
   /* 글자를 적는 중이면 다 적은 뒤에 다시 그린다 */
@@ -1635,15 +1655,17 @@ const Share = {
     this.keep(this.off(BOX.get('ticketEvents'), id));
   },
 
-  /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?new=새 가게 이름 */
+  /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?spot=위치를 찍을 가게, ?new=새 가게 이름 */
   async link() {
-    const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report');
+    const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report') || q.get('spot');
     if (/^p/.test(id || '')) await Promise.race([Places.load(), pause(3000)]); // 결제 제보가 없는 음식점
     const more = () => ({ result: ['ok', 'no', 'check'].find(k => k === q.get('result')) || null, menu: q.get('menu') || '', price: q.get('price') ? Rules.won(q.get('price')) : '' });
     if (id && !storeById(id)) toast('가게를 찾지 못했어요.');
     else if (q.get('store')) ACT.open(id);
+    else if (q.get('spot')) { S.sel = id; ACT.wrongspot(); }
     else if (q.get('report')) { const m = more(); startReport(id, m.result); Object.assign(S.rep, m); render(); }
     if (q.get('new')) { S.tab = 'report'; S.rep = { ...newReport(), manual: true, name: q.get('new'), ...more() }; render(); }
+    if (q.get('find')) { ACT.tab('find'); S.q = q.get('find').slice(0, 40); render(); if (!Places.raw.length) Places.load().then(() => render()); }
     if (q.get('q')) { const go = () => ask(q.get('q')); if (q.get('here')) ACT.locate(null, null, go); else go(); }
     if (location.search) history.replaceState(null, '', location.pathname);
   },
@@ -1669,20 +1691,54 @@ const CATS = ['한식', '분식', '중식', '일식', '양식', '패스트푸드
 const CAT_ART = { 전체: 'bapsang', 한식: 'gomtang', 분식: 'gimbap', 중식: 'jjamppong', 일식: 'plate', 양식: 'plate', 패스트푸드: 'burger', 베이커리: 'bread', 편의점: 'dosirak', 카페: 'coffee', 기타: 'plate' };
 const kindOf = s => CATS.includes(s.cat) ? s.cat : '기타';
 const PLACES = [{ name: DATA.campus.name, addr: DATA.campus.addr, lat: DATA.campus.lat, lon: DATA.campus.lon }, { name: '독산역 1호선', addr: '독산역', lat: 37.466069, lon: 126.889476 }];
-const visible = () => DATA.stores.map(s => ({ s, d: dOf(s) })).filter(x => (!S.only || Rules.usable(x.s)) && (S.cat === '전체' || kindOf(x.s) === S.cat) && (x.d === null ? !S.only : x.d <= S.dist)).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+/* 검색: 거리와 종류에 상관없이 아는 가게와 1.5km 안 음식점을 이름, 메뉴, 종류로 찾는다 */
+const Found = {
+  key: '', got: null,
+  get() {
+    const k = JSON.stringify([S.q, S.origin.lat, S.origin.lon, Share.rev, Share.words, Places.list.length]);
+    if (k !== this.key) { const at = L => L.map(s => ({ s, d: dOf(s) })), r = Ask.search(Places.all(), S.q); this.key = k; this.got = { known: at(r.known), more: at(r.more) }; }
+    return this.got;
+  },
+};
+/* 위치를 아직 모르는 가게도 빼지 않고 맨 뒤에 보여 준다 */
+const STATE = { ok: '식권으로 결제되는 곳', check: '확인이 필요한 곳', no: '결제가 안 되는 곳' };
+const inState = (s, k) => k === 'ok' ? Rules.usable(s) : s.status === k;
+const visible = () => S.q ? Found.get().known : S.show ? DATA.stores.filter(s => inState(s, S.show)).map(s => ({ s, d: dOf(s) })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9)) : DATA.stores.map(s => ({ s, d: dOf(s) })).filter(x => (!S.only || Rules.usable(x.s)) && (S.cat === '전체' || kindOf(x.s) === S.cat) && (x.d === null || x.d <= S.dist)).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
 const control = () => `<div class="ctl">${seg('dist', [[300, '300m'], [500, '500m'], [1000, '1km']], S.dist)}<button class="sw" role="switch" aria-checked="${S.only}" data-act="only"><span>결제되는 곳만</span><i></i></button></div>`;
 const head = () => `<header class="top"><div class="tt"><h1>식권 어디서 써?</h1><span class="tkt">${icon('ticket')}<b class="num">12,000원</b></span></div><div class="org"><button data-act="origin" aria-label="출발지 ${esc(S.origin.name)}, 바꾸기"><span class="dot">${icon('pin')}</span><span><b>${esc(S.origin.name)}</b><small>${esc(S.origin.addr)}에서 출발</small></span>${icon('down', 'dn')}</button><button class="mloc" data-act="locate" aria-label="내 위치에서 찾기">${icon('loc')}</button></div></header>`;
-const vFind = () => {
+const finder = () => `<form class="find look" data-form="look" role="search">${icon('search')}<input data-in="look" value="${esc(S.q)}" placeholder="가게나 메뉴 검색" aria-label="가게나 메뉴 검색" autocomplete="off" enterkeyhint="search" maxlength="40"><button type="button" data-act="unlook" aria-label="검색어 지우기">${icon('close')}</button></form>`;
+const vFound = () => {
+  const { known, more } = Found.get(), n = known.length + more.length, max = S.more ? 60 : 10;
+  if (!n) return `<main class="scr" id="scr"><div class="empty">${Food.thumb('plate', 'xl')}<b>찾는 가게가 없어요</b><p>캠퍼스에서 1.5km 안의 가게 이름과 메뉴에서 찾아봤어요.</p><button class="btn s" data-act="tellnew">새 가게로 알려 주기</button></div></main>`;
+  return `<main class="scr" id="scr"><div class="sect"><h2>검색 결과 <em class="num">${n}</em></h2><small>1.5km 안</small></div>${known.length ? `<div class="list">${known.map((x, i) => card(x, i)).join('')}</div>` : ''}${more.length ? `<div class="sect"><h3>아직 결제 제보가 없는 곳 <em class="num">${more.length}</em></h3><small>가까운 순</small></div><p class="care">비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.</p><div class="rows">${more.slice(0, max).map(x => row(x.s, x.d)).join('')}${more.length > max && !S.more ? '<button class="more" data-act="lookmore">더 보기</button>' : ''}</div>` : ''}<i class="gap"></i></main><button class="fab" data-act="mode">${icon('map')}<span>지도로 보기</span></button>`;
+};
+const vFind = () => head().replace('</header>', finder() + '</header>') + findBody();
+const findBody = () => {
   const L = visible(), cats = ['전체', ...[...CATS, '기타'].filter(c => DATA.stores.some(s => kindOf(s) === c && (!S.only || Rules.usable(s))))], onMap = S.mode === 'map' && typeof vMap === 'function';
   const fab = `<button class="fab ${onMap ? 'onmap' : ''}" data-act="mode">${icon(onMap ? 'list' : 'map')}<span>${onMap ? '목록으로' : '지도로 보기'}</span></button>`;
-  if (onMap) return head() + vMap(L, cats) + fab;
-  return `${head()}<main class="scr" id="scr"><div class="cats" role="group" aria-label="음식 종류">${cats.map(c => `<button class="cat" data-act="cat" data-v="${c}" aria-pressed="${S.cat === c}">${Food.thumb(CAT_ART[c])}<b>${c}</b></button>`).join('')}</div>${control()}<div class="sect"><h2>${S.only ? '식권으로 결제되는 곳' : '모든 가게'} <em class="num">${L.length}</em></h2><small>가까운 순</small></div>${L.length ? `<div class="list find-list">${L.map((x, i) => card(x, i)).join('')}</div>` : `<div class="empty">${Food.thumb('plate', 'xl')}<b>${Rules.distText(S.dist)} 안에는 없어요</b><p>거리를 넓히거나 다른 종류를 골라 보세요.</p>${S.dist < 1000 ? '<button class="btn s" data-act="dist" data-v="1000">1km까지 보기</button>' : '<button class="btn s" data-act="cat" data-v="전체">전체 종류 보기</button>'}</div>`}</main>${fab}`;
+  if (onMap) return vMap(S.q ? [...L, ...Found.get().more.slice(0, 10)] : L, cats) + fab;
+  if (S.q) return vFound();
+  if (S.show) return `<main class="scr" id="scr"><div class="sect"><h2>${STATE[S.show]} <em class="num">${L.length}</em></h2><button class="txt" data-act="state" data-v="${S.show}">모두 보기</button></div><p class="care">${S.show === 'check' ? '비플페이가 되는지 아직 몰라요. 결제해 봤다면 가게를 눌러 알려 주세요.' : S.show === 'no' ? '비플페이가 안 된다는 제보가 있는 곳이에요.' : '거리와 상관없이 모두 보여 드려요.'}</p><div class="list">${L.map((x, i) => card(x, i)).join('')}</div><i class="gap"></i></main>${fab}`;
+  return `<main class="scr" id="scr"><div class="cats" role="group" aria-label="음식 종류">${cats.map(c => `<button class="cat" data-act="cat" data-v="${c}" aria-pressed="${S.cat === c}">${Food.thumb(CAT_ART[c])}<b>${c}</b></button>`).join('')}</div>${control()}<div class="sect"><h2>${S.only ? '식권으로 결제되는 곳' : '모든 가게'} <em class="num">${L.length}</em></h2><small>가까운 순</small></div>${L.length ? `<div class="list find-list">${L.map((x, i) => card(x, i)).join('')}</div>` : `<div class="empty">${Food.thumb('plate', 'xl')}<b>${Rules.distText(S.dist)} 안에는 없어요</b><p>거리를 넓히거나 다른 종류를 골라 보세요.</p>${S.dist < 1000 ? '<button class="btn s" data-act="dist" data-v="1000">1km까지 보기</button>' : '<button class="btn s" data-act="cat" data-v="전체">전체 종류 보기</button>'}</div>`}</main>${fab}`;
 };
 const vOrigin = () => `<div class="shade" data-act="shut"></div><div class="pop" role="dialog" aria-label="출발지 고르기"><i class="grab"></i><h2>어디서 출발해요?</h2><button class="btn blue" data-act="locate">${icon('loc')}내 위치로 찾기</button><p class="hint c">누를 때만 확인하고, 위치는 저장하지 않아요.</p><div class="rows">${PLACES.map((p, i) => `<button class="row" data-act="place" data-v="${i}"><span class="pp">${icon('pin')}</span><span><b>${esc(p.name)}</b><small>${esc(p.addr)}</small></span></button>`).join('')}</div></div>`;
-ACT.tab = v => { if (v === 'report' && typeof newReport === 'function' && (!S.rep || S.rep.step === 4 || S.rep.known)) S.rep = newReport(); S.tab = v; S.open = false; S.mode = 'list'; render(); };
-ACT.cat = v => { S.cat = v; S.pin = null; render(); };
-ACT.dist = v => { S.dist = Number(v); render(); };
-ACT.only = () => { S.only = !S.only; S.cat = '전체'; render(); };
+ACT.tab = v => { if (v === 'report' && typeof newReport === 'function' && (!S.rep || S.rep.step === 4 || S.rep.known)) S.rep = newReport(); Object.assign(S, { tab: v, open: false, mode: 'list', q: '', more: false, show: '' }); render(); };
+ACT.state = k => { const on = S.tab === 'find' && S.show === k && !S.q; Object.assign(S, { tab: 'find', show: on ? '' : k, q: '', cat: '전체', pin: null, open: false, more: false }); render(); const m = $('#scr'); if (m) m.scrollTop = 0; };
+ACT.cat = v => { S.cat = v; S.pin = null; S.q = S.show = ''; render(); };
+ACT.dist = v => { S.dist = Number(v); S.q = S.show = ''; render(); };
+ACT.only = () => { S.only = !S.only; S.cat = '전체'; S.q = S.show = ''; render(); };
+/* 글자를 적는 동안에는 검색칸을 두고 아래만 바꾼다. 그래야 한글 입력이 끊기지 않는다 */
+const redrawFind = () => {
+  const pg = $('#pg'), inside = pg.querySelector('[data-form=look]'); if (S.tab !== 'find' || !inside) return;
+  pg.classList.add('calm'); clearTimeout(calmTimer); calmTimer = setTimeout(() => pg.classList.remove('calm'), 900);
+  pg.querySelectorAll(':scope > main, :scope > .fab').forEach(el => el.remove());
+  pg.insertAdjacentHTML('beforeend', findBody()); pg.kept = null; afterRender();
+};
+INPUT.look = v => { S.q = v.trim(); S.show = ''; S.pin = null; S.more = false; if (S.q && !Places.raw.length) Places.load().then(redrawFind); redrawFind(); };
+FORM.look = f => { const i = f.querySelector('input'); if (i) i.blur(); };
+ACT.unlook = () => { S.q = ''; S.pin = null; render(); const i = $('[data-in=look]'); if (i) i.focus(); };
+ACT.lookmore = () => { S.more = true; render(); };
+ACT.tellnew = () => { const name = S.q; ACT.tab('report'); S.rep = { ...newReport(), manual: true, name }; render(); };
 ACT.mode = () => { S.mode = S.mode === 'map' ? 'list' : 'map'; S.pin = null; render(); };
 ACT.origin = () => { S.modal = true; render(); };
 ACT.shut = () => { S.modal = false; render(); };
@@ -1748,13 +1804,13 @@ const Ask = ((R, N) => {
   const menus = (s, c = {}) => {
     const most = c.budget || 12000, has = (m, w, off) => R.eats(m.name, w, off) || Boolean(KIND[w] && KIND[w].test(m.name)), L = (s.menus || []).filter(m => !(c.not || []).some(w => has(m, w, true)));
     const fit = L.filter(m => (!c.menu || R.eats(m.name, c.menu)) && (c.words || []).every(w => !KIND[w] || has(m, w))), miss = L.length > 0 && !fit.length, from = miss ? L : fit;
-    return { list: from.filter(m => !(m.price > most)).slice(0, 5), dear: from.filter(m => m.price > most), none: !(s.menus || []).length, miss };
+    return { list: from.filter(m => !(m.price > most) && !(m.side && !c.menu)), dear: from.filter(m => m.price > most), none: !(s.menus || []).length, miss };
   };
 
   // 결제를 아직 모르는 곳 가운데 조건에 맞는 가까운 곳. 안 된다는 제보가 있는 곳은 뺀다
   // 음식점 목록은 이름과 종류만 알아서, 음식 이름이 가게 이름에 들어 있거나 종류가 뚜렷한 곳만 고른다
   const maybe = (list, from, q, n = 3) => {
-    const said = (s, w, off) => N.plain(s.name).includes(N.plain(w)) || R.eats(N.plain(s.name), w, off), sort = s => s.cat === q.cat && (q.cat !== '카페' || N.kind(s.name) === '카페') && (!q.look || q.look.test(N.plain(s.name)));
+    const said = (s, w, off) => N.plain(s.name).replace(/수육개장/, '육개장').includes(N.plain(w)) || R.eats(N.plain(s.name), w, off), sort = s => s.cat === q.cat && (q.cat !== '카페' || N.kind(s.name) === '카페') && (!q.look || q.look.test(N.plain(s.name)));
     const fit = s => s.status === 'check' && !s.mixed && s.lat && !q.not.some(w => said(s, w, true)) && (s.place ? (q.menu ? said(s, q.menu) : !q.words.length && sort(s)) : R.fits(s, q) || Boolean(q.menu && said(s, q.menu)));
     if (!q.cat && !q.menu && !q.words.length) return [];
     const L = list.filter(fit).map(s => ({ s, d: R.meters(s, from) })).sort((a, b) => Boolean(a.s.place) - Boolean(b.s.place) || a.d - b.d), near = L.filter(x => x.d <= q.dist);
@@ -1772,9 +1828,11 @@ const Ask = ((R, N) => {
   };
   // 결제를 아직 모르는 곳과, 그 위에 적을 말
   const unsure = (list, from, q) => {
-    const L = maybe(list, from, q), k = !L.length && q.menu ? kin(q) : null;
+    const L = maybe(list, from, q), k = L.length < 2 && q.menu ? kin(q) : null;
     if (!k) return { maybe: L, ask: '비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.' };
-    return { maybe: maybe(list, from, { ...q, ...k, menu: null }), ask: `이름에 ‘${q.menu}’${R.josa(q.menu, '이', '가').slice(q.menu.length)} 든 곳이 없어 가까운 ${HOUSE[k.cat] || k.cat + '집'}${R.josa(HOUSE[k.cat] || k.cat + '집', '을', '를').slice(-1)} 찾았어요. 비플페이가 되는지, 그 메뉴를 파는지 물어보세요.` };
+    const more = maybe(list, from, { ...q, ...k, menu: null }).filter(x => !L.some(y => y.s === x.s)).slice(0, 3 - L.length);
+    if (L.length) return { maybe: [...L, ...more], ask: '비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.' + (more.length ? ` 뒤쪽은 가까운 ${HOUSE[k.cat] || k.cat + '집'}이라 그 메뉴를 파는지도 물어보세요.` : '') };
+    return { maybe: more, ask: `이름에 ‘${q.menu}’${R.josa(q.menu, '이', '가').slice(q.menu.length)} 든 곳이 없어 가까운 ${HOUSE[k.cat] || k.cat + '집'}${R.josa(HOUSE[k.cat] || k.cat + '집', '을', '를').slice(-1)} 찾았어요. 비플페이가 되는지, 그 메뉴를 파는지 물어보세요.` };
   };
 
   const tell = q => [q.cat, q.menu, ...(q.words || []), ...(q.not || []).map(x => N.label(x) + ' 빼고')].filter(Boolean);
@@ -1787,19 +1845,39 @@ const Ask = ((R, N) => {
     const L = [...shop.list].sort((a, b) => rank(a) - rank(b)), items = L.slice(0, 3).map(s => ({ s, d: s.lat ? R.meters(s, from) : null, ...menus(s, cond) })), [x] = items, many = L.length > 1;
     const good = L.some(R.usable), near = c => R.recommend(list.filter(s => !s.place), from, { dist: 1000, words: [], ...c }).top.slice(0, 2), alike = good ? [] : near({ cat: L[0].cat });
     const title = many ? `${R.josa(shop.name, '은', '는')} ${L.length}곳이에요` : x.none ? `${shop.name}의 메뉴는 아직 몰라요` : x.miss ? `${shop.name}에서 찾는 메뉴는 못 찾았어요` : `${shop.name}에서는 이거 어때요?`;
-    const dear = x.dear.map(m => `${m.name} ${R.won(m.price)}`), over = dear.length ? `${R.josa(dear.join(', '), '은', '는')} ${R.won(cond.budget || 12000)}을 넘어서 뺐어요.` : '';
+    const dear = x.dear.map(m => `${m.name} ${R.won(m.price)}`), over = !dear.length ? '' : dear.length > 2 ? `${R.won(cond.budget || 12000)}을 넘는 메뉴 ${dear.length}개는 뺐어요.` : `${R.josa(dear.join(', '), '은', '는')} ${R.won(cond.budget || 12000)}을 넘어서 뺐어요.`;
     const say = many ? '가까운 곳부터 보여 드려요.' : x.none ? '먹어 보고 메뉴를 제보해 주시면 다음 사람에게 보여 드려요.' : x.miss ? '대신 이런 메뉴가 있어요.' : over || `${R.won(cond.budget || 12000)} 안에서 골랐어요.`;
     const pay = good ? '' : L.every(s => s.status === 'no') ? '비플페이가 안 된다는 제보가 있어요.' : `${many ? '모두 ' : ''}비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.`;
     return { shop, cond, items, title, say, pay, instead: alike.length || good ? alike : near({}) };
   };
+
+  // 물은 음식과 상관없는 곳을 고르지 않게 조건을 다시 맞춘다. 적은 음식이 어느 가게의 메뉴나 이름에 있으면 그 음식으로 찾고,
+  // 없으면 비슷한 곳이라고 알린다(note). 아무것도 읽지 못했으면 아무 데나 고르지 않는다(stuck)
+  const refine = (list, text, c) => {
+    const blank = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length && !(c.by === 'Solar' && (c.cheap || c.near)), why = R.whyNot(text), miss = R.missed(text, c);
+    const own = R.dishes(text).filter(w => w !== c.menu), words = why && blank ? why.words.filter(w => w.length > 1) : [], part = words.length ? R.tidy(text).trim().replace(ASKS, '').trim() : '';
+    const sells = (s, w) => (s.menus || []).some(m => R.eats(m.name, w)) || Boolean(s.main && R.eats(s.main, w)), called = (s, w) => N.plain(s.name).replace(/수육개장/, '').includes(N.plain(w)), at = w => list.some(s => s.status !== 'no' && (sells(s, w) || called(s, w)));
+    const hit = own.find(at) || (part.length > 1 && N.plain(part).length > 1 && at(part) && part) || (words.length === 1 ? words.find(at) : words.find(w => list.some(s => !s.place && sells(s, w)))); // 낱말이 여럿이면 우연히 이름이 겹친 가게를 고르지 않게 메뉴만 본다
+    if (hit) return { cond: { ...c, ...R.toCondition(R.tidy(text).replace(hit, ' ')), menu: hit }, note: '' };
+    if (blank && miss) return { cond: { ...c, stuck: true }, note: miss };
+    return { cond: c, note: miss || (own.length && !blank ? `${R.josa('‘' + own[0], '’을', '’를')} 파는 것이 확인된 곳은 아직 없어서 비슷한 곳을 골랐어요.` : '') };
+  };
+
+  // 물은 음식을 찾기 화면에서 검색하면 나올 곳의 수. 비슷한 이름으로 어림잡은 것은 세지 않는다
+  const total = (list, word) => { const k = N.plain(word), r = word && !R.isKind(word) ? search(list, word) : { known: [], more: [] }; return [...r.known, ...r.more].filter(s => names(s).some(n => n.includes(k)) || [...(s.menus || []).map(m => m.name), s.main || ''].some(m => N.plain(R.tidy(m)).includes(k))).length; };
 
   // 조건에 맞는 세 곳. 넓은 질문은 순서를 섞는다. 세 곳이 안 되면 1km 안에서 결제되는 곳(far)을 더하고, 그래도 모자라면 결제를 아직 모르는 곳(maybe)을 따로 준다
   const picks = (list, from, x, { seed = 0, page = 0 } = {}) => {
     const start = x.from || from, c = x.cond, dish = Boolean(c.dish && !c.menu), mixed = R.broad(c) && seed > 0, first = s => menus(s, c).list;
     const known = list.filter(s => !s.place), r = R.recommend(known, start, c, { seed: mixed ? seed : 0, page, ...(dish && { only: s => first(s).length > 0 }) });
     const top = dish ? r.top.map(v => { const L = first(v.s); return { ...v, dish: L[seed % L.length] }; }) : r.top;
+    if (c.stuck) return { ...r, top: [], total: 0, page: 0, pages: 1, far: [], lost: [], dear: [], maybe: [], zero: [], ask: '', seed, start, dish: false, how: '' };
     const lack = 3 - r.total, far = lack > 0 && !dish && r.q.dist < 1000 ? R.recommend(known, start, { ...c, dist: 1000 }).top.filter(x => !top.some(t => t.s === x.s)).slice(0, lack) : [];
-    return { ...r, top, far, seed, start, dish, ...(lack > far.length ? unsure(c.zero ? list.filter(s => !R.zeroOnly(s)) : list, start, r.q) : { maybe: [], ask: '' }), zero: c.zero ? zeros(known, start, r.q) : [], how: `${start.name}에서 ${mixed ? '걸어갈 만한 곳을 섞어서' : c.cheap ? '가격이 낮은 곳부터' : '가까운 순으로'} 골랐어요.` };
+    // 결제는 되지만 위치를 아직 모르는 곳. 거리를 잴 수 없어 차례에 넣지 않고 따로 알려 준다
+    const lost = page || dish || x.from || c.near ? [] : known.filter(s => R.usable(s) && !s.lat && R.fits(s, r.q) && !(R.priceOf(s) > r.q.budget)).slice(0, 2);
+    // 찾는 음식은 있지만 식권 금액을 넘는 곳. 금액을 따로 적지 않았을 때만 알려 준다
+    const dear = page || dish || c.budget || R.broad(c) ? [] : known.filter(s => R.usable(s) && s.lat && R.meters(s, start) <= Math.max(r.q.dist, 500) && R.fits(s, r.q)).map(s => ({ s, d: R.meters(s, start), price: c.menu ? (R.menuHit(s, c.menu) || {}).price || R.priceOf(s) : R.priceOf(s) })).filter(x => x.price > r.q.budget).sort((a, b) => a.d - b.d).slice(0, 2);
+    return { ...r, top, far, lost, dear, seed, start, dish, ...(lack > far.length ? unsure(c.zero ? list.filter(s => !R.zeroOnly(s)) : list, start, r.q) : { maybe: [], ask: '' }), zero: c.zero ? zeros(known, start, r.q) : [], how: `${start.name}에서 ${mixed ? '걸어갈 만한 곳을 섞어서' : c.cheap ? '가격이 낮은 곳부터' : '가까운 순으로'} 골랐어요.` };
   };
   // 한 줄 제보에서 가게와 결제 결과를 함께 읽는다. 음식점 목록에서 찾은 곳도 아는 가게처럼 이름을 빼고 읽어야 뒤에 붙은 메뉴와 '맛있어요'를 놓치지 않는다
   const line = (list, stores, text) => {
@@ -1811,7 +1889,15 @@ const Ask = ((R, N) => {
     const word = p.menu && text.slice(Math.max(text.indexOf(name), 0) + name.length).split(/[\s,.!?]+/).find(w => w.endsWith(p.menu)); // '모둠초밥'을 '초밥'으로 줄이지 않는다
     return { p: { ...p, store: s, menu: word || p.menu }, said, name, known, shop, list: s && !shops.includes(s) && !shop ? [...shops, s] : shops };
   };
-  return { ready, all, read, line, menus, tell, wish, about, picks, SPOTS };
+  // 찾기 화면의 검색: 이름에 그 말이 든 곳, 그 메뉴를 파는 곳, 그 종류인 곳. 하나도 없으면 비슷한 이름을 찾는다. known은 결제 여부를 적어 둔 가게, more는 음식점 목록에만 있는 곳
+  const search = (list, text) => {
+    const q = String(text || '').trim(), k = N.plain(q);
+    if (!k) return { known: [], more: [] };
+    const hit = s => names(s).some(n => n.includes(k)) ? 1 : (s.menus || []).some(m => N.plain(m.name).includes(k)) || (s.main && N.plain(s.main).includes(k)) ? 2 : s.cat === q || (s.tags || []).includes(q) ? 3 : 0;
+    const L = list.map(s => ({ s, h: hit(s) })).filter(x => x.h), found = L.length ? L.sort((a, b) => a.h - b.h || rank(a.s) - rank(b.s)).map(x => x.s) : N.look(list, q).list;
+    return { known: found.filter(s => !s.place), more: found.filter(s => s.place) };
+  };
+  return { ready, all, search, read, line, menus, tell, wish, about, refine, total, picks, SPOTS };
 })(typeof Rules === 'undefined' ? require('./rules.js') : Rules, typeof Names === 'undefined' ? require('./names.js') : Names);
 
 if (typeof module !== 'undefined') module.exports = Ask;
@@ -1850,9 +1936,11 @@ const ask = async (text, x) => {
   S.open = false;
   render();
   [t.x] = await Promise.all([x || (was && was.x) || meaning(text), pause(560)]);
+  const fit = x || t.x.shop ? null : Ask.refine(Places.all(), text, t.x.cond);
   if (t.x.plain) t.miss = Rules.missed(text, t.x.cond);
-  t.wish = x ? '' : Ask.wish(text, t.x.cond);
+  t.wish = x ? '' : (fit && fit.note !== t.miss && fit.note) || Ask.wish(text, t.x.cond);
   if (!x) Share.tick('web', t.miss && 'miss');
+  if (fit) { t.x = { ...t.x, cond: fit.cond }; if (!fit.cond.stuck) t.miss = fit.note === t.miss ? t.miss : ''; }
   answer(t, was ? { seed: was.res.seed, page: was.res.page + 1 } : { seed: 1 + Math.floor(Math.random() * 99998) });
   render();
   showTurn(t);
@@ -1862,26 +1950,33 @@ const tagsOf = q => [Rules.distText(q.dist) + ' 안', Rules.won(q.budget) + ' �
 const farBox = L => L.length ? `<div class="sect"><h3>조금 더 걸으면 되는 곳</h3></div><div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : '';
 const maybeBox = (L, ask) => L.length ? `<div class="sect"><h3>결제를 아직 모르는 곳</h3></div><p class="care">${esc(ask)}</p><div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : '';
 
+const dearBox = (q, L) => L.length ? `<div class="sect"><h3>식권 금액을 넘는 곳</h3></div><p class="care">넘는 금액은 비플머니로 내요.</p><div class="rows">${L.map(x => row({ ...x.s, addr: `${q.menu ? (Rules.menuHit(x.s, q.menu) || { name: x.s.main }).name : x.s.main} ${Rules.won(x.price)}` }, x.d)).join('')}</div>` : '';
+const lostBox = L => L.length ? `<div class="sect"><h3>결제되지만 위치를 모르는 곳</h3></div><p class="care">결제됐다는 제보가 있어요. 어디인지 안다면 가게를 눌러 지도에 찍어 주세요.</p><div class="rows">${L.map(s => row(s)).join('')}</div>` : '';
+
 /* 제로페이를 직접 물었을 때만. 비플페이로 추천하는 곳과 섞지 않는다 */
 const zeroBox = (q, L) => q.zero ? `<div class="sect"><h3>제로페이만 확인된 곳</h3></div><p class="care">${L.length ? '비플페이는 아직 몰라요. 주문 전에 물어보세요.' : '조건에 맞는 곳을 1km 안에서 찾지 못했어요.'}</p>${L.length ? `<div class="rows">${L.map(x => row(x.s, x.d)).join('')}</div>` : ''}` : '';
 
 /* 한 가게의 메뉴. 지점이 여럿이면 가까운 세 곳을 보여 준다 */
 const menuRow = (m, s) => `<div>${Food.thumb(Food.pick(m.name, s.cat), 'xs')}<span>${esc(m.name)}</span><b class="num ${m.price ? '' : 'none'}">${m.price ? Rules.won(m.price) : '가격 미확인'}</b></div>`;
-const shopTurn = a => `<div class="bub bot"><b>${esc(a.title)}</b><p>${esc(a.say)}</p>${a.pay ? `<p class="ask">${esc(a.pay)}</p>` : ''}</div>${a.items.map(({ s, d, list }) => `<section class="mbox">${row(s, d)}<div class="ms">${chip(s.status)}${s.place ? '' : `<small>${esc(Rules.when(s))}</small>`}</div>${list.length ? `<div class="menus">${list.slice(0, a.items.length > 1 ? 3 : 5).map(m => menuRow(m, s)).join('')}</div>` : `<div class="links"><a href="https://map.kakao.com/link/search/${encodeURIComponent(s.name)}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div>`}</section>`).join('')}${a.instead.length ? `<div class="sect"><h3>대신 결제되는 곳</h3></div><div class="rows">${a.instead.map(x => row(x.s, x.d)).join('')}</div>` : ''}`;
+const shopTurn = a => `<div class="bub bot"><b>${esc(a.title)}</b><p>${esc(a.say)}</p>${a.pay ? `<p class="ask">${esc(a.pay)}</p>` : ''}</div>${a.items.map(({ s, d, list }) => `<section class="mbox">${row(s, d)}<div class="ms">${chip(s.status)}${s.place ? '' : `<small>${esc(Rules.when(s))}</small>`}</div>${list.length ? `<div class="menus">${list.slice(0, a.items.length > 1 ? 3 : 5).map(m => menuRow(m, s)).join('')}</div>${s.menus.length > Math.min(list.length, a.items.length > 1 ? 3 : 5) ? `<button class="btn s sub" data-act="open" data-v="${s.id}">메뉴 ${s.menus.length}개 모두 보기</button>` : ''}` : `<div class="links"><a href="https://map.kakao.com/link/search/${encodeURIComponent(s.name)}" target="_blank" rel="noopener">카카오맵에서 메뉴 보기</a></div>`}</section>`).join('')}${a.instead.length ? `<div class="sect"><h3>대신 결제되는 곳</h3></div><div class="rows">${a.instead.map(x => row(x.s, x.d)).join('')}</div>` : ''}`;
+
+/* 추천은 세 곳만 고르니, 나머지는 찾기 화면의 검색으로 이어 준다 */
+const allBtn = q => { const n = q && q.menu ? Ask.total(Places.all(), q.menu) : 0; return n > 1 ? `<button class="btn s sub again" data-act="lookup" data-v="${esc(q.menu)}">${icon('search')}‘${esc(q.menu)}’ 검색 결과 ${n}곳 모두 보기</button>` : ''; };
+ACT.lookup = v => { ACT.tab('find'); S.q = v; render(); };
 
 const turn = t => {
   const wrap = x => `<section class="turn" id="turn${t.id}"><div class="bub me">${esc(t.text)}</div>${x}</section>`;
   if (!t.res) return wrap('<div class="bub bot dots" aria-label="찾는 중"><i></i><i></i><i></i></div>');
   if (t.res.items) return wrap(shopTurn(t.res));
-  const { q, top, total, page, pages, dish, how, far, maybe, zero } = t.res, note = t.miss || t.wish;
+  const { q, top, total, page, pages, dish, how, far, maybe, zero, lost, dear } = t.res, note = t.miss || t.wish;
   if (top.length) {
     const title = dish ? '이 메뉴는 어때요?' : pages < 2 ? `${total}곳 찾았어요` : `${total}곳 중 ${page ? '다른' : '먼저 가 볼'} ${top.length}곳이에요`;
-    return wrap(`<div class="bub bot"><b>${title}</b><p>${esc(note || how)}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: page * 3 + i + 1 }, i)).join('')}</div>${pages > 1 ? `<button class="btn s sub again" data-act="nextpick" data-v="${t.id}">다른 곳 보기</button>` : ''}${zeroBox(q, zero)}${farBox(far)}${maybeBox(maybe, t.res.ask)}`);
+    return wrap(`<div class="bub bot"><b>${title}</b><p>${esc(note || how)}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: page * 3 + i + 1, want: q.menu }, i)).join('')}</div>${pages > 1 ? `<button class="btn s sub again" data-act="nextpick" data-v="${t.id}">다른 곳 보기</button>` : ''}${zeroBox(q, zero)}${farBox(far)}${dearBox(q, dear)}${lostBox(lost)}${maybeBox(maybe, t.res.ask)}${allBtn(q)}`);
   }
   const food = q.menu && !far.length;
-  const title = far.length ? Rules.distText(q.dist) + ' 안에는 없어요' : maybe.length ? '식권이 되는 곳은 아직 없어요' : food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
-  const say = far.length ? '조금 더 걸으면 식권이 되는 곳이 있어요.' : maybe.length ? '결제를 아직 모르는 곳을 찾았어요.' : food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : '음식 종류나 가격 조건을 빼 보세요.';
-  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(note || say)}</p><div class="tags">${tagsOf(q)}</div><div class="acts"><button class="btn s" data-act="${far.length ? 'widen' : 'loose'}">${far.length ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>${zeroBox(q, zero)}${farBox(far)}${maybeBox(maybe, t.res.ask)}`);
+  const title = far.length ? Rules.distText(q.dist) + ' 안에는 없어요' : t.x.cond.stuck ? '맞는 곳을 찾지 못했어요' : dear.length ? '식권 금액 안에서는 없어요' : lost.length ? '위치를 모르는 곳만 찾았어요' : maybe.length ? '식권이 되는 곳은 아직 없어요' : food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
+  const say = far.length ? '조금 더 걸으면 식권이 되는 곳이 있어요.' : dear.length ? '조금 더 내면 먹을 수 있는 곳이 있어요.' : lost.length ? '식권으로 결제됐다는 제보가 있는 곳이에요.' : maybe.length ? '결제를 아직 모르는 곳을 찾았어요.' : food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : '음식 종류나 가격 조건을 빼 보세요.';
+  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(note || say)}</p>${t.x.cond.stuck ? '' : `<div class="tags">${tagsOf(q)}</div>`}<div class="acts"><button class="btn s" data-act="${far.length ? 'widen' : 'loose'}">${far.length ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>${zeroBox(q, zero)}${farBox(far)}${dearBox(q, dear)}${lostBox(lost)}${maybeBox(maybe, t.res.ask)}${allBtn(q)}`);
 };
 
 const vReco = () => {
@@ -2236,7 +2331,8 @@ const vStore = (s, side) => {
   html += `<section><h3>메뉴</h3>`;
   if (s.menus && s.menus.length > 0) {
     html += `<div class="menus">`;
-    for (const m of s.menus) {
+    const every = Rules.menuList(s), all = S.menus === s.id || every.length <= 7; // 많으면 여섯 개만 먼저 보여 준다
+    for (const m of all ? every : every.slice(0, 6)) {
       const mKey = Food.pick(m.name, s.cat);
       const mThumb = Food.thumb(mKey, 'xs');
       let priceEl, extra = m.day ? `<small class="by">교육생 제보 ${esc(Rules.md(m.day))}</small>` : '';
@@ -2254,6 +2350,7 @@ const vStore = (s, side) => {
       html += `<div>${mThumb}<span>${esc(m.name)}${extra}</span>${priceEl}</div>`;
     }
     html += `</div>`;
+    if (every.length > 7) html += `<button class="btn s sub all more" data-act="allmenus" data-v="${s.id}" aria-expanded="${all}">${all ? '메뉴 접기' : `메뉴 ${every.length - 6}개 더 보기`}</button>`;
     html += `<p class="hint">${esc(s.src)} 기준이에요. 가게에서 다를 수 있어요.</p>`;
   } else {
     html += `<p class="hint">아직 확인한 메뉴가 없어요. 카카오맵에서 찾아볼 수 있어요.</p>`;
@@ -2336,6 +2433,7 @@ const askBox = s => {
   if (s.status === 'no') return box('이제 결제되나요?', '안 된다고 알려진 곳이에요. 결제해 보고 됐을 때만 알려 주세요.', say('ok', '이제 결제돼요'));
   return box(s.mixed ? '제보를 확인하는 중이에요' : '비플페이로 결제해 봤나요?', s.mixed ? '됐다는 제보와 안 됐다는 제보가 모두 있어 추천에서 뺐어요. 결제해 봤다면 알려 주세요.' : Rules.zeroOnly(s) ? '제로페이는 되지만 비플페이도 되는지는 아직 몰라요. 결제해 봤다면 알려 주세요.' : '아직 결제되는지 몰라요. 결제해 봤다면 알려 주세요.', `<div class="two">${say('no', '안 됐어요')}${say('ok', '됐어요')}</div>`);
 };
+ACT.allmenus = v => { S.menus = S.menus === v ? '' : v; render(); };
 ACT.quick = (v) => {
   if (typeof startReport === 'function') startReport(S.sel, v, true);
 };
@@ -2495,16 +2593,16 @@ const mount = (sel, key, opt) => {
   return maps[key];
 };
 const pinOf = (s, more = {}) => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, status: s.status, art: Food.of(s), label: Rules.LABEL[s.status], price: Rules.priceOf(s) ? Rules.priceText(s) : '', ...more });
-const spotsIn = () => visible().filter(x => x.s.lat);
+const spotsIn = () => [...visible(), ...(S.q ? Found.get().more.slice(0, 10) : [])].filter(x => x.s.lat);
 const seenKey = {};
 const moved = (name, ...key) => { const k = JSON.stringify(key), was = seenKey[name]; seenKey[name] = k; return was !== k; };
 
 /* 휴대폰 '지도로 보기' */
 function vMap(L, cats) {
   const none = S.dist < 1000 ? '<button class="btn s" data-act="dist" data-v="1000">1km까지 보기</button>' : '<button class="btn s" data-act="cat" data-v="전체">전체 보기</button>';
-  return `<main class="mapm"><div class="pm" id="pmap"></div><div class="fl">${control()}</div><div class="mcats" role="group" aria-label="음식 종류">${cats.map(c => `<button data-act="cat" data-v="${c}" aria-pressed="${S.cat === c}">${Food.thumb(CAT_ART[c])}${c}</button>`).join('')}</div><div class="zm"><span><button data-act="mzin" aria-label="확대">${icon('plus')}</button><button data-act="mzout" aria-label="축소">${icon('minus')}</button><button data-act="mzhome" aria-label="전체 보기">${icon('whole')}</button></span></div>${L.length ? `<div class="rail" id="rail">${L.map((x, i) => card(x, i, 'pin')).join('')}</div>` : `<div class="nomap"><span><b>${Rules.distText(S.dist)} 안에는 없어요</b><small>${S.dist < 1000 ? '거리를 넓히면 더 찾아볼 수 있어요.' : '다른 종류를 골라 보세요.'}</small></span>${none}</div>`}</main>`;
+  return `<main class="mapm"><div class="pm" id="pmap"></div>${S.q || S.show ? '' : `<div class="fl">${control()}</div>`}<div class="mcats" ${S.q || S.show ? 'hidden' : ''} role="group" aria-label="음식 종류">${cats.map(c => `<button data-act="cat" data-v="${c}" aria-pressed="${S.cat === c}">${Food.thumb(CAT_ART[c])}${c}</button>`).join('')}</div><div class="zm"><span><button data-act="mzin" aria-label="확대">${icon('plus')}</button><button data-act="mzout" aria-label="축소">${icon('minus')}</button><button data-act="mzhome" aria-label="전체 보기">${icon('whole')}</button></span></div>${L.length ? `<div class="rail" id="rail">${L.map((x, i) => card(x, i, 'pin')).join('')}</div>` : `<div class="nomap"><span><b>${S.q ? '찾는 가게가 없어요' : Rules.distText(S.dist) + ' 안에는 없어요'}</b><small>${S.q ? '다른 이름이나 메뉴로 찾아보세요.' : S.dist < 1000 ? '거리를 넓히면 더 찾아볼 수 있어요.' : '다른 종류를 골라 보세요.'}</small></span>${S.q ? '' : none}</div>`}</main>`;
 }
-const phoneFit = m => { const L = spotsIn().map(x => x.s), low = m.el.clientHeight < 460; m.fit(L.length ? [S.origin, ...L] : [{ ...S.origin, rad: S.dist }], { l: 44, r: 74, t: low ? 124 : 150, b: low ? 138 : 160 }, 1.8); };
+const phoneFit = m => { const L = spotsIn().map(x => x.s), low = m.el.clientHeight < 460; m.fit(L.length || S.q || S.show ? [S.origin, ...L] : [{ ...S.origin, rad: S.dist }], { l: 44, r: 74, t: low ? 124 : 150, b: low ? 138 : 160 }, 1.8); };
 const callOf = r => {
   if (!r.pos || r.step !== 2) return null;
   const [t, p, b] = r.move ? [r.pos.moved ? '여기로 할까요?' : '지도를 눌러 핀을 옮겨 주세요', r.pick.name, r.pos.moved ? '<button class="btn s" data-act="here">이 위치로 할게요</button>' : ''] : [`${r.pick.name}, 여기 맞나요?`, r.pick.addr, '<button class="btn s sub" data-act="notspot">위치가 달라요</button><button class="btn s" data-act="yes">네, 여기예요</button>'];
@@ -2515,7 +2613,7 @@ const spotMap = (m, web) => { const r = S.rep; m.set({ origin: S.origin, mark: r
 /* 화면을 그린 뒤마다 지도를 맞춘다 */
 function afterRender() {
   const s = storeById(S.sel);
-  if (S.tab === 'find' && S.mode === 'map') { const m = mount('#pmap', 'phone', { act: 'pin' }); m.set({ pins: spotsIn().map(x => pinOf(x.s)), sel: S.pin, origin: S.origin, circle: S.dist, group: true }); if (moved('phone', S.dist, S.cat, S.only, S.origin.lat, S.view)) phoneFit(m); }
+  if (S.tab === 'find' && S.mode === 'map') { const m = mount('#pmap', 'phone', { act: 'pin' }); m.set({ pins: spotsIn().map(x => pinOf(x.s)), sel: S.pin, origin: S.origin, circle: S.q || S.show ? 0 : S.dist, group: true }); if (moved('phone', S.q, S.show, S.dist, S.cat, S.only, S.origin.lat, S.view)) phoneFit(m); }
   else seenKey.phone = '';
   if (S.tab === 'report' && S.rep && S.rep.step === 2) { const r = S.rep, m = mount('#rmap', 'spot', { tap: repSpot }); spotMap(m, false); if (moved('spot', r.pick.id, r.step)) m.fit([r.pos || DATA.campus], { l: 30, r: 30, t: 70, b: 20 }, r.pos ? 1.6 : 0.8, true); }
   else seenKey.spot = '';
@@ -2539,25 +2637,25 @@ function drawWide(s) {
     circle = res.q ? res.q.dist : 0; from = res.start || S.origin;
   }
   else if (rep) pins = DATA.stores.filter(x => x.lat).map(x => pinOf(x));
-  else { pins = spotsIn().map(x => pinOf(x.s)); circle = S.dist; }
+  else { pins = spotsIn().map(x => pinOf(x.s)); circle = S.q || S.show ? 0 : S.dist; }
   if (side && s.lat && !pins.some(p => p.id === s.id)) pins.push(pinOf(s));
   m.set({ pins, sel: side ? s.id : null, origin: from, circle, route: side && s.lat ? s.id : null, group: S.tab === 'find' });
-  if (!moved('big', S.tab, circle, side && s.id, from.lat, res && t.id, W.clientWidth)) return;
+  if (!moved('big', S.tab, S.q, S.show, S.q && pins.length, circle, side && s.id, from.lat, res && t.id, W.clientWidth)) return;
   const strip = $('.strip'), how = $('.how');
   if (side && s.lat) m.fit([from, s], { l: left + 40, r: 90, t: 130, b: 90 }, 1.5);
-  else m.fit(res && !circle ? [from, ...pins] : [{ ...from, rad: circle || 420 }], { l: left, r: how ? 330 : 80, t: res && !circle ? 170 : 84, b: strip ? strip.offsetHeight + 34 : 40 }, 1.4);
+  else m.fit((res || S.q || S.show) && !circle ? [from, ...pins] : [{ ...from, rad: circle || 420 }], { l: left, r: how ? 330 : 80, t: (res || S.q || S.show) && !circle ? 170 : 84, b: strip ? strip.offsetHeight + 34 : 40 }, 1.4);
 }
 
 const KINDS = [['ok', '결제 가능'], ['check', '확인 필요'], ['no', '결제 불가']];
-const countOf = k => DATA.stores.filter(s => k === 'ok' ? Rules.usable(s) : s.status === k).length;
+const countOf = k => DATA.stores.filter(s => inState(s, k)).length;
 const light = s => /카페|편의점|베이커리/.test(s.cat) ? 1 : 0;
 const menuCards = () => spotsIn().filter(x => Rules.usable(x.s)).sort((a, b) => light(a.s) - light(b.s) || a.d - b.d).flatMap(x => x.s.menus.filter(m => !(m.price > DATA.ticket) && !/오늘/.test(m.name)).slice(0, light(x.s) ? 1 : 2).map(m => ({ ...x, m }))).slice(0, 14);
 function hud(side, room, res, rep) {
-  const legend = room < 440 ? '' : `<div class="lg" role="group" aria-label="결제 상태">${KINDS.map(([k, a]) => `<button data-act="only" class="${k} ${k !== 'ok' && S.only && !res && !rep ? 'off' : ''}" title="${S.only ? '모든 가게 보기' : '결제되는 곳만 보기'}"><i></i>${a}<b class="num">${countOf(k)}</b></button>`).join('')}</div>`;
+  const legend = room < 440 ? '' : `<div class="lg" role="group" aria-label="결제 상태">${KINDS.map(([k, a]) => `<button data-act="state" data-v="${k}" class="${k} ${!res && !rep && (S.show ? k !== S.show : k !== 'ok' && S.only) ? 'off' : ''}" aria-pressed="${!res && !rep && S.show === k}" title="${S.show === k ? '모든 가게 보기' : STATE[k] + ' 모두 보기'}"><i></i>${a}<b class="num">${countOf(k)}</b></button>`).join('')}</div>`;
   const zoom = `<div class="zm"><button data-act="locate" class="${S.origin.me ? 'on' : ''}" aria-label="내 위치에서 찾기">${icon('loc')}</button><span><button data-act="zin" aria-label="확대">${icon('plus')}</button><button data-act="zout" aria-label="축소">${icon('minus')}</button><button data-act="zhome" aria-label="전체 보기">${icon('whole')}</button></span></div>`;
   if (rep) return legend + zoom + (rep.step === 2 && rep.move && !rep.pos && !side ? `<div class="aimtip">${icon('pin')}지도를 눌러 가게 위치를 찍어 주세요</div>` : '');
   if (res && !side) return legend + zoom + (room < 620 || !res.steps ? '' : `<div class="how"><h3>이렇게 골랐어요</h3><ol>${res.steps.map(x => `<li><span>${esc(x.k)}</span><i style="--w:${Math.max(4, x.n / res.steps[0].n * 100)}%"></i><b class="num">${x.n}곳</b></li>`).join('')}</ol>${res.left.length ? `<h4>가깝지만 뺀 곳</h4>${res.left.slice(0, 4).map(({ s }) => `<button data-act="open" data-v="${s.id}"><span>${esc(s.name)}</span><em class="${s.status}">${s.status === 'no' ? '결제 불가' : '확인 필요'}</em></button>`).join('')}` : ''}</div>`);
-  const M = side ? [] : menuCards();
+  const M = side || S.q || S.show ? [] : menuCards();
   return legend + zoom + (M.length ? `<div class="strip"><h3>${esc(S.origin.name)} ${Rules.distText(S.dist)} 안에서 식권으로 먹을 수 있는 메뉴</h3><div class="mr">${M.map(({ s, d, m }) => `<button data-act="open" data-v="${s.id}">${Food.thumb(Food.pick(m.name, s.cat))}<span><b>${esc(m.name)}</b><i class="num ${m.price ? '' : 'none'}">${m.price ? Rules.won(m.price) : '가격 미확인'}</i><small>${esc(s.name)}, ${d}m</small></span></button>`).join('')}</div></div>` : '');
 }
 

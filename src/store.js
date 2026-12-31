@@ -76,7 +76,8 @@ const vStore = (s, side) => {
   html += `<section><h3>메뉴</h3>`;
   if (s.menus && s.menus.length > 0) {
     html += `<div class="menus">`;
-    for (const m of s.menus) {
+    const every = Rules.menuList(s), all = S.menus === s.id || every.length <= 7; // 많으면 여섯 개만 먼저 보여 준다
+    for (const m of all ? every : every.slice(0, 6)) {
       const mKey = Food.pick(m.name, s.cat);
       const mThumb = Food.thumb(mKey, 'xs');
       let priceEl, extra = m.day ? `<small class="by">교육생 제보 ${esc(Rules.md(m.day))}</small>` : '';
@@ -94,6 +95,7 @@ const vStore = (s, side) => {
       html += `<div>${mThumb}<span>${esc(m.name)}${extra}</span>${priceEl}</div>`;
     }
     html += `</div>`;
+    if (every.length > 7) html += `<button class="btn s sub all more" data-act="allmenus" data-v="${s.id}" aria-expanded="${all}">${all ? '메뉴 접기' : `메뉴 ${every.length - 6}개 더 보기`}</button>`;
     html += `<p class="hint">${esc(s.src)} 기준이에요. 가게에서 다를 수 있어요.</p>`;
   } else {
     html += `<p class="hint">아직 확인한 메뉴가 없어요. 카카오맵에서 찾아볼 수 있어요.</p>`;
@@ -176,6 +178,7 @@ const askBox = s => {
   if (s.status === 'no') return box('이제 결제되나요?', '안 된다고 알려진 곳이에요. 결제해 보고 됐을 때만 알려 주세요.', say('ok', '이제 결제돼요'));
   return box(s.mixed ? '제보를 확인하는 중이에요' : '비플페이로 결제해 봤나요?', s.mixed ? '됐다는 제보와 안 됐다는 제보가 모두 있어 추천에서 뺐어요. 결제해 봤다면 알려 주세요.' : Rules.zeroOnly(s) ? '제로페이는 되지만 비플페이도 되는지는 아직 몰라요. 결제해 봤다면 알려 주세요.' : '아직 결제되는지 몰라요. 결제해 봤다면 알려 주세요.', `<div class="two">${say('no', '안 됐어요')}${say('ok', '됐어요')}</div>`);
 };
+ACT.allmenus = v => { S.menus = S.menus === v ? '' : v; render(); };
 ACT.quick = (v) => {
   if (typeof startReport === 'function') startReport(S.sel, v, true);
 };

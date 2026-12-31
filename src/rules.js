@@ -43,13 +43,16 @@ const Rules = (() => {
     return '가격 미확인';
   };
 
-  const menuText = (s) => {
+  const menuText = (s, want) => {
     if (!s.menus || s.menus.length === 0) {
       return s.main ? s.main + ', 메뉴 미확인' : '메뉴 미확인';
     }
-    const names = s.menus.slice(0, 3).map(m => m.name);
-    return names.join(', ');
+    return menuList(s, want).slice(0, 3).map(m => m.name).join(', ');
   };
+  // 찾는 메뉴, 식권 금액 안의 메뉴, 나머지 순서로 늘어놓는다. side는 곁들이는 메뉴
+  const menuList = (s, want, most = 12000) => { const at = m => (want && eats(m.name, want) ? 0 : 2) + (m.side || m.price > most ? 1 : 0); return (s.menus || []).map((m, i) => [m, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(x => x[0]); };
+  // 찾는 메뉴 하나. 여럿이면 식권 금액 안의 것부터 본다
+  const menuHit = (s, want, most = 12000) => { const L = (s.menus || []).filter(m => !m.side && eats(m.name, want)); return L.find(m => m.price && m.price <= most) || L.find(m => !m.price) || L[0]; };
 
   const when = (s) => {
     if (s.status === 'no') {
@@ -191,7 +194,14 @@ const Rules = (() => {
   ];
 
   const SHORT = { 평냉: '평양냉면', 비냉: '비빔냉면', 김찌: '김치찌개', 된찌: '된장찌개' }; // 줄여 부르는 메뉴
-  const longMenu = t => String(t || '').replace(/평냉|비냉|김찌|된찌/g, x => SHORT[x]);
+  // 흔히 다르게 적는 음식 이름을 한 가지로 맞춘다. 맥에서 풀려 들어온 글자(ㅉㅜ)도 먼저 한 글자로 합친다
+  const SPELL = [
+    [/[쭈주쮸][꾸구]미/g, '쭈꾸미'], [/쭈삼/g, '쭈꾸미'], [/낚지/g, '낙지'], [/순댓국/g, '순대국'], [/(김치|된장|부대|순두부|두부|고추장|동태|참치|비지)\s?찌게/g, '$1찌개'], [/육계장/g, '육개장'],
+    [/돈\s?(?:까쓰|카츠|가츠|까츠|가스|까스)/g, '돈까스'], [/자장면/g, '짜장면'], [/(^|[^간가-힣])짜장(?!면|밥|범벅|라면)/g, '$1짜장면'], [/떡\s?(?:볶기|뽁이|뽁기|복이|볶이)/g, '떡볶이'], [/물냉(?!면)/g, '물냉면'], [/칼국시/g, '칼국수'], [/뚝불(?!고기)/g, '뚝배기불고기'],
+    [/콜드\s?브루/g, '콜드 브루'], [/스시/g, '초밥'], [/크로와상/g, '크루아상'], [/(^|[^가-힣]|인도|치킨|비프)커리(?!큘럼|어)/g, '$1카레'],
+  ];
+  const tidy = t => SPELL.reduce((r, [rx, to]) => r.replace(rx, to), String(t || '').normalize('NFC'));
+  const longMenu = t => tidy(t).replace(/평냉|비냉|김찌|된찌/g, x => SHORT[x]);
   const nameRx = n => { const l = [...n.replace(/\s/g, '')].map(c => c.replace(/[.*+?^${}()|[\]\\]/, '\\$&')); return new RegExp(l.join(l.length > 3 ? '\\s*' : ''), 'i'); };
   const readMenu = (text, store) => {
     if (!text) return '';
@@ -244,7 +254,7 @@ const Rules = (() => {
   const AWAY = new RegExp('((?:[가-힣A-Za-z0-9]+(?:이랑|랑|하고|과|와)\\s+)*(?:(?:매운|매콤한|얼큰한|칼칼한)\\s+)?)' + THING + '(?:말고|말구|빼고|빼줘|제외하고|제외|싫\\S*|없는|없이|못\\s*먹\\S*|안\\s*먹(?:어요|는|고|습|음)\\S*|알[레러][르]?[기지]\\S*|질[려렸]\\S*|물[려렸]\\S*|지[겨긋]\\S*|안\\s*(?:들어[가간갈]\\S*|든|넣\\S*)|(?:한\\s*\\S{1,3}도|하나도|전혀|아예|조금도)\\s*(?:안|없)\\S*(?:\\s*(?:든|들어\\S*|넣\\S*))?|(?:이제|오늘은|오늘)?\\s*(?:그만\\S*|됐(?:고|어|다|습|으)\\S*|패스\\S*|사양\\S*|질리도록)|(?:어제|그제|그저께|아까|방금|아침에|맨날|매일)\\S*\\s+먹(?:었|어서|은|는)\\S*|먹으면\\s*(?:배|속|탈|안)\\S*(?:\\s*(?:아프|아파|아픈|쓰리|쓰려|나|돼|되)\\S*)?)|(?:안|덜)\\s*((?:매운|매콤|맵)[가-힣]*)|(맵|매콤하)지\\s*(?:않|안)[가-힣]*', 'g');
   const HAD = new RegExp('(?:어제|엊그제|그제|그저께|아까|방금|아침에|맨날|매일|계속)\\S*\\s+(?:점심에?\\s+|저녁에?\\s+)?' + THING.replace('이|가)', '이|가|만|도)') + '(?:먹(?:었|어서|은)|마(?:셨|셔서|신))\\S*', 'g'); // '어제 순대국 먹었는데'는 오늘은 다른 것을 찾는 말
   const splitAway = text => {
-    const off = [], want = String(text || '').replace(HAD, (m, a) => { off.push(a); return ' '; }).replace(AWAY, (m, more, a, b, c) => { if (/시간|상관|부담|(?:^|\s)돈\s*없/.test(m)) return m; off.push(...(more || '').split(/(?:이랑|랑|하고|과|와)?\s+/).filter(Boolean), a || '매콤'); return ' '; }); // '시간 없는데'는 빨리 먹고 싶다는 말이고, '상관없는데'와 '부담 없는'은 빼 달라는 말이 아니다
+    const off = [], want = tidy(text).replace(HAD, (m, a) => { off.push(a); return ' '; }).replace(AWAY, (m, more, a, b, c) => { if (/시간|상관|부담|(?:^|\s)돈\s*없/.test(m)) return m; off.push(...(more || '').split(/(?:이랑|랑|하고|과|와)?\s+/).filter(Boolean), a || '매콤'); return ' '; }); // '시간 없는데'는 빨리 먹고 싶다는 말이고, '상관없는데'와 '부담 없는'은 빼 달라는 말이 아니다
     return { off, want };
   };
   // 운영 화면에서 확인해 배운 말(words)과 아는 가게 이름(names). 새 상태를 받을 때마다 넣는다
@@ -253,7 +263,7 @@ const Rules = (() => {
   let BOOK = { words: [], names: [], plain: bare };
   const long = f => (a, b) => f(b).length - f(a).length;
   const know = ({ words = [], names = [], plain = bare }) => { BOOK = { words: [...words].sort(long(x => x.word)), names: [...new Set(names)].sort(long(x => x)), plain }; };
-  const taught = text => BOOK.words.filter(x => !/^store:/.test(x.means)).reduce((r, x) => nameRx(x.word).test(r.text) ? { text: r.text.replace(nameRx(x.word), ' '), got: [...r.got, x.means] } : r, { text: String(text || ''), got: [] });
+  const taught = raw => BOOK.words.filter(x => !/^store:/.test(x.means)).reduce((r, x) => nameRx(x.word).test(r.text) ? { text: r.text.replace(nameRx(x.word), ' '), got: [...r.got, x.means] } : r, { text: tidy(raw), got: [] });
   const nameIn = t => BOOK.names.find(n => BOOK.plain(t).includes(n)); // '롯데리아 말고'의 롯데리아
   const named = (s, n) => BOOK.names.includes(n) && [s.name, ...(s.alias || [])].some(a => BOOK.plain(a).includes(n));
 
@@ -264,20 +274,21 @@ const Rules = (() => {
   };
 
   // 아직 파는 가게를 모르지만 자주 찾는 메뉴. 추천 질문에서만 읽고, 비슷한 다른 음식을 대신 고르지 않는다
-  const MORE = /치맥|마라샹궈|마라탕|탕수육|피자(?!\s*빵)|파스타|스파게티|스테이크|리[조소]또|치킨(?!\s*버거)|닭강정|닭갈비|찜닭|닭발|삼겹살|갈비찜|족발|보쌈|곱창|막창|샤브샤브|쌀국수|라멘|마제소바|소바|텐동|규동|회덮밥|연어덮밥|오므라이스|카레|만두|돈가스|추어탕|매운탕|알탕|타코(?!야끼)|부리또|케밥|포케|생선구이|고등어|갈치조림|코다리|김치찜|아[구귀]찜|해물찜|닭볶음탕|닭도리탕|닭한마리|닭갈비|백숙|오리고기|장어|육회|수육|쌈밥|보리밥|솥밥|한정식|뷔페|청국장|동태탕|내장탕|콩국수|쫄면|라볶이|밀면|막국수|메밀|[모메]밀국수|모밀|잔치국수|가츠동|돈부리|타코야끼|양꼬치|훠궈|팟타이|똠얌꿍|브런치|오믈렛|토스트|핫도그/;
+  const MORE = /치맥|마라샹궈|마라탕|탕수육|피자(?!\s*빵)|파스타|스파게티|스테이크|리[조소]또|치킨(?!\s*버거)|닭강정|닭갈비|찜닭|닭발|삼겹살|갈비찜|족발|보쌈|곱창|막창|샤브샤브|쌀국수|라멘|마제소바|소바|텐동|규동|회덮밥|연어덮밥|오므라이스|카레|만두|돈가스|추어탕|매운탕|알탕|타코(?!야끼)|부리또|케밥|포케|생선구이|고등어|갈치조림|코다리|김치찜|아[구귀]찜|해물찜|닭볶음탕|닭도리탕|닭한마리|닭갈비|백숙|오리고기|장어|육회|수육|쌈밥|보리밥|솥밥|한정식|뷔페|청국장|동태탕|내장탕|콩국수|쫄면|라볶이|밀면|막국수|메밀|[모메]밀국수|모밀|잔치국수|가츠동|돈부리|타코야끼|양꼬치|훠궈|팟타이|똠얌꿍|브런치|오믈렛|토스트|핫도그|오징어|뚝배기불고기|뚝배기|두부김치|두루치기|목살|연어|물회|참치|필라프|카르보나라|까르보나라|(?:전복|호박|야채|팥|소고기|쇠고기|잣|녹두)죽|탕후루|대창|조개구이|월남쌈|똠[얌양]꿍|분짜|나시고랭|감바스|뇨끼|파히타|호떡|붕어빵|랍스터|대게|북경오리|카푸치노|마[끼키]아또/;
   // 여러 음식을 묶어 부르는 말. 글자가 같은 메뉴가 아니라 그 묶음에 드는 메뉴와 가게를 찾는다. 질문에서 읽는 말, 메뉴나 가게 이름에서 찾는 말, 빼 달라고 할 때 더 빼는 말 순서다
   const KINDS = [
     ['갈비', /갈비(?!탕|찜|만두)|갈빗집/, /^(?!.*닭갈비).*갈비(?!탕)/],
-    ['고기', /(?:^|[^물])고기(?!\s?(?:국|탕|죽)|[가-힣]*[죽밥면탕국찜])|고깃집/, /^(?!리아|.*(?:버거|도시락|토스트|죽$)).*(?:고기|고깃|삼겹|갈비(?!탕)|제육|숯불|정육|한우(?!물|국밥)|수육|보쌈|족발|목살|스테이크)/, /순대|곰탕|육개장|해장국|설렁탕|감자탕|돈[까가]스|카츠|버거|불고기|닭|치킨|함박|쇠고기|도시락/],
+    ['고기', /한우(?!물)|(?:^|[^물])고기(?!\s?(?:국|탕|죽)|[가-힣]*[죽밥면탕국찜])|고깃집/, /^(?!리아|.*(?:버거|도시락|토스트|죽$)).*(?:고기|고깃|삼겹|갈비(?!탕)|제육|숯불|정육|한우(?!물|국밥)|수육|보쌈|족발|목살|스테이크)/, /순대|곰탕|육개장|해장국|설렁탕|감자탕|돈[까가]스|카츠|버거|불고기|닭|치킨|함박|쇠고기|도시락/],
     ['해물', /해물|해산물/, /^(?!리아).*(?:해물|해산물|[쭈주]꾸미|낙지|오징어|문어|조개|꽃게|아[구귀]찜|동태|수산|회덮밥|횟집|회집)/, /새우|짬뽕|초밥|생선|알탕|매운탕/],
     ['생선', /(?:^|[^가-힣])생선(?!\s?[까가커])/, /생선|고등어|갈치|삼치|동태|명태|코다리|매운탕|연어|초밥|회덮밥|횟집|회집/],
     ['밀가루', /밀가루|글루텐/, /밀가루/, /국수|면(?!옥)|우동|라면|짬뽕|짜장|파스타|스파게티|수제비|만두|빵|버거|토스트|샌드|피자|돈[까가]스|카츠|튀김|도[너넛]|와플|케[이익]크|쿠키/],
-    ['맥주', /맥주|술집|호프집/, /^(?!.*커피).*(?:맥주|호프|비어|포차|주점)/],
+    ['전', /(?:파|김치|감자|부추|해물|녹두|육|모둠)전(?![가-힣])|빈대떡|부침개|^\s*전(?=\s*(?:추천|맛집|집|먹고\s*싶|$))/, /(?:파|김치|감자|부추|해물|녹두|육|모둠)전(?![가-힣])|빈대떡|부침/],
+    ['맥주', /맥주|술집|호프집|소주|막걸리|안주/, /^(?!.*커피).*(?:맥주|호프|비어|포차|주점)/],
     ['샐러드', /다이어트|채식|비건/, /샐러드|포케/],
     ['가벼운 음식', /가볍게|가벼운\s*(?:거|것|걸|게|음식|메뉴|요리|점심|저녁|식사|한\s*끼)/, /샐러드|포케|샌드위치|토스트|김밥|죽(?![가-힣])/],
     ['시원한 음식', /살얼음|(?:시원한|차가운)\s*(?:거|것|걸|게|음식|메뉴|요리|점심|면)/, /^(?!.*마제).*(?:냉면|막국수|밀면|콩국수|소바|메밀|[모메]밀|물회)/],
   ];
-  const kindOf = n => KINDS.find(x => x[0] === n), eats = (name, n, off) => { const k = kindOf(n), t = String(name).replace(/\s/g, ''); return k ? k[2].test(t) || Boolean(off && k[3] && k[3].test(t)) : String(name).includes(n); }; // 메뉴나 가게 이름이 찾는 음식에 드는지
+  const kindOf = n => KINDS.find(x => x[0] === n), eats = (name, n, off) => { const k = kindOf(n), t = String(name).replace(/\s/g, ''); return k ? k[2].test(t) || Boolean(off && k[3] && k[3].test(t)) : tidy(name).replace(/수육(?=개장)|짬뽕(?=라면|순두부)/g, '').includes(n); }; // 메뉴나 가게 이름이 찾는 음식에 드는지
   const EITHER = /(?:이?나|거나|또는|아니면|혹은)\s/; // '피자나 햄버거'처럼 하나만 맞아도 되는 말
   const moreMenu = text => (((text || '').match(MORE) || [''])[0]).replace('돈가스', '돈까스').replace('치맥', '치킨');
 
@@ -288,7 +299,7 @@ const Rules = (() => {
     if (!raw) return { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
     const result = { dist: undefined, budget: undefined, cat: undefined, menu: undefined, words: [] };
     let { text, got } = taught(raw);
-    text = text.replace(/사탕|설탕|목욕탕/g, ' ').replace(/가정식/g, '집밥').replace(SICK, ' 죽 '); // '설탕'의 '탕'은 국물이 아니다
+    text = text.replace(/사탕|설탕|목욕탕|허탕/g, ' ').replace(/가정식/g, '집밥').replace(SICK, ' 죽 '); // '설탕'의 '탕'은 국물이 아니다
 
     // dist: 적은 숫자를 그대로 쓴다. 걸어서 몇 분은 거리로 바꾼다
     const far = text.match(DIST), walk = text.match(WALK);
@@ -388,7 +399,7 @@ const Rules = (() => {
   // ── 5) recommend(stores, origin, cond, { seed, page, only }) ──────
   // 빼 달라고 한 것과 찾는 종류, 메뉴, 특징에 맞는 가게인지
   const fits = (s, q) => {
-    const tags = s.tags || [], menus = s.menus || [], has = (n, off) => menus.some(m => eats(m.name, n, off)) || Boolean(s.main && eats(s.main, n, off));
+    const tags = s.tags || [], menus = (s.menus || []).filter(m => !m.side), has = (n, off) => menus.some(m => eats(m.name, n, off)) || Boolean(s.main && eats(s.main, n, off));
     if (q.not.some(n => s.cat === n || tags.includes(n) || has(n, true) || named(s, n))) return false;
     if (q.meal && !q.cat && !q.menu && groupOf(s) > 1) return false;
     return (!q.cat || s.cat === q.cat) && (!q.menu || has(q.menu)) && q.words.every(w => tags.includes(w));
@@ -429,7 +440,7 @@ const Rules = (() => {
     const withinBudget = nearList.filter(s => {
       if (q.menu) {
         // 해당 메뉴의 가격을 본다 (메뉴 이름에 q.menu가 포함돼 있으면 매칭)
-        const menuItem = (s.menus || []).find(m => eats(m.name, q.menu));
+        const menuItem = menuHit(s, q.menu, q.budget);
         const p = menuItem ? menuItem.price : null;
         if (p == null) return true; // 모르면 통과
         return p <= q.budget;
@@ -458,7 +469,7 @@ const Rules = (() => {
 
       if (q.menu) {
         // 메뉴 이름에 q.menu가 포함돼 있으면 그 메뉴 이름으로 표시
-        const menuItem = (s.menus || []).find(m => eats(m.name, q.menu));
+        const menuItem = menuHit(s, q.menu, q.budget);
         if (menuItem) {
           const last = menuItem.name.charCodeAt(menuItem.name.length - 1) - 44032;
           whyParts.push('메뉴에 ' + menuItem.name + (last >= 0 && last < 11172 && last % 28 ? '이' : '가') + ' 있어요');
@@ -473,12 +484,12 @@ const Rules = (() => {
         whyParts.push('빨리 나온다는 제보');
       }
       if (q.words.includes('매콤')) {
-        const spicyMenu = (s.menus || []).find(m => eats(m.name, q.menu)) || null;
+        const spicyMenu = menuHit(s, q.menu, q.budget) || null;
         whyParts.push('매콤한 메뉴(' + (spicyMenu ? spicyMenu.name : s.main) + ')');
       }
       // 가격 조각
       if (q.menu) {
-        const menuItem = (s.menus || []).find(m => eats(m.name, q.menu));
+        const menuItem = menuHit(s, q.menu, q.budget);
         if (menuItem && menuItem.price != null) {
           whyParts.push(s.price != null ? won(menuItem.price) + '이라 식권 안에서 결제' : '참고 가격 ' + won(menuItem.price));
         } else if (s.price != null) {
@@ -605,7 +616,8 @@ const Rules = (() => {
   };
 
   // ── 6) readReport(text, stores) ──────────────────────────────────
-  const readReport = (text, stores) => {
+  const readReport = (raw, stores) => {
+    const text = String(raw || '').normalize('NFC');
     if (!text) return { store: null, name: '', result: 'check', sure: true, menu: '', price: null };
 
     // store 찾기: name과 alias 중 가장 긴 이름 매칭. 네 글자부터는 띄어쓰기가 달라도 찾는다
@@ -683,12 +695,15 @@ const Rules = (() => {
   // Solar에 물을 추천 질문: 모르는 말이 있거나, 빼 달라는 말이 있을 때. 빼 달라는 말은 규칙이 거꾸로 읽기 쉬워 한 번 더 읽힌다
   const needCondition = text => Boolean(whyNot(text)) || splitAway(text).off.length > 0;
   const josa = (w, a, b) => w + (ends(w) ? a : b);
+  // 질문에 적은 음식 이름. '돼지국밥'을 '국물'로만 읽고 다른 음식을 고르지 않게 통째로도 찾아본다
+  const DISH = /^[가-힣]{1,7}(?:국밥|탕|찌개|전골|볶음|구이|조림|찜|덮밥|비빔밥|볶음밥|주먹밥|김밥|초밥|국수|우동|냉면|라면|만두|까스|버거|피자|파스타|떡볶이|순두부|불고기|정식|라떼|토스트|샐러드|케이크|죽|떡|빵|짬뽕|튀김|갈비|스테이크|커피)$|^(?:순대|육회|쫄면|케이크|와플|빙수|마카롱|아이스크림|도넛|베이글|크루아상|스콘|스무디|에이드|튀김|떡국|북엇국|미역국|순두부|두부|수육|술국|라볶이|삼각김밥|컵라면|쌀국수|청국장|뼈해장국|뼈다귀해장국|간짜장|요거트|크로플)$/;
+  const dishes = text => splitAway(text).want.split(/[\s,.!?~]+/).map(w => stem(w).replace(/(?:맛집|전문점|집)$/, '')).filter(w => DISH.test(w) && !nameIn(w) && !/빵빵|생일|회식|가정식|일정식/.test(w));
   // 규칙도 Solar도 다 읽지 못했을 때 알리는 말. 읽었으면 빈 글자
   const missed = (text, c) => {
     const none = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length && !(c.by === 'Solar' && (c.cheap || c.near)), no = text && whyNot(text);
     if (!no || (c.by === 'Solar' && !none)) return '';
     const what = no.words.length ? `${josa('‘' + no.words.slice(0, 3).join(', '), '’은', '’는')} 아직 모르는 말이라` : none ? '이 말은 읽지 못해' : '읽지 못한 말이 있어';
-    return none ? `${what} 가까운 곳을 보여 드려요. 음식 이름으로 다시 적어 보세요.` : `${what} 읽은 조건으로만 골랐어요.`;
+    return none ? `${what} 맞는 곳을 찾지 못했어요. 음식 이름으로 다시 적거나 조건 없이 골라 보세요.` : `${what} 읽은 조건으로만 골랐어요.`;
   };
   const PAYTALK = /결제|비플|식권|페이|계산|카드|긁|됐|되|돼|된|안\s|못|거부|받/;
   const EATTALK = /먹|맛|추천|좋(았|아)|만족|든든|배부|친절|후기|다녀|갔다/;
@@ -732,7 +747,7 @@ const Rules = (() => {
     won, md, meters, walkMin, distText,
     priceOf, usable, zeroOnly, priceText, menuText, when,
     readPrice, readMenu, toCondition,
-    recommend, fits, broad, FLAGS, readReport, reflect, needCondition, needReport, talks, isKind: n => Boolean(kindOf(n)), away: text => splitAway(text).off.length > 0, whyNot, missed, wishes, eats, PLACE, longMenu, nameRx, know, josa,
+    recommend, fits, broad, FLAGS, readReport, reflect, needCondition, needReport, talks, isKind: n => Boolean(kindOf(n)), away: text => splitAway(text).off.length > 0, whyNot, missed, dishes, tidy, menuList, menuHit, wishes, eats, PLACE, longMenu, nameRx, know, josa,
   };
 })();
 

@@ -46,13 +46,13 @@ const Ask = ((R, N) => {
   const menus = (s, c = {}) => {
     const most = c.budget || 12000, has = (m, w, off) => R.eats(m.name, w, off) || Boolean(KIND[w] && KIND[w].test(m.name)), L = (s.menus || []).filter(m => !(c.not || []).some(w => has(m, w, true)));
     const fit = L.filter(m => (!c.menu || R.eats(m.name, c.menu)) && (c.words || []).every(w => !KIND[w] || has(m, w))), miss = L.length > 0 && !fit.length, from = miss ? L : fit;
-    return { list: from.filter(m => !(m.price > most)).slice(0, 5), dear: from.filter(m => m.price > most), none: !(s.menus || []).length, miss };
+    return { list: from.filter(m => !(m.price > most) && !(m.side && !c.menu)), dear: from.filter(m => m.price > most), none: !(s.menus || []).length, miss };
   };
 
   // 결제를 아직 모르는 곳 가운데 조건에 맞는 가까운 곳. 안 된다는 제보가 있는 곳은 뺀다
   // 음식점 목록은 이름과 종류만 알아서, 음식 이름이 가게 이름에 들어 있거나 종류가 뚜렷한 곳만 고른다
   const maybe = (list, from, q, n = 3) => {
-    const said = (s, w, off) => N.plain(s.name).includes(N.plain(w)) || R.eats(N.plain(s.name), w, off), sort = s => s.cat === q.cat && (q.cat !== '카페' || N.kind(s.name) === '카페') && (!q.look || q.look.test(N.plain(s.name)));
+    const said = (s, w, off) => N.plain(s.name).replace(/수육개장/, '육개장').includes(N.plain(w)) || R.eats(N.plain(s.name), w, off), sort = s => s.cat === q.cat && (q.cat !== '카페' || N.kind(s.name) === '카페') && (!q.look || q.look.test(N.plain(s.name)));
     const fit = s => s.status === 'check' && !s.mixed && s.lat && !q.not.some(w => said(s, w, true)) && (s.place ? (q.menu ? said(s, q.menu) : !q.words.length && sort(s)) : R.fits(s, q) || Boolean(q.menu && said(s, q.menu)));
     if (!q.cat && !q.menu && !q.words.length) return [];
     const L = list.filter(fit).map(s => ({ s, d: R.meters(s, from) })).sort((a, b) => Boolean(a.s.place) - Boolean(b.s.place) || a.d - b.d), near = L.filter(x => x.d <= q.dist);
@@ -70,9 +70,11 @@ const Ask = ((R, N) => {
   };
   // 결제를 아직 모르는 곳과, 그 위에 적을 말
   const unsure = (list, from, q) => {
-    const L = maybe(list, from, q), k = !L.length && q.menu ? kin(q) : null;
+    const L = maybe(list, from, q), k = L.length < 2 && q.menu ? kin(q) : null;
     if (!k) return { maybe: L, ask: '비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.' };
-    return { maybe: maybe(list, from, { ...q, ...k, menu: null }), ask: `이름에 ‘${q.menu}’${R.josa(q.menu, '이', '가').slice(q.menu.length)} 든 곳이 없어 가까운 ${HOUSE[k.cat] || k.cat + '집'}${R.josa(HOUSE[k.cat] || k.cat + '집', '을', '를').slice(-1)} 찾았어요. 비플페이가 되는지, 그 메뉴를 파는지 물어보세요.` };
+    const more = maybe(list, from, { ...q, ...k, menu: null }).filter(x => !L.some(y => y.s === x.s)).slice(0, 3 - L.length);
+    if (L.length) return { maybe: [...L, ...more], ask: '비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.' + (more.length ? ` 뒤쪽은 가까운 ${HOUSE[k.cat] || k.cat + '집'}이라 그 메뉴를 파는지도 물어보세요.` : '') };
+    return { maybe: more, ask: `이름에 ‘${q.menu}’${R.josa(q.menu, '이', '가').slice(q.menu.length)} 든 곳이 없어 가까운 ${HOUSE[k.cat] || k.cat + '집'}${R.josa(HOUSE[k.cat] || k.cat + '집', '을', '를').slice(-1)} 찾았어요. 비플페이가 되는지, 그 메뉴를 파는지 물어보세요.` };
   };
 
   const tell = q => [q.cat, q.menu, ...(q.words || []), ...(q.not || []).map(x => N.label(x) + ' 빼고')].filter(Boolean);
@@ -85,19 +87,39 @@ const Ask = ((R, N) => {
     const L = [...shop.list].sort((a, b) => rank(a) - rank(b)), items = L.slice(0, 3).map(s => ({ s, d: s.lat ? R.meters(s, from) : null, ...menus(s, cond) })), [x] = items, many = L.length > 1;
     const good = L.some(R.usable), near = c => R.recommend(list.filter(s => !s.place), from, { dist: 1000, words: [], ...c }).top.slice(0, 2), alike = good ? [] : near({ cat: L[0].cat });
     const title = many ? `${R.josa(shop.name, '은', '는')} ${L.length}곳이에요` : x.none ? `${shop.name}의 메뉴는 아직 몰라요` : x.miss ? `${shop.name}에서 찾는 메뉴는 못 찾았어요` : `${shop.name}에서는 이거 어때요?`;
-    const dear = x.dear.map(m => `${m.name} ${R.won(m.price)}`), over = dear.length ? `${R.josa(dear.join(', '), '은', '는')} ${R.won(cond.budget || 12000)}을 넘어서 뺐어요.` : '';
+    const dear = x.dear.map(m => `${m.name} ${R.won(m.price)}`), over = !dear.length ? '' : dear.length > 2 ? `${R.won(cond.budget || 12000)}을 넘는 메뉴 ${dear.length}개는 뺐어요.` : `${R.josa(dear.join(', '), '은', '는')} ${R.won(cond.budget || 12000)}을 넘어서 뺐어요.`;
     const say = many ? '가까운 곳부터 보여 드려요.' : x.none ? '먹어 보고 메뉴를 제보해 주시면 다음 사람에게 보여 드려요.' : x.miss ? '대신 이런 메뉴가 있어요.' : over || `${R.won(cond.budget || 12000)} 안에서 골랐어요.`;
     const pay = good ? '' : L.every(s => s.status === 'no') ? '비플페이가 안 된다는 제보가 있어요.' : `${many ? '모두 ' : ''}비플페이가 되는지 아직 몰라요. 주문 전에 물어보세요.`;
     return { shop, cond, items, title, say, pay, instead: alike.length || good ? alike : near({}) };
   };
+
+  // 물은 음식과 상관없는 곳을 고르지 않게 조건을 다시 맞춘다. 적은 음식이 어느 가게의 메뉴나 이름에 있으면 그 음식으로 찾고,
+  // 없으면 비슷한 곳이라고 알린다(note). 아무것도 읽지 못했으면 아무 데나 고르지 않는다(stuck)
+  const refine = (list, text, c) => {
+    const blank = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length && !(c.by === 'Solar' && (c.cheap || c.near)), why = R.whyNot(text), miss = R.missed(text, c);
+    const own = R.dishes(text).filter(w => w !== c.menu), words = why && blank ? why.words.filter(w => w.length > 1) : [], part = words.length ? R.tidy(text).trim().replace(ASKS, '').trim() : '';
+    const sells = (s, w) => (s.menus || []).some(m => R.eats(m.name, w)) || Boolean(s.main && R.eats(s.main, w)), called = (s, w) => N.plain(s.name).replace(/수육개장/, '').includes(N.plain(w)), at = w => list.some(s => s.status !== 'no' && (sells(s, w) || called(s, w)));
+    const hit = own.find(at) || (part.length > 1 && N.plain(part).length > 1 && at(part) && part) || (words.length === 1 ? words.find(at) : words.find(w => list.some(s => !s.place && sells(s, w)))); // 낱말이 여럿이면 우연히 이름이 겹친 가게를 고르지 않게 메뉴만 본다
+    if (hit) return { cond: { ...c, ...R.toCondition(R.tidy(text).replace(hit, ' ')), menu: hit }, note: '' };
+    if (blank && miss) return { cond: { ...c, stuck: true }, note: miss };
+    return { cond: c, note: miss || (own.length && !blank ? `${R.josa('‘' + own[0], '’을', '’를')} 파는 것이 확인된 곳은 아직 없어서 비슷한 곳을 골랐어요.` : '') };
+  };
+
+  // 물은 음식을 찾기 화면에서 검색하면 나올 곳의 수. 비슷한 이름으로 어림잡은 것은 세지 않는다
+  const total = (list, word) => { const k = N.plain(word), r = word && !R.isKind(word) ? search(list, word) : { known: [], more: [] }; return [...r.known, ...r.more].filter(s => names(s).some(n => n.includes(k)) || [...(s.menus || []).map(m => m.name), s.main || ''].some(m => N.plain(R.tidy(m)).includes(k))).length; };
 
   // 조건에 맞는 세 곳. 넓은 질문은 순서를 섞는다. 세 곳이 안 되면 1km 안에서 결제되는 곳(far)을 더하고, 그래도 모자라면 결제를 아직 모르는 곳(maybe)을 따로 준다
   const picks = (list, from, x, { seed = 0, page = 0 } = {}) => {
     const start = x.from || from, c = x.cond, dish = Boolean(c.dish && !c.menu), mixed = R.broad(c) && seed > 0, first = s => menus(s, c).list;
     const known = list.filter(s => !s.place), r = R.recommend(known, start, c, { seed: mixed ? seed : 0, page, ...(dish && { only: s => first(s).length > 0 }) });
     const top = dish ? r.top.map(v => { const L = first(v.s); return { ...v, dish: L[seed % L.length] }; }) : r.top;
+    if (c.stuck) return { ...r, top: [], total: 0, page: 0, pages: 1, far: [], lost: [], dear: [], maybe: [], zero: [], ask: '', seed, start, dish: false, how: '' };
     const lack = 3 - r.total, far = lack > 0 && !dish && r.q.dist < 1000 ? R.recommend(known, start, { ...c, dist: 1000 }).top.filter(x => !top.some(t => t.s === x.s)).slice(0, lack) : [];
-    return { ...r, top, far, seed, start, dish, ...(lack > far.length ? unsure(c.zero ? list.filter(s => !R.zeroOnly(s)) : list, start, r.q) : { maybe: [], ask: '' }), zero: c.zero ? zeros(known, start, r.q) : [], how: `${start.name}에서 ${mixed ? '걸어갈 만한 곳을 섞어서' : c.cheap ? '가격이 낮은 곳부터' : '가까운 순으로'} 골랐어요.` };
+    // 결제는 되지만 위치를 아직 모르는 곳. 거리를 잴 수 없어 차례에 넣지 않고 따로 알려 준다
+    const lost = page || dish || x.from || c.near ? [] : known.filter(s => R.usable(s) && !s.lat && R.fits(s, r.q) && !(R.priceOf(s) > r.q.budget)).slice(0, 2);
+    // 찾는 음식은 있지만 식권 금액을 넘는 곳. 금액을 따로 적지 않았을 때만 알려 준다
+    const dear = page || dish || c.budget || R.broad(c) ? [] : known.filter(s => R.usable(s) && s.lat && R.meters(s, start) <= Math.max(r.q.dist, 500) && R.fits(s, r.q)).map(s => ({ s, d: R.meters(s, start), price: c.menu ? (R.menuHit(s, c.menu) || {}).price || R.priceOf(s) : R.priceOf(s) })).filter(x => x.price > r.q.budget).sort((a, b) => a.d - b.d).slice(0, 2);
+    return { ...r, top, far, lost, dear, seed, start, dish, ...(lack > far.length ? unsure(c.zero ? list.filter(s => !R.zeroOnly(s)) : list, start, r.q) : { maybe: [], ask: '' }), zero: c.zero ? zeros(known, start, r.q) : [], how: `${start.name}에서 ${mixed ? '걸어갈 만한 곳을 섞어서' : c.cheap ? '가격이 낮은 곳부터' : '가까운 순으로'} 골랐어요.` };
   };
   // 한 줄 제보에서 가게와 결제 결과를 함께 읽는다. 음식점 목록에서 찾은 곳도 아는 가게처럼 이름을 빼고 읽어야 뒤에 붙은 메뉴와 '맛있어요'를 놓치지 않는다
   const line = (list, stores, text) => {
@@ -109,7 +131,15 @@ const Ask = ((R, N) => {
     const word = p.menu && text.slice(Math.max(text.indexOf(name), 0) + name.length).split(/[\s,.!?]+/).find(w => w.endsWith(p.menu)); // '모둠초밥'을 '초밥'으로 줄이지 않는다
     return { p: { ...p, store: s, menu: word || p.menu }, said, name, known, shop, list: s && !shops.includes(s) && !shop ? [...shops, s] : shops };
   };
-  return { ready, all, read, line, menus, tell, wish, about, picks, SPOTS };
+  // 찾기 화면의 검색: 이름에 그 말이 든 곳, 그 메뉴를 파는 곳, 그 종류인 곳. 하나도 없으면 비슷한 이름을 찾는다. known은 결제 여부를 적어 둔 가게, more는 음식점 목록에만 있는 곳
+  const search = (list, text) => {
+    const q = String(text || '').trim(), k = N.plain(q);
+    if (!k) return { known: [], more: [] };
+    const hit = s => names(s).some(n => n.includes(k)) ? 1 : (s.menus || []).some(m => N.plain(m.name).includes(k)) || (s.main && N.plain(s.main).includes(k)) ? 2 : s.cat === q || (s.tags || []).includes(q) ? 3 : 0;
+    const L = list.map(s => ({ s, h: hit(s) })).filter(x => x.h), found = L.length ? L.sort((a, b) => a.h - b.h || rank(a.s) - rank(b.s)).map(x => x.s) : N.look(list, q).list;
+    return { known: found.filter(s => !s.place), more: found.filter(s => s.place) };
+  };
+  return { ready, all, search, read, line, menus, tell, wish, about, refine, total, picks, SPOTS };
 })(typeof Rules === 'undefined' ? require('./rules.js') : Rules, typeof Names === 'undefined' ? require('./names.js') : Names);
 
 if (typeof module !== 'undefined') module.exports = Ask;

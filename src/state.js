@@ -25,7 +25,7 @@ const State = ((R, N) => {
   function addMenu(s, name, price, day) {
     if (price && (!R.priceOf(s) || (name && plain(s.main) === plain(name)))) s.price = price;
     if (!name) return;
-    const old = s.menus.find(m => plain(m.name) === plain(name));
+    const core = t => plain(String(t).replace(/\((?:보통|기본)\)|\s*1인분$/, '')), old = s.menus.find(m => plain(m.name) === plain(name)) || s.menus.find(m => core(m.name) === core(name)); // '순대국'으로 알리면 '순대국(보통)'의 가격을 고친다
     if (!s.main) s.main = name;
     if (old && !price) return;
     s.menus = [{ name: old ? old.name : name, price: price || null, day }, ...s.menus.filter(m => m !== old)];
@@ -96,7 +96,7 @@ const State = ((R, N) => {
     if (why === 'kiosk') return `키오스크에서는 원래 이 방법이 안 돼요. 카운터에서 결제해 보세요. ${name}의 결제 상태는 바꾸지 않았어요.`;
     if (dup) return '이미 알려 주신 내용이에요. 같은 사람의 제보는 한 번만 세요.';
     if (fresh) {
-      if (after === 'one') return `${ul} 새로 추가하고 '가능 제보 1명'을 붙였어요. ${placed ? '지도와 추천에 바로 나와요.' : '위치를 알면 지도와 추천에도 나와요.'}`;
+      if (after === 'one') return `${ul} 새로 추가하고 '가능 제보 1명'을 붙였어요. ${placed ? '지도와 추천에 바로 나와요.' : '위치를 알려 주면 지도에도 나와요.'}`;
       return `${ul} '${after === 'no' ? '결제 불가' : '확인 필요'}'로 추가했어요.`;
     }
     if (result === 'check' && moved) return `${name}의 위치를 기록했어요. 결제 여부는 바꾸지 않았어요.`;
@@ -106,7 +106,7 @@ const State = ((R, N) => {
       if (after === 'no') return `${ul} '결제 불가'로 바꿨어요.`;
       return `${ul} '확인 필요'로 바꿨어요. 제보를 확인할 때까지 추천에서 뺄게요.`;
     }
-    if (after === 'one') return `${name}에 '가능 제보 1명'을 붙였어요. 확인을 마치면 '결제 가능'으로 바뀌어요.`;
+    if (after === 'one') return `${name}에 '가능 제보 1명'을 붙여 바로 올렸어요. 한 명 더 됐다고 하면 '결제 가능'이 돼요.${placed ? '' : ' 위치를 아직 몰라서 지도에는 없어요. 지도에 찍어 주시면 바로 나와요.'}`;
     if (after === 'check') return `${un} 제보가 엇갈려서 '확인 필요'${before === 'no' ? '로 바꿨어요' : '예요'}. 한 명 더 됐다고 하면 다시 추천해요.`;
     return before === 'ok' ? `${name}의 마지막 결제 확인일을 오늘로 바꿨어요.` : `${i} '결제 가능'으로 바뀌었어요.`;
   }

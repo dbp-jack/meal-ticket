@@ -69,12 +69,12 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     const far = { lat: 37.4730, lon: 126.8990 }, first = one((await lunch.report({ store: 's01', result: 'ok', spot: far }, a, '웹')).state, 's01'), second = one((await lunch.report({ store: 's01', result: 'ok', spot: far }, c, '웹')).state, 's01');
     same('확인된 위치는 두 명이 찍어야 바뀐다', [first.lat, second.lat], [37.471582, 37.473]);
     const eat = one((await lunch.report({ store: 's02', result: 'ok', menu: '순대국', price: 9500 }, c, '웹')).state, 's02');
-    same('같은 메뉴의 가격은 새 제보로 바뀐다', [eat.menus.length, eat.menus[0].price, eat.price], [1, 9500, 9500]); }
+    same('같은 메뉴의 가격은 새 제보로 바뀐다', [eat.menus.length, eat.menus[0].price, eat.price], [18, 9500, 9500]); }
 
   // 4. 잘못된 값
   { const { lunch, db } = start(), a = whoOf('web', 'a');
     for (const [name, x] of [['결과 없음', { store: 's01' }], ['없는 가게', { store: 'zz', result: 'ok' }], ['이름 없는 새 가게', { name: ' ', result: 'ok' }], ['숫자가 아닌 위치', { store: 's01', result: 'ok', spot: { lat: 'x', lon: 'y' } }]]) ok('받지 않음: ' + name, Boolean((await lunch.report(x, a, '웹')).error));
-    same('이상한 가격은 비운다', one((await lunch.report({ store: 's04', result: 'ok', menu: '쭈꾸미', price: 99999999 }, a, '웹')).state, 's04').menus[0].price, null);
+    same('이상한 가격은 비운다', one((await lunch.report({ store: 's04', result: 'ok', menu: '쭈꾸미만두', price: 99999999 }, a, '웹')).state, 's04').menus[0].price, null);
     for (let i = 0; i < 40; i++) await lunch.report({ store: 's05', result: 'ok' }, a, '웹');
     same('한 사람은 하루에 30건까지', db.rows.length, 30); }
 
@@ -97,7 +97,7 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     { const e = (await said(cmd('추천', { 조건: '이국적인 데' }))).embeds[0], f = (await said(cmd('추천', { 조건: '피자' }))).embeds[0];
       same('/추천이 모르는 말을 알리고, 모아 둔다고 적는다', [e.description.split('\n')[0].startsWith('‘이국적인’은 아직 모르는 말이라'), Boolean(e.footer), Boolean(f.footer), db.missed.map(x => [x.kind, x.text])], [true, true, false, [['추천', '이국적인 데']]]);
       same('결제되는 곳이 없는 메뉴에는 다른 가게를 고르지 않고, 결제를 모르는 곳이라고 적는다', [f.title, f.fields.map(x => x.name), /물어보세요/.test(f.fields[0].value)], ['식권이 되는 곳은 아직 없어요', ['결제를 아직 모르는 곳'], true]); }
-    same('/추천에서 되는 곳에는 문제를, 모르는 곳에는 결제해 봤는지를 묻고 쓴 횟수를 센다', [soup.components.map(r => r.components.map(b => b.label)), used(db)], [[['지도에서 보기', '내 위치로 찾기'], ['결제가 안 됐어요', '모르는 곳에서 결제해 봤어요']], { bot: 3, miss: 1 }]);
+    same('/추천에서 되는 곳에는 문제를, 모르는 곳에는 결제해 봤는지를 묻고 쓴 횟수를 센다', [soup.components.map(r => r.components.map(b => b.label)), used(db)], [[['지도에서 보기', '내 위치로 찾기'], ['메뉴 더 보기', '결제가 안 됐어요', '모르는 곳에서 결제해 봤어요']], { bot: 3, miss: 1 }]);
     { const L = (await Promise.all([['한식', 1000], ['분식', 1000], ['카페', 500], ['중식', 1000]].map(([종류, 거리]) => said(cmd('추천', { 종류, 거리 }))))).flatMap(m => m.embeds[0].fields.filter(f => /^\d+\. /.test(f.name)).map(f => f.name.replace(/^\d+\. /, '')));
       ok('/추천에 결제 안 되는 곳이 없다', L.length >= 6 && L.every(n => R.usable(DATA.stores.find(s => s.name === n))), L); }
     const list = (await handle({ type: 4, data: { options: [{ name: '가게', value: '쭈꾸미', focused: true }] }, ...user('111') }, lunch)).now.data.choices;
@@ -138,7 +138,7 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     // 이미 결제되는 곳: 됐는지 다시 묻거나 등록하게 하지 않고, 문제만 받는다
     { const labels = m => m.components.flatMap(r => r.components).map(b => b.label), n = db.rows.length, all = [];
       for (const s of (await lunch.state()).stores.filter(R.usable)) all.push(...labels(await said(cmd('확인', { 가게: s.id }))), ...labels(await said(tap('a|' + s.id, '333', 0))));
-      ok("이미 결제되는 곳에는 어디에도 '됐어요'나 '알려주기' 단추가 없다", all.length > 40 && all.every(t => /^지도에서 보기$|결제가 안 됐어요$| 안 됐어요$/.test(t)), all);
+      ok("이미 결제되는 곳에는 어디에도 '됐어요'나 '알려주기' 단추가 없다", all.length > 40 && all.every(t => /^지도에서 보기$|^메뉴 더 보기$|결제가 안 됐어요$| 안 됐어요$/.test(t)), all);
       const yes = await said(cmd('제보', { 가게: 's14', 결과: 'ok', 메뉴: '카페라떼', 가격: 4500 }, '333')), after = one(await lunch.state(), 's14');
       same('이미 결제되는 곳에 됐다고 보내면 묻지 않고 날짜와 메뉴만 반영한다', [yes.embeds[0].title, labels(yes), db.rows.length - n, after.status, after.last, after.menus[0].name], ['이미 결제되는 곳이에요', ['웹에서 보기', '제보 취소'], 1, 'ok', '2026-12-29', '카페라떼']);
       const none = await said(cmd('제보', { 가게: 's13', 결과: 'check' }, '333')); same('이미 결제되는 곳에 모른다고 보내면 저장하지 않는다', [none.embeds[0].title, labels(none), db.rows.length - n], ['이미 결제되는 곳이에요', ['웹에서 보기', '결제가 안 됐어요'], 1]);
@@ -180,7 +180,7 @@ const one = (s, id) => s.stores.find(x => x.id === id);
     ok('메뉴를 물으면 가게가 아니라 메뉴 이름으로 답한다', dish.embeds[0].title === '이 메뉴는 어때요?' && names(dish).length === 3 && names(dish).every(n => /원$|가격 미확인$/.test(n)), dish.embeds[0]);
 
     // 모자랄 때: 조금 더 먼 곳과 결제를 아직 모르는 곳을 섞지 않고 따로 보여 준다
-    const cold = await cmd('추천', { 조건: '300m 안에서 냉면' }), japan = await cmd('추천', { 조건: '일식' });
+    const cold = await cmd('추천', { 조건: '300m 안에서 평양냉면' }), japan = await cmd('추천', { 조건: '일식' });
     same('300m 안에 없으면 조금 더 걸으면 되는 곳을 알린다', [names(cold), box(cold, '조금 더 걸으면 되는 곳').startsWith('진영면옥')], [[], true]);
     ok('결제되는 곳이 없는 종류에는 결제를 모르는 곳이라고 적는다', !names(japan).length && box(japan, '결제를 아직 모르는 곳').includes('물어보세요'), japan.embeds[0]);
     const ids = [m, menu, dish, cold, japan, many].flatMap(x => x.components.flatMap(r => r.components)); ok('새 단추도 100자, 링크는 512자까지', ids.every(b => (b.custom_id || '').length <= 100 && (b.url || '').length <= 512), ids);

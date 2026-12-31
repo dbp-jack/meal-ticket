@@ -1,7 +1,7 @@
 // bot.js: 런치봇의 명령과 단추. 답은 웹과 같은 규칙, 같은 제보 기록에서 만든다
 const { randomInt } = require('node:crypto');
 const R = require('../src/rules.js'), Names = require('../src/names.js'), State = require('../src/state.js'), Ask = require('../src/ask.js'), DATA = require('../src/data.js');
-const { readMeaning } = require('./solar.js'), { whoOf, first } = require('./lunch.js'), { cleanMenu, cleanName } = require('./clean.js');
+const { readMeaning } = require('./solar.js'), { whoOf, first } = require('./lunch.js'), { cleanMenu, cleanName, cleanText } = require('./clean.js');
 
 const WEB = 'https://meal-ticket-opal.vercel.app/app/';
 const COLOR = { ok: 0x0a854a, one: 0x0a854a, check: 0xe09a17, no: 0xd9604e };
@@ -33,6 +33,7 @@ function link(label, { menu, ...q } = {}) {
 const press = (label, id, style = 2) => ({ type: 2, style, label: label.slice(0, 80), custom_id: id });
 const rows = (...list) => list.filter(x => x.length).map(components => ({ type: 1, components }));
 const info = (title, description, ...buttons) => ({ embeds: [{ color: COLOR.check, title, ...(description && { description }) }], components: rows(buttons) });
+const pinLink = s => s.lat ? [] : [link('지도에 위치 찍기', { spot: s.id })]; // 위치를 모르는 가게에만 둔다
 const farOf = s => s.lat ? R.meters(s, DATA.campus) : null;
 const walk = d => (d === 0 ? '캠퍼스와 같은 건물' : `캠퍼스에서 ${R.distText(d)}, 걸어서 약 ${R.walkMin(d)}분`);
 // 카카오맵 링크. 이름의 쉼표와 빗금은 주소를 나누는 글자라 빼고, 괄호는 디스코드 링크가 끊기지 않게 바꾼다
@@ -59,36 +60,51 @@ const pageIn = (id, shops) => {
 };
 
 const menuLine = m => `${m.name} ${m.price ? R.won(m.price) : '가격 미확인'}`;
+// 가게 한 곳의 메뉴를 한 줄로. 찾는 메뉴와 식권 금액 안의 메뉴가 먼저 오고, 다 적지 못하면 몇 개가 더 있는지 적는다
+const menuShort = (s, want) => { const L = R.menuList(s, want), n = L.length - 3; return L.length ? L.slice(0, 3).map(m => m.price ? `${m.name} ${R.won(m.price)}` : m.name).join(', ') + (n > 0 ? ` 외 ${n}개` : '') : R.menuText(s); };
+// 메뉴를 모두 적는다. 길면 디스코드가 받는 1,024자 안에서 자른다
+const menuAll = (s, most = 1000) => { const L = R.menuList(s).map(m => '• ' + menuLine(m)); let n = L.length; while (n && L.slice(0, n).join('\n').length > most - 20) n--; return L.slice(0, n).join('\n') + (n < L.length ? `\n외 ${L.length - n}개` : ''); };
+const moreMenu = L => { const has = L.filter(s => s.menus.length > 3); return has.length ? [press('메뉴 더 보기', 'l|' + has.slice(0, 5).map(s => s.id).join(','))] : []; };
 const NOTE = { footer: { text: '못 읽은 말은 이름을 지우고 모아 두었다가 배워요.' } };
+// 못 읽은 질문은 웹의 검색으로 이어 준다
+const text2find = t => String(t || '').replace(/\s*(?:추천|맛집|먹고|먹을|어때|알려|찾아).*$/, '').trim().slice(0, 40);
 // 고른 세 곳. 모자라면 결제를 아직 모르는 곳을 따로 보여 준다
-function show(a, { note = '', web = {}, kept = false } = {}) {
+function show(a, { note = '', web = {}, kept = false, asked = '', n = 0 } = {}) {
   const { q, top, total, page, pages } = a, next = pageOf(a);
   const line = [`${a.start.name}에서 ${R.distText(q.dist)} 안`, `${R.won(q.budget)} 이하`, ...Ask.tell(q)].join(', '), maybe = a.maybe.map(x => `${x.s.name}, ${R.distText(x.d)}, [카카오맵](https://map.kakao.com/link/map/${spotUrl(x.s)})`);
   const far = a.far.map(x => `${x.s.name}(${R.distText(x.d)})${R.menuText(x.s) ? ', ' + R.menuText(x.s) : ''}, [카카오맵](https://map.kakao.com/link/map/${spotUrl(x.s)})`), known = [...top, ...a.far];
   const zero = a.zero.map(x => `${x.s.name}, ${R.distText(x.d)}${x.s.main ? ', ' + x.s.main : ''}, [카카오맵](https://map.kakao.com/link/map/${spotUrl(x.s)})`);
-  if (!known.length && !maybe.length && !zero.length) return info('조건에 맞는 곳이 없어요', [note, line, '거리를 1km로 넓히거나 조건을 줄여 보세요.'].filter(Boolean).join('\n'), link('웹에서 찾기', web));
-  const title = !top.length ? a.far.length ? `${R.distText(q.dist)} 안에는 없어요` : '식권이 되는 곳은 아직 없어요' : a.dish ? '이 메뉴는 어때요?' : pages > 1 ? `식권 되는 곳 ${total}곳 중 ${page ? '다른 ' : ''}${top.length}곳` : `식권 되는 곳 ${total}곳`;
+  const lost = a.lost.map(s => `${s.name}${R.menuText(s) ? ', ' + R.menuText(s) : ''}, [지도에 위치 찍기](${link('', { spot: s.id }).url})`);
+  const dear = a.dear.map(x => `${x.s.name}, ${R.distText(x.d)}, ${q.menu ? menuLine(R.menuHit(x.s, q.menu) || { name: x.s.main, price: x.price }) : R.priceText(x.s)}`), said = asked && { author: { name: `물어본 말: ${asked}`.slice(0, 200) } };
+  if (!known.length && !maybe.length && !zero.length && !lost.length && !dear.length) { // 물은 음식을 찾지 못했을 때 상관없는 가게를 대신 고르지 않는다
+    const none = info(a.stuck ? '맞는 곳을 찾지 못했어요' : '조건에 맞는 곳이 없어요', (a.stuck ? [note] : [note, line, '거리를 1km로 넓히거나 조건을 줄여 보세요.']).filter(Boolean).join('\n'), press('조건 없이 추천받기', `n|${randomInt(1, 99999)}|0|500|12000||||||`, 1), text2find(asked) ? link('가게 검색하기', { find: text2find(asked) }) : link('웹에서 찾기', web));
+    Object.assign(none.embeds[0], said || {}, kept ? NOTE : {});
+    return none;
+  }
+  const title = !top.length ? a.far.length ? `${R.distText(q.dist)} 안에는 없어요` : lost.length ? '위치를 모르는 곳만 찾았어요' : dear.length ? '식권 금액 안에서는 없어요' : '식권이 되는 곳은 아직 없어요' : a.dish ? '이 메뉴는 어때요?' : pages > 1 ? `식권 되는 곳 ${total}곳 중 ${page ? '다른 ' : ''}${top.length}곳` : `식권 되는 곳 ${total}곳`;
   const fields = top.map((x, i) => {
     const n = page * 3 + i + 1, walk = `${x.d}m 걸어서 약 ${R.walkMin(x.d)}분`;
-    return x.dish ? { name: `${n}. ${menuLine(x.dish)}`, value: [`**${x.s.name}**, ${walk}`, R.when(x.s), maps(x.s)].join('\n') } : { name: `${n}. ${x.s.name}`, value: [R.menuText(x.s), `${R.priceText(x.s)}, ${walk}`, R.when(x.s), maps(x.s)].join('\n') };
+    return x.dish ? { name: `${n}. ${menuLine(x.dish)}`, value: [`**${x.s.name}**, ${walk}`, R.when(x.s), maps(x.s)].join('\n') } : { name: `${n}. ${x.s.name}`, value: [menuShort(x.s, q.menu), `${R.priceText(x.s)}, ${walk}`, R.when(x.s), maps(x.s)].join('\n') };
   });
   if (q.zero) fields.push({ name: '제로페이만 확인된 곳', value: zero.length ? ['비플페이는 아직 몰라요. 주문 전에 물어보세요.', ...zero].join('\n') : '조건에 맞는 곳을 1km 안에서 찾지 못했어요.' });
   if (far.length) fields.push({ name: '조금 더 걸으면 되는 곳', value: far.join('\n') });
+  if (dear.length) fields.push({ name: '식권 금액을 넘는 곳', value: ['넘는 금액은 비플머니로 내요.', ...dear].join('\n') });
+  if (lost.length) fields.push({ name: '결제되지만 위치를 모르는 곳', value: lost.join('\n') });
   if (maybe.length) fields.push({ name: '결제를 아직 모르는 곳', value: [a.ask, ...maybe].join('\n') });
   const ids = L => L.map(x => x.s.id).join(',');
   return {
-    embeds: [{ color: known.length ? COLOR.ok : COLOR.check, title, description: [note, line, top.length ? a.how : ''].filter(Boolean).join('\n'), fields, ...(kept && NOTE) }],
-    components: rows([pages > 1 && next.length <= 100 && press('다른 곳 보기', next, 1), link('지도에서 보기', web), link('내 위치로 찾기', { ...web, here: 1 })].filter(Boolean), [known.length && press('결제가 안 됐어요', 'a|' + ids(known)), (maybe.length || zero.length) > 0 && press('모르는 곳에서 결제해 봤어요', 'a|' + ids([...a.zero, ...a.maybe].slice(0, 5)))].filter(Boolean)),
+    embeds: [{ ...said, color: known.length ? COLOR.ok : COLOR.check, title, description: [note, line, top.length ? a.how : ''].filter(Boolean).join('\n'), fields, ...(kept && NOTE) }],
+    components: rows([pages > 1 && next.length <= 100 && press('다른 곳 보기', next, 1), link('지도에서 보기', web), link('내 위치로 찾기', { ...web, here: 1 }), n > 1 && link(`‘${q.menu}’ 검색 결과 ${n}곳`.slice(0, 80), { find: q.menu })].filter(Boolean), [...moreMenu(known.map(x => x.s)), known.length && press('결제가 안 됐어요', 'a|' + ids(known)), (maybe.length || zero.length) > 0 && press('모르는 곳에서 결제해 봤어요', 'a|' + ids([...a.zero, ...a.maybe].slice(0, 5)))].filter(Boolean)),
   };
 }
 // 한 가게의 메뉴. 지점이 여럿이면 가까운 세 곳
 function showMenu(a) {
   const one = a.items.length === 1 ? a.items[0].s : null, ids = a.items.map(x => x.s.id).join(',');
-  const fields = a.items.map(x => ({ name: [x.s.name, x.d !== null && R.distText(x.d)].filter(Boolean).join(', ').slice(0, 256), value: [...(x.list.length ? x.list.map(m => '• ' + menuLine(m)) : ['메뉴를 아직 몰라요']), R.usable(x.s) ? R.when(x.s) : R.LABEL[x.s.status], maps(x.s)].filter(Boolean).join('\n') }));
+  const fields = a.items.map(x => ({ name: [x.s.name, x.d !== null && R.distText(x.d)].filter(Boolean).join(', ').slice(0, 256), value: [...(x.list.length ? [...x.list.slice(0, 5).map(m => '• ' + menuLine(m)), x.s.menus.length > Math.min(5, x.list.length) && `외 ${x.s.menus.length - Math.min(5, x.list.length)}개`] : ['메뉴를 아직 몰라요']), R.usable(x.s) ? R.when(x.s) : R.LABEL[x.s.status], maps(x.s)].filter(Boolean).join('\n') }));
   if (a.instead.length) fields.push({ name: '대신 결제되는 곳', value: a.instead.map(x => `${x.s.name}(${x.d}m)${x.s.main ? ', ' + x.s.main : ''}`).join('\n') });
   return {
     embeds: [{ color: one ? COLOR[one.status] : a.items.some(x => R.usable(x.s)) ? COLOR.ok : COLOR.check, title: a.title.slice(0, 256), description: [a.say, a.pay].filter(Boolean).join('\n'), fields }],
-    components: rows([one ? link('웹에서 보기', { store: one.id }) : null, { type: 2, style: 5, label: '카카오맵에서 메뉴 보기', url: 'https://map.kakao.com/link/search/' + encodeURIComponent((one || a.shop).name) }].filter(Boolean), one ? askPay(one) : [press('결제해 봤어요', 'a|' + ids)]),
+    components: rows([one ? link('웹에서 보기', { store: one.id }) : null, { type: 2, style: 5, label: '카카오맵에서 메뉴 보기', url: 'https://map.kakao.com/link/search/' + encodeURIComponent((one || a.shop).name) }].filter(Boolean), [...moreMenu(a.items.map(x => x.s)), ...(one ? askPay(one) : [press('결제해 봤어요', 'a|' + ids)])]),
   };
 }
 
@@ -100,21 +116,20 @@ async function reco(shops, o, lunch) {
   if (pick && !pick.length) { await lunch.learn.name(typed); return lost(cleanName(typed)); }
   const x = pick ? { shop: { name: pick.length > 1 ? cleanName(typed) : pick[0].name, list: pick }, cond: R.toCondition(text) } : Ask.read(shops.all, text);
   if (x.shop) { await lunch.count('bot'); return showMenu(Ask.about(shops.all, DATA.campus, x)); }
-  const c = x.from ? x.cond : await readMeaning('추천', text, undefined, lunch.learn, shops.stores), miss = x.from ? '' : R.missed(text, c), kept = Boolean(text) && !x.from && Boolean(R.whyNot(text));
-  if (o['종류']) c.cat = o['종류'];
-  if (o['거리']) c.dist = o['거리'];
+  const c = x.from ? x.cond : await readMeaning('추천', text, undefined, lunch.learn, shops.stores), miss = x.from ? '' : R.missed(text, c), fit = Ask.refine(shops.all, text, c), kept = Boolean(text) && !x.from && Boolean(R.whyNot(text));
+  const cond = { ...fit.cond, ...(o['종류'] && { cat: o['종류'], stuck: false }), ...(o['거리'] && { dist: o['거리'] }) }, bare = !text && !o['종류'] && !o['거리'];
   await lunch.count('bot', c.by === 'Solar' && !c.old && 'solar', c.slow && 'slow', miss && 'miss');
-  return show(Ask.picks(shops.all, DATA.campus, { from: x.from, cond: c }, { seed: randomInt(1, 99999) }), { note: miss || Ask.wish(text, c), web, kept });
+  return show(Ask.picks(shops.all, DATA.campus, { from: x.from, cond }, { seed: randomInt(1, 99999) }), { note: bare ? '찾는 음식을 적지 않아서 골고루 골랐어요. ‘조건’ 칸에 ‘쭈꾸미’처럼 적으면 맞춰서 찾아요.' : fit.note || Ask.wish(text, c), web, kept, asked: cleanText(text), n: cond.stuck ? 0 : Ask.total(shops.all, cond.menu) });
 }
 
 const tag = s => s.place ? '결제 제보 없음' : R.zeroOnly(s) ? '제로페이만 확인' : SHORT[s.status];
 // like: 적은 이름과 비슷한 다른 가게. 지점을 헷갈리지 않게 함께 보여 준다
 function look(stores, s, like = []) {
-  const d = farOf(s), menus = s.menus.slice(0, 6).map(menuLine).join('\n'), alt = others(stores, s);
+  const d = farOf(s), menus = R.menuList(s).slice(0, 6).map(menuLine).join('\n') + (s.menus.length > 6 ? `\n외 ${s.menus.length - 6}개` : ''), alt = others(stores, s);
   return {
     embeds: [{ color: COLOR[s.status], title: s.name, description: `**${R.LABEL[s.status]}**\n${R.zeroOnly(s) ? '제로페이는 되지만 비플페이도 되는지는 아직 몰라요.' : R.when(s)}`,
       fields: [{ name: '위치', value: [s.addr || '아직 몰라요', d === null ? '' : walk(d), maps(s)].filter(Boolean).join('\n') }, { name: '메뉴', value: menus || '아직 확인하지 못했어요' }, ...(like.length ? [{ name: '이름이 비슷한 다른 곳', value: like.slice(0, 4).map(x => `${x.name} (${more(x)})`).join('\n') }] : []), ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
-    components: rows([link('지도에서 보기', { store: s.id }), ...askPay(s)]),
+    components: rows([s.lat ? link('지도에서 보기', { store: s.id }) : link('웹에서 보기', { store: s.id }), ...pinLink(s), ...(s.menus.length > 6 ? moreMenu([s]) : []), ...askPay(s)]),
   };
 }
 // 지금 상태에 맞는 것만 묻는다. 이미 결제되는 곳에는 문제를 알리는 단추만 둔다
@@ -166,7 +181,7 @@ function sent(r, old) {
   const change = r.before === r.after ? R.LABEL[r.after] : `${r.before ? R.LABEL[r.before] : '목록에 없던 곳'} → ${R.LABEL[r.after]}`;
   return {
     embeds: [{ color: COLOR[r.after], title: old ? '제보를 고쳤어요' : '제보 고마워요', description: [old ? `**${s.name}**` : State.say(r), maps(s)].filter(Boolean).join('\n'), fields: [...(old ? [{ name: '수정 전', value: State.tell(old.data) }, { name: '수정 후', value: State.tell(old.now) }] : []), { name: '결제 상태', value: change }, ...(alt ? [{ name: '가까운 결제되는 곳', value: alt }] : [])] }],
-    components: rows([link('웹에서 보기', { store: s.id }), press('제보 취소', 'x|' + r.id)]),
+    components: rows([link('웹에서 보기', { store: s.id }), ...pinLink(s), press('제보 취소', 'x|' + r.id)]),
   };
 }
 
@@ -201,7 +216,7 @@ async function handle(body, lunch) {
     return { now: { type: 8, data: { choices: L.slice(0, 25).map(s => ({ name: (s.name + (say(s) && ` (${say(s)})`)).slice(0, 100), value: s.id })) } } };
   }
   if (body.type === 2) {
-    const name = body.data.name, o = Object.fromEntries((body.data.options || []).map(x => [x.name, x.value]));
+    const name = body.data.name, o = Object.fromEntries((body.data.options || []).map(x => [x.name, typeof x.value === 'string' ? x.value.normalize('NFC') : x.value]));
     return { now: { type: 5, data: name === '제보' ? { flags: 64 } : {} }, later: async () => { // 제보는 보낸 사람에게만 보인다
       const all = await shops();
       if (name === '추천') return reco(all, o, lunch);
@@ -213,7 +228,7 @@ async function handle(body, lunch) {
     } };
   }
   if (body.type === 3) {
-    const { k, store, p } = unpack(body.data.custom_id), fresh = ['a', 'c', 'w', 'n'].includes(k) && !(body.message.flags & 64); // 모두에게 보이는 글의 단추는 나에게만 보이는 새 답으로
+    const { k, store, p } = unpack(body.data.custom_id), fresh = ['a', 'c', 'w', 'n', 'l'].includes(k) && !(body.message.flags & 64); // 모두에게 보이는 글의 단추는 나에게만 보이는 새 답으로
     return { now: fresh ? { type: 5, data: { flags: 64 } } : { type: 6 }, later: async () => {
       if (k === 'x') {
         const r = await lunch.cancel(store, who(), '런치봇');
@@ -229,6 +244,10 @@ async function handle(body, lunch) {
       }
       if (k === 'k') return info('그대로 두었어요', '');
       const all = await shops();
+      if (k === 'l') { // 메뉴 더 보기
+        const L = store.split(',').map(id => all.find(id)).filter(s => s && s.menus.length), most = Math.floor(3600 / Math.max(L.length, 4));
+        return L.length ? { embeds: [{ color: COLOR.ok, title: L.length === 1 ? L[0].name + ' 메뉴' : '메뉴 모두 보기', description: '식권 금액 12,000원 안의 메뉴부터 적었어요. 가게에서 다를 수 있어요.', fields: L.map(s => ({ name: `${s.name} (${s.menus.length}개)`, value: menuAll(s, most) })) }], components: rows(L.slice(0, 5).map(s => link(s.name + ' 웹에서 보기', { store: s.id }))) } : info('아직 확인한 메뉴가 없어요', '');
+      }
       if (k === 'n') return show(Ask.picks(all.all, DATA.campus, ...pageIn(body.data.custom_id, all))); // 다른 곳 보기
       if (k === 'e') { // 수정하기: 앞의 제보를 취소하고 새 내용으로 바꾼다. 위치 답은 그대로 둔다
         const e = await lunch.last(store, who()), s = all.find(store);

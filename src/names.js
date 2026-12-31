@@ -1,7 +1,7 @@
 // names.js: 적은 이름으로 가게를 찾는다. 웹, 서버, 런치봇이 함께 쓴다
 // 간판과 등록된 이름이 다르거나('메가커피'와 '메가엠지씨커피') 낱말 차례가 달라도('홈플러스 금천사거리'와 '금천 홈플러스 사거리점') 찾는다
 const Names = (() => {
-  const bare = t => String(t || '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
+  const bare = t => String(t || '').normalize('NFC').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
   // 한 상표를 부르는 여러 이름. 앞의 이름 하나로 맞춘 뒤 비교한다. 짧은 이름은 뒤에 지점 이름이 올 때만 그 상표로 본다('GS육천냉면'은 편의점이 아니다)
   const SPOT = '(?=$|금천|독산|가산|구로|시흥)';
   const SAME = [

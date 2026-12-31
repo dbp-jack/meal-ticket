@@ -60,7 +60,7 @@ const Share = {
     Object.assign(this, { rev: state.rev, words });
     DATA.stores.splice(0, DATA.stores.length, ...state.stores);
     Places.tell(); Ask.ready(DATA.stores, words);
-    for (const t of S.log) if (t.res) for (const x of ['top', 'left', 'far', 'maybe', 'zero', 'items', 'instead'].flatMap(k => t.res[k] || [])) x.s = storeById(x.s.id) || x.s;
+    for (const t of S.log) if (t.res) { for (const x of ['top', 'left', 'far', 'maybe', 'zero', 'items', 'instead'].flatMap(k => t.res[k] || [])) x.s = storeById(x.s.id) || x.s; if (t.res.lost) t.res.lost = t.res.lost.map(s => storeById(s.id) || s); }
     return true;
   },
   /* 글자를 적는 중이면 다 적은 뒤에 다시 그린다 */
@@ -101,15 +101,17 @@ const Share = {
     this.keep(this.off(BOX.get('ticketEvents'), id));
   },
 
-  /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?new=새 가게 이름 */
+  /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?spot=위치를 찍을 가게, ?new=새 가게 이름 */
   async link() {
-    const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report');
+    const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report') || q.get('spot');
     if (/^p/.test(id || '')) await Promise.race([Places.load(), pause(3000)]); // 결제 제보가 없는 음식점
     const more = () => ({ result: ['ok', 'no', 'check'].find(k => k === q.get('result')) || null, menu: q.get('menu') || '', price: q.get('price') ? Rules.won(q.get('price')) : '' });
     if (id && !storeById(id)) toast('가게를 찾지 못했어요.');
     else if (q.get('store')) ACT.open(id);
+    else if (q.get('spot')) { S.sel = id; ACT.wrongspot(); }
     else if (q.get('report')) { const m = more(); startReport(id, m.result); Object.assign(S.rep, m); render(); }
     if (q.get('new')) { S.tab = 'report'; S.rep = { ...newReport(), manual: true, name: q.get('new'), ...more() }; render(); }
+    if (q.get('find')) { ACT.tab('find'); S.q = q.get('find').slice(0, 40); render(); if (!Places.raw.length) Places.load().then(() => render()); }
     if (q.get('q')) { const go = () => ask(q.get('q')); if (q.get('here')) ACT.locate(null, null, go); else go(); }
     if (location.search) history.replaceState(null, '', location.pathname);
   },

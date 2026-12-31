@@ -8,7 +8,7 @@ const NAME = new RegExp(`^(?:[${SUR}][가-힣]{2}|(?:남궁|황보|제갈|사공
 const person = w => NAME.test(w) && !FOOD.test(w);
 
 // 디스코드 번호, 전자우편, 전화번호, 링크
-const noIds = t => String(t ?? '')
+const noIds = t => String(t ?? '').normalize('NFC')
   .replace(/<[@#][!&]?\d+>|@[^\s,]+|https?:\S+|[\w.+-]+@[\w-]+\.[\w.]+|[\w.가-힣]{2,32}#\d{4}|\b\d{15,20}\b|0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}/g, ' ')
   .replace(/[<>{}\[\]`"\\|]/g, ' ').replace(/\s+/g, ' ').trim();
 
