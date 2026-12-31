@@ -95,12 +95,23 @@ const Ask = ((R, N) => {
 
   // 물은 음식과 상관없는 곳을 고르지 않게 조건을 다시 맞춘다. 적은 음식이 어느 가게의 메뉴나 이름에 있으면 그 음식으로 찾고,
   // 없으면 비슷한 곳이라고 알린다(note). 아무것도 읽지 못했으면 아무 데나 고르지 않는다(stuck)
-  const refine = (list, text, c) => {
+  // 이름만 다르고 같은 음식인 것은 짧은 쪽으로 찾는다
+  const SAME = [[/순두부찌개/g, '순두부'], [/순대국밥/g, '순대국']], brief = w => w && SAME.reduce((r, [rx, to]) => r.replace(rx, to), w);
+  const refine = (list, text, c) => { const r = narrow(list, text, c); return { ...r, cond: { ...r.cond, ...(r.cond.menu && { menu: brief(r.cond.menu) }) } }; };
+  const narrow = (list, text, c) => {
     const blank = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length && !(c.by === 'Solar' && (c.cheap || c.near)), why = R.whyNot(text), miss = R.missed(text, c);
     const own = R.dishes(text).filter(w => w !== c.menu), words = why && blank ? why.words.filter(w => w.length > 1) : [], part = words.length ? R.tidy(text).trim().replace(ASKS, '').trim() : '';
     const sells = (s, w) => (s.menus || []).some(m => R.eats(m.name, w)) || Boolean(s.main && R.eats(s.main, w)), called = (s, w) => N.plain(s.name).replace(/수육개장/, '').includes(N.plain(w)), at = w => list.some(s => s.status !== 'no' && (sells(s, w) || called(s, w)));
+    // '얼큰수제비'처럼 메뉴판에 있는 이름을 그대로 적었으면 앞말을 조건으로 떼지 않고 그 메뉴로 찾는다
+    const whole = new Set(list.flatMap(s => s.status === 'no' ? [] : (s.menus || []).map(m => N.plain(R.tidy(m.name))))), just = N.plain(R.tidy(text).trim().replace(ASKS, ''));
+    if (just.length > 2 && just !== c.menu && whole.has(just) && !R.isKind(just)) return { cond: { menu: just, words: [], not: [] }, note: '' };
     const hit = own.find(at) || (part.length > 1 && N.plain(part).length > 1 && at(part) && part) || (words.length === 1 ? words.find(at) : words.find(w => list.some(s => !s.place && sells(s, w)))); // 낱말이 여럿이면 우연히 이름이 겹친 가게를 고르지 않게 메뉴만 본다
     if (hit) return { cond: { ...c, ...R.toCondition(R.tidy(text).replace(hit, ' ')), menu: hit }, note: '' };
+    const quick = own.find(w => /^(?:삼각김밥|컵라면)$/.test(w));
+    if (quick) return { cond: { ...c, menu: undefined, words: [], cat: '편의점' }, note: `${R.josa('‘' + quick, '’은', '’는')} 편의점에서 찾았어요.` };
+    // '참치김치찌개'처럼 앞에 말이 붙은 이름은 뒤쪽 이름의 메뉴('김치찌개')로 찾는다
+    const tail = own.map(w => [w, [...w].map((_, i) => w.slice(i)).slice(1).find(t => t.length > 1 && whole.has(t))]).find(x => x[1]);
+    if (tail && tail[1] !== c.menu) return { cond: { ...c, ...R.toCondition(R.tidy(text).replace(tail[0], ' ')), menu: tail[1] }, note: `${R.josa('‘' + tail[0], '’을', '’를')} 파는 것이 확인된 곳은 아직 없어서 ${tail[1]} 파는 곳을 골랐어요.` };
     if (blank && miss) return { cond: { ...c, stuck: true }, note: miss };
     return { cond: c, note: miss || (own.length && !blank ? `${R.josa('‘' + own[0], '’을', '’를')} 파는 것이 확인된 곳은 아직 없어서 비슷한 곳을 골랐어요.` : '') };
   };
