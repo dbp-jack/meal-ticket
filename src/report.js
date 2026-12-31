@@ -1,5 +1,5 @@
 /* report.js: 제보 화면. 가게 고르기, 여기 맞나요, 결제 결과와 메뉴, 제보 완료 */
-const newReport = () => ({ step: 1, q: '', pick: null, manual: false, name: '', addr: '', pos: null, move: false, spot: null, result: null, menu: '', price: '', sent: null, edit: null, more: false, moreZero: false, wait: false, guess: '', cat: '전체', kind: '', mine: null, was: null, known: false, trouble: false, why: null });
+const newReport = () => ({ step: 1, q: '', pick: null, manual: false, name: '', addr: '', pos: null, move: false, spot: null, result: null, menu: '', price: '', sent: null, edit: null, more: false, moreZero: false, wait: false, guess: '', cat: '전체', kind: '', mine: null, was: null, known: false, trouble: false, why: null, asked: '', asking: false });
 const SAID = { ok: '결제됐어요', no: '결제 안 됐어요' }, SHORT = { ok: '결제 가능', one: '가능 제보 1명', no: '결제 불가', check: '확인 필요' };
 const josa = (w, a, b) => { const c = w.trim().charCodeAt(w.trim().length - 1) - 44032; return c >= 0 && c < 11172 && c % 28 ? a : b; };
 
@@ -38,7 +38,7 @@ const goRows = (L, inZero) => L.map(x => `<div class="rw">${prow(x.s, x.d, inZer
 function pickBody() {
   const d = readDraft();
   if (d) {
-    const bits = d.said ? [SAID[d.p.result], d.p.menu, d.p.price && Rules.won(d.p.price)].filter(Boolean) : [], all = hits(d), L = all.filter(x => !x.s.place), more = around(all.filter(x => x.s.place), S.rep.more ? 30 : 5);
+    const bits = d.said ? [d.p.menu, d.p.price && Rules.won(d.p.price)].filter(Boolean) : [], all = hits(d), L = all.filter(x => !x.s.place), more = around(all.filter(x => x.s.place), S.rep.more ? 30 : 5);
     return `${catBar()}${bits.length ? `<div class="read"><span>${icon('ok')}읽은 내용</span>${bits.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}${L.length ? `<div class="sect"><h3>${L.length > 1 || more ? '여기 중에 있나요?' : '여기인가요?'}</h3></div><div class="rows">${L.map(x => prow(x.s, x.d)).join('')}</div>` : more ? '' : '<div class="rows"><div class="empty"><b>목록에 없는 이름이에요</b><p>새 가게로 알려 주시면 추가할게요.</p></div></div>'}${more}`;
   }
   const ids = BOX.get('ticketPlan'), near = nearList().filter(inCat), mine = near.map(x => ({ s: x.s, m: Mine.now(x.s) })).filter(x => x.m), all = near.filter(x => !mine.some(y => y.s.id === x.s.id)), ask = all.filter(x => x.s.status === 'check'), plan = ask.filter(x => ids.includes(x.s.id)), wait = ask.filter(x => !ids.includes(x.s.id)), todo = wait.filter(x => !Rules.zeroOnly(x.s)), zero = wait.filter(x => Rules.zeroOnly(x.s)), known = all.filter(x => x.s.status !== 'check'), shown = S.rep.more ? known : known.slice(0, 5);
@@ -61,7 +61,7 @@ function vMine() {
 function vKnown() {
   const s = S.rep.pick, good = Rules.usable(s), head = { ok: '이미 결제되는 곳이에요', one: '이미 결제된다고 알려진 곳이에요', no: '결제가 안 된다고 알려진 곳이에요' }[s.status];
   return `${pickedBar(s)}
-  <div class="ask1"><h2>${head}</h2><p>${good ? `${esc(Rules.when(s))}. 따로 제보하지 않아도 돼요.` : `${s.no || 1}명이 안 된다고 알렸어요. 결제해 보고 됐을 때만 알려 주세요.`}</p></div>
+  <div class="ask1"><h2>${head}</h2><p>${S.rep.asking ? '적어 주신 문장을 읽고 있어요. 이 내용과 다르면 이어서 물어볼게요.' : good ? `${esc(Rules.when(s))}. 따로 제보하지 않아도 돼요.` : `${s.no || 1}명이 안 된다고 알렸어요. 결제해 보고 됐을 때만 알려 주세요.`}</p></div>
   <div class="two"><button class="btn sub" data-act="open" data-v="${esc(s.id)}">가게 정보 보기</button>${good ? `<button class="btn sub no" data-act="trouble">${icon('no')}결제가 안 됐어요</button>` : `<button class="btn sub ok" data-act="nowok">${icon('ok')}이제 결제돼요</button>`}</div>${good ? '<p class="hint c">가 보니 안 됐을 때만 눌러 주세요. 확인할 때까지 추천에서 뺄게요.</p>' : ''}`;
 }
 const nowOf = r => ({ ...State.judge(r), spot: r.spot, menu: r.menu.trim(), price: Number(String(r.price).replace(/[^0-9]/g, '')) || null });
@@ -71,7 +71,7 @@ function vPick() {
   if (r.mine) return vMine();
   if (r.known) return vKnown();
   if (r.manual) return `<div class="ask1">${stepHead(1, '새 가게 알려 주기')}<p>목록에 없는 곳이에요. 이름과 주소를 적어 주세요.</p></div><form class="form" data-form="manual"><label>가게 이름<input data-in="nm" value="${esc(r.name)}" placeholder="예: 가산초밥" autocomplete="off"></label><label>주소<input data-in="ad" value="${esc(r.addr)}" placeholder="예: 시흥대로 399" autocomplete="off"></label><div class="kd"><span>음식 종류 <small>안 골라도 돼요</small></span><div class="chips">${CATS.map(c => `<button type="button" data-act="repkind" data-v="${c}" aria-pressed="${r.kind === c}">${c}</button>`).join('')}</div></div><p class="hint">주소를 모르면 비워 두세요. 다음 화면에서 지도에 찍으면 돼요.</p><button class="btn">위치 확인하기</button></form>`;
-  return `<div class="ask1">${stepHead(1, '어느 가게를 다녀오셨어요?')}<p>이미 결제되는 곳은 문제가 있을 때만 알려 주세요.</p><label class="find">${icon('shop')}<input data-in="rq" value="${esc(r.q)}" placeholder="다녀온 가게 이름을 적어 주세요" aria-label="다녀온 가게 이름" autocomplete="off"></label><p class="eg">‘가비당 안 됐어요’나 ‘본죽 맛있어요’처럼 한 줄로 적어도 돼요. 못 읽은 문장은 이름을 지우고 모아 두었다가 배워요.</p></div><div id="rpbody">${pickBody()}</div><button class="new" data-act="newshop">${icon('plus')}<span><b>찾는 가게가 없어요</b><small>이름과 위치를 직접 알려 주기</small></span></button>`;
+  return `<div class="ask1">${stepHead(1, '어느 가게를 다녀오셨어요?')}<p>이미 결제되는 곳은 문제가 있을 때만 알려 주세요.</p><label class="find">${icon('shop')}<input data-in="rq" value="${esc(r.q)}" placeholder="다녀온 가게 이름을 적어 주세요" aria-label="다녀온 가게 이름" autocomplete="off"></label><p class="eg">‘가비당 안 됐어요’나 ‘본죽 맛있어요’처럼 한 줄로 적어도 돼요. 적은 문장은 Solar가 읽고, 고른 답과 함께 이름을 지워 30일 동안 모았다가 다음 문장을 읽을 때 참고해요.</p></div><div id="rpbody">${pickBody()}</div><button class="new" data-act="newshop">${icon('plus')}<span><b>찾는 가게가 없어요</b><small>이름과 위치를 직접 알려 주기</small></span></button>`;
 }
 
 /* 2. 여기 맞나요 */
@@ -92,12 +92,12 @@ function eatBox(r) {
 function vResult() {
   const r = S.rep, no = r.result === 'no', done = r.result && (!r.trouble || r.why);
   const mark = `<i class="${r.spot ? '' : 'q'}">${icon(r.spot ? 'ok' : 'check')}${r.spot === 'yes' ? '위치 확인함' : r.spot ? '새 위치로 알리기' : '위치는 확인 안 함'}</i>`;
-  const pay = `<div class="ask1">${stepHead(3, '비플페이로 결제됐나요?')}${r.guess ? `<p>적어 주신 문장을 ‘${r.guess}’로 읽었어요. 맞나요?</p>` : ''}</div><div class="pay" role="radiogroup" aria-label="결제 결과">${[['ok', '됐어요', '식권으로 결제'], ['no', '안 됐어요', '결제가 막힘'], ['check', '몰라요', '결제는 안 해 봄']].map(([k, a, b]) => `<button class="${k}" role="radio" data-act="res" data-v="${k}" aria-checked="${r.result === k}"><span>${icon(k)}</span><b>${a}</b><small>${b}</small></button>`).join('')}</div>`;
+  const pay = `<div class="ask1">${stepHead(3, '비플페이로 결제됐나요?')}${r.guess ? `<p>적어 주신 문장을 ‘${r.guess}’로 읽었어요. 맞나요?</p>` : r.asking && !r.result ? '<p>적어 주신 문장을 읽고 있어요. 먼저 골라도 돼요.</p>' : r.asked && !r.result ? '<p>적어 주신 문장만으로는 확실하지 않아요. 직접 골라 주세요.</p>' : ''}</div><div class="pay" role="radiogroup" aria-label="결제 결과">${[['ok', '됐어요', '식권으로 결제'], ['no', '안 됐어요', '결제가 막힘'], ['check', '몰라요', '결제는 안 해 봄']].map(([k, a, b]) => `<button class="${k}" role="radio" data-act="res" data-v="${k}" aria-checked="${r.result === k}"><span>${icon(k)}</span><b>${a}</b><small>${b}</small></button>`).join('')}</div>`;
   return `${pickedBar(r.pick, r.trouble ? '' : mark)}
-  ${r.trouble ? '<div class="ask1"><h2>어떤 문제가 있었나요?</h2><p>알려 주시면 확인할 때까지 추천에서 뺄게요.</p></div>' : pay}
+  ${r.trouble ? '<div class="ask1"><h2>어떤 문제가 있었나요?</h2><p>' + (r.guess ? `적어 주신 문장을 ‘${r.guess}’로 읽었어요. 아니면 뒤로 가 주세요.` : '알려 주시면 확인할 때까지 추천에서 뺄게요.') + '</p></div>' : pay}
   ${no ? (r.trouble ? '' : '<div class="ask1 sm"><h3>어떤 문제가 있었나요? <small>안 골라도 돼요</small></h3></div>') + whyBox(r) : ''}${!no || r.menu || r.price ? eatBox(r) : ''}
   ${wasBox(r)}
-  <p class="hint c">이름은 저장하지 않아요. ${r.trouble ? '가게와 고른 문제만 남겨요.' : '가게, 위치, 결제 결과, 메뉴만 남겨요.'}</p><div class="sendbar"><button class="btn" data-act="send" ${done ? '' : 'disabled'} ${r.wait ? 'aria-busy="true"' : ''}>${r.wait ? '보내는 중이에요' : r.edit ? '고친 내용으로 보내기' : r.trouble ? '문제 알리기' : '제보 보내기'}</button></div>`;
+  <p class="hint c">이름은 저장하지 않아요. ${r.trouble ? '가게와 고른 문제만 남겨요.' : '가게, 위치, 결제 결과, 메뉴만 남겨요.'}${r.asked ? ' 적은 문장은 이름을 지우고 따로 모아 30일 뒤에 지워요.' : ''}</p><div class="sendbar"><button class="btn" data-act="send" ${done ? '' : 'disabled'} ${r.wait ? 'aria-busy="true"' : ''}>${r.wait ? '보내는 중이에요' : r.edit ? '고친 내용으로 보내기' : r.trouble ? '문제 알리기' : '제보 보내기'}</button></div>`;
 }
 
 /* 4. 제보 완료 */
@@ -120,29 +120,35 @@ function vReport() {
 /* 누르기 */
 function choose(x, anew, read) {
   const r = S.rep, d = readDraft(), p = d && d.said ? d.p : null, here = storeById(x.id), m = anew || !here ? null : Mine.now(x), good = Rules.usable(x);
-  const taste = Boolean(p && p.taste), want = r.result || (p && p.result !== 'check' && !(taste && x.status === 'no') ? p.result : null), // 안 된다고 알려진 곳은 맛있다는 말만으로 결제됐다고 보지 않는다
+  const want = r.result || null, // 적은 문장의 결과는 guess가 Solar와 규칙을 맞춰 본 뒤에 넣는다
     eat = p ? { menu: p.menu || '', price: p.price ? Rules.won(p.price) : '' } : {};
   S.open = false;
   if (m) { // 오늘 이미 알린 가게: 다르게 적었으면 수정 전과 후를, 아니면 알린 내용을 보여 준다
     const c = want && State.compare(m, { result: want, menu: p && p.menu, price: p && p.price });
     if (c && !c.same) { ACT.myedit(x.id); Object.assign(S.rep, { result: c.now.result, why: null, menu: c.now.menu, price: c.now.price ? Rules.won(c.now.price) : '' }); }
     else Object.assign(r, { mine: m, pick: x });
-    render(); return;
+    render(); if (!read) guess(r, r.q, d && d.known); return;
   }
   const known = Boolean(here) && x.status !== 'check' && want !== (good ? 'no' : 'ok'), trouble = Boolean(here) && good && want === 'no'; // 이미 알려진 곳, 결제되는 곳이 안 됐다는 제보
-  Object.assign(r, eat, { step: known ? 1 : trouble ? 3 : 2, pick: x, pos: x.lat ? { lat: x.lat, lon: x.lon } : null, move: !x.lat, spot: null, result: want, why: null, known, trouble, guess: taste && want === 'ok' ? SAID.ok : '' });
+  Object.assign(r, eat, { step: known ? 1 : trouble ? 3 : 2, pick: x, pos: x.lat ? { lat: x.lat, lon: x.lon } : null, move: !x.lat, spot: null, result: want, why: null, known, trouble, guess: read ? r.guess : '' });
   render(); if (!read) guess(r, r.q, d && d.known);
 }
-/* 적은 문장에서 규칙이 놓친 결과를 물어본다. 사용자가 이미 고른 것은 바꾸지 않는다 */
-async function guess(r, text, known) {
-  const x = text.trim() && await Share.read('제보', text.trim(), known);
-  if (!x || x.by !== 'Solar' || S.rep !== r || r.step === 4 || r.touched) return;
-  if (r.known) { if (x.result === (Rules.usable(r.pick) ? 'no' : 'ok')) { Object.assign(r, { result: x.result, guess: SAID[x.result] }); choose(r.pick, true, true); } return; } // 알려진 것과 다른 결과로 읽었으면 이어서 묻는다
-  if (r.trouble) return;
-  if (x.result === 'check') r.result = null; else { r.result = x.result; r.guess = SAID[x.result]; }
-  if (!r.menu && x.menu) r.menu = x.menu;
-  if (!r.price && x.price) r.price = Rules.won(x.price);
-  if (r.manual && !r.pick && !r.name && x.name) r.name = x.name;
+/* 한 줄 제보를 Solar와 규칙이 함께 읽는다. 뜻이 맞으면 골라 두고 맞는지 묻고, 아니면 비워 둔다. 사용자가 이미 고른 것은 바꾸지 않는다 */
+async function guess(r, q, known) {
+  const text = q.trim();
+  if (!text || r.asked === text || !Share.needs('제보', text, known)) return;
+  Object.assign(r, { asked: text, asking: true });
+  if (r.step === 3 || r.known) render();
+  const taste = Rules.readReport(text, known || DATA.stores).taste, x = await Share.read('제보', text, known);
+  r.asking = false;
+  if (S.rep !== r || r.step === 4 || r.touched) return;
+  const s = r.pick && storeById(r.pick.id), sure = x && x.by === 'Solar' && x.result !== 'check' && !(taste && s && s.status === 'no'); // 안 된다고 알려진 곳은 맛있다는 말만으로 결제됐다고 보지 않는다
+  if (x && !r.menu && x.menu) r.menu = x.menu;
+  if (x && !r.price && x.price) r.price = Rules.won(x.price);
+  if (x && r.manual && !r.pick && !r.name && x.name) r.name = x.name;
+  if (sure) Object.assign(r, { result: x.result, guess: SAID[x.result] });
+  if (sure && r.mine) { choose(r.pick, false, true); return; } // 오늘 알린 것과 다르면 수정 전과 후를 보여 준다
+  if (r.known) { if (sure && x.result === (Rules.usable(r.pick) ? 'no' : 'ok')) choose(r.pick, true, true); else Share.redraw(); return; } // 알려진 것과 다른 결과로 읽었으면 이어서 묻는다
   if (r.step > 1 || r.manual) Share.redraw();
 }
 function startReport(id, result, anew) { S.rep = newReport(); S.rep.result = result || null; S.tab = 'report'; choose(storeById(id), anew); }
@@ -187,7 +193,7 @@ ACT.send = async () => {
   const known = storeById(r.edit ? r.sent.id : x.id), price = Number(String(r.price).replace(/[^0-9]/g, '')) || null;
   r.wait = true; render();
   try {
-    const out = await Share.send({ store: known ? known.id : null, name: x.name, addr: x.addr || '', cat: x.cat || '', result: r.result, why: r.why, menu: r.menu.trim(), price, spot: r.spot === 'new' ? { lat: r.pos.lat, lon: r.pos.lon } : r.spot, replace: r.edit });
+    const out = await Share.send({ store: known ? known.id : null, name: x.name, addr: x.addr || '', cat: x.cat || '', result: r.result, why: r.why, menu: r.menu.trim(), price, spot: r.spot === 'new' ? { lat: r.pos.lat, lon: r.pos.lon } : r.spot, replace: r.edit, ...(r.asked && r.why !== 'kiosk' && { said: r.asked }) }); // said: 고른 답과 함께 예문으로 모을 문장
     BOX.set('ticketPlan', BOX.get('ticketPlan').filter(v => v !== x.id));
     Mine.add({ id: out.id, result: out.result, why: out.why || null, menu: r.menu.trim(), price, spot: r.spot, pos: r.spot === 'new' ? { lat: r.pos.lat, lon: r.pos.lon } : null, day: today() });
     Object.assign(r, { step: 4, edit: null, price: price ? Rules.won(price) : '', sent: { no: out.id, id: out.store, before: out.before, after: out.after, text: State.say(out) } });

@@ -39,10 +39,11 @@ const Share = {
     return out;
   },
 
-  /* 규칙이 놓친 문장만 서버에 뜻을 물어본다. 답이 없으면 null이고, 그때는 규칙으로 읽는다 */
+  /* 서버에 뜻을 물어볼 문장인지: 한 줄 제보는 모두, 추천 질문은 모르는 말이나 빼 달라는 말이 있을 때 */
+  needs(kind, text, stores = DATA.stores) { return this.on && text.length <= 100 && (kind === '추천' ? Rules.needCondition(text) : Rules.talks(text, stores)); },
+  /* 답이 없거나 늦으면 null이다. 그때 추천은 규칙으로 읽고, 제보는 결과를 정하지 않고 사용자에게 묻는다 */
   async read(kind, text, stores = DATA.stores) {
-    const need = kind === '추천' ? Rules.needCondition(text) : Rules.needReport(text, stores);
-    if (!this.on || !need || text.length > 100) return null;
+    if (!this.needs(kind, text, stores)) return null;
     try { return await Promise.race([this.call('read', { kind, text }), new Promise(go => setTimeout(go, 7000, null))]); } catch (e) { return null; }
   },
 
@@ -59,7 +60,7 @@ const Share = {
     Object.assign(this, { rev: state.rev, words });
     DATA.stores.splice(0, DATA.stores.length, ...state.stores);
     Places.tell(); Ask.ready(DATA.stores, words);
-    for (const t of S.log) if (t.res) for (const x of ['top', 'left', 'far', 'maybe', 'items', 'instead'].flatMap(k => t.res[k] || [])) x.s = storeById(x.s.id) || x.s;
+    for (const t of S.log) if (t.res) for (const x of ['top', 'left', 'far', 'maybe', 'zero', 'items', 'instead'].flatMap(k => t.res[k] || [])) x.s = storeById(x.s.id) || x.s;
     return true;
   },
   /* 글자를 적는 중이면 다 적은 뒤에 다시 그린다 */

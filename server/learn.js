@@ -7,11 +7,12 @@ const CATS = ['한식', '분식', '중식', '일식', '양식', '패스트푸드
 const LOST = '가게 이름을 못 찾음', MEANS = new RegExp(`^(?:cat:(?:${CATS.join('|')})|word:(?:국물|매콤|빨리)|menu:[0-9a-zA-Z가-힣 ]{2,12}|pay:(?:ok|no)|store:[a-z0-9]{2,12}|skip)$`);
 
 // 못 읽은 까닭: 추천은 규칙이 정하고, 제보는 가게와 결제 결과 가운데 무엇을 못 읽었는지 본다
-function whyMiss(kind, text, stores) {
+function whyMiss(kind, text, stores, got) {
   if (kind === '추천') return R.whyNot(text);
   if (kind === '가게') return { why: '목록에 없는 이름', words: [text] };
+  const r = R.readReport(text, stores), says = got && got.result;
+  if (r.sure && r.result !== 'check' && ['ok', 'no'].includes(says) && says !== r.result) return { why: '규칙과 Solar의 뜻이 반대', words: [] };
   if (!R.needReport(text, stores)) return null;
-  const r = R.readReport(text, stores);
   return !r.sure ? { why: r.guess ? '됐다는 말과 안 됐다는 말이 섞임' : '결제 결과가 뚜렷하지 않음', words: [] } : { why: LOST, words: [] };
 }
 // Solar가 읽은 뜻이 하나뿐이면 그 뜻. 둘 이상이거나 빼 달라는 말이면 사람이 고른다
@@ -37,6 +38,23 @@ function makeLearn(lunch) {
   // Solar가 답한 뒤: 읽은 뜻을 담고, 여러 번 같은 뜻으로 읽힌 낱말은 스스로 배운다
   const keep = (kind, text, got) => calm(async () => { const t = cleanText(text); if (t.length > 1) { await db.got(kind, t, got); await grow(); } });
   const name = text => calm(async () => { const t = cleanName(text); if (t.length > 1) await db.miss('가게', t); });
+
+  // 사용자가 고른 답을 예문으로 모은다. 가게 이름은 지우고, 규칙이 확실히 읽은 뜻과 반대로 골랐으면 잘못 누른 것일 수 있어 담지 않는다
+  const flat = (text, stores) => { const r = R.readReport(text, stores); return cleanText(r.store ? text.replace(R.nameRx(r.name), ' ') : text).replace(/^(?:에서|은|는|이|가|도)\s+/, '').slice(0, 40); };
+  const pick = (text, result) => calm(async () => {
+    const { stores } = await lunch.now(), sentence = String(text || '').slice(0, 100);
+    if (!['ok', 'no', 'check'].includes(result) || !R.talks(sentence, stores)) return;
+    const r = R.readReport(sentence, stores), t = flat(sentence, stores);
+    await db.doubt('제보', cleanText(sentence), result);
+    if (!r.store || t.length < 2 || (r.sure && r.result !== 'check' && result !== 'check' && r.result !== result)) return; // 가게를 모르면 이름을 지우지 못한다
+    await db.pick(t, result);
+  });
+  // 지금 문장과 닮은 예문 여섯 개까지. 사람마다 다르게 고른 말은 쓰지 않는다
+  const twos = t => { const s = t.replace(/\s/g, '').replace(/(?:(?:습|입)?니다|[어아네세]요|요)[.!~]*$/, ''); return new Set(Array.from({ length: Math.max(1, s.length - 1) }, (_, i) => s.slice(i, i + 2))); };
+  const hints = (text, stores) => calm(async () => {
+    const all = await db.picks(), mine = twos(flat(text, stores)), near = x => { const T = twos(x.text); return [...T].filter(v => mine.has(v)).length / Math.max(1, Math.min(T.size, mine.size)); };
+    return all.filter(x => !all.some(y => y.text === x.text && y.result !== x.result)).map(x => ({ text: x.text, result: x.result, near: near(x) })).filter(x => x.near >= 0.4).sort((a, b) => b.near - a.near).slice(0, 6).map(({ text: t, result }) => ({ text: t, result }));
+  }, []);
 
   async function grow() {
     const { stores, words } = await lunch.now(), rows = (await db.misses()).filter(x => x.kind === '추천' && x.got), seen = new Map();
@@ -70,6 +88,7 @@ function makeLearn(lunch) {
 
   // 모니터링 화면에서 배우기, 잊기, 지우기
   async function act({ act: what, word, means, kind, text }) {
+    if (what === 'unpick') { await db.unpick(String(text)); return {}; }
     if (what === 'drop') { await db.drop(String(kind), String(text)); return {}; }
     if (what === 'forget') { await db.forget(String(word)); return {}; }
     const w = String(word || '').trim(), { stores, words, find } = await lunch.shops(), m = String(means || '');
@@ -82,17 +101,17 @@ function makeLearn(lunch) {
 
   // 모니터링 화면에 보여 줄 것. 배워서 이제 읽는 말은 빼고 수만 센다
   async function list() {
-    const { stores, all, words } = await lunch.shops(), rows = await db.misses(), like = n => Names.look(all, n).list.slice(0, 6), known = s => ({ id: s.id, name: s.name });
+    const { stores, all, words } = await lunch.shops(), [rows, picks] = await Promise.all([db.misses(), db.picks()]), like = n => Names.look(all, n).list.slice(0, 6), known = s => ({ id: s.id, name: s.name });
     const still = rows.map(x => {
-      const asked = x.kind === '추천' && Ask.read(all, x.text), now = x.kind === '가게' ? Names.exact(all, x.text).length : asked && (asked.shop || asked.from), no = now ? null : whyMiss(x.kind, x.text, stores); // 가게를 묻는 말로 읽히면 이제 읽는 것이다
+      const asked = x.kind === '추천' && Ask.read(all, x.text), now = x.kind === '가게' ? Names.exact(all, x.text).length : asked && (asked.shop || asked.from), no = now ? null : whyMiss(x.kind, x.text, stores, x.got); // 가게를 묻는 말로 읽히면 이제 읽는 것이다
       if (!no) return null;
       const shop = x.kind === '가게' ? x.text : no.why === LOST ? cleanName(x.got && x.got.shop) : ''; // 가게 이름을 모르면 어느 가게인지 고르게 한다
       return { kind: x.kind, text: x.text, n: x.n, last: new Date(x.last).toISOString(), why: no.why, solar: Boolean(x.got), word: shop || (no.words.length === 1 ? no.words[0] : ''), means: no.why === LOST ? '' : meant(x.kind, x.got, no.words[0] || x.text), shop: x.kind === '가게' || no.why === LOST, like: shop ? like(shop).map(known) : [] };
     }).filter(Boolean);
     const say = m => { const [k, v] = m.split(':'), s = k === 'store' && all.find(x => x.id === v); return k === 'store' ? (s ? s.name : '목록에서 빠진 가게') : v || ''; };
-    return { rows: still, read: rows.length - still.length, words: words.map(x => ({ ...x, say: say(x.means) })) };
+    return { rows: still, read: rows.length - still.length, words: words.map(x => ({ ...x, say: say(x.means) })), picks: picks.map(({ text, result, n }) => ({ text, result, n })) };
   }
-  return { ask, keep, name, act, list, grow };
+  return { ask, keep, name, pick, hints, act, list, grow };
 }
 
 module.exports = { makeLearn, whyMiss, meant, harm, MEANS };

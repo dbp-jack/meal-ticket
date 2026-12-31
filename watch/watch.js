@@ -101,15 +101,17 @@ const missRow = x => {
   return el('li', {}, el('span', {}, el('b', {}, x.text)), el('small', {}, [x.why, x.solar && x.means && `Solar는 ${meanText(x.means)}(으)로 읽음`, x.solar && !x.means && !x.shop && 'Solar도 뜻을 하나로 정하지 못함', `${x.n}번`, ago(x.last)].filter(Boolean).join(', ')),
     el('button', { type: 'button', class: 'act', click: () => act({ act: 'drop', kind: x.kind, text: x.text }, '목록에서 지웠어요.') }, '지우기'), el('div', { class: 'teach' }, word, means, el('button', { type: 'button', class: 'act go', click: go }, '배우기')));
 };
+const PICKED = { ok: '결제됐어요', no: '결제 안 됐어요', check: '몰라요' };
 const missed = () => {
-  const { rows, read, words, failed } = data.learned, list = more.missed ? rows : rows.slice(0, 5);
+  const { rows, read, words, failed, picks = [] } = data.learned, list = more.missed ? rows : rows.slice(0, 5);
   if (failed) return el('section', { class: 'missed' }, el('h2', {}, '못 읽은 말'), el('p', {}, '못 읽은 말을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'));
   return el('section', { class: 'missed' }, el('h2', {}, '못 읽은 말', el('b', { class: 'zero' }, rows.length)),
     el('p', { class: 'help' }, '규칙이 못 읽어 Solar에 물은 문장과 목록에서 못 찾은 가게 이름이에요. 이름과 연락처는 지우고 30일 동안만 둬요.'),
     el('p', { class: 'help' }, `추천에서 같은 말을 Solar가 세 번 같은 뜻으로 읽으면 스스로 배워요. 결제 말과 가게 이름은 여기서 골라야 배워요.${read ? ` 그동안 배워서 이제 읽는 문장은 ${read}개예요.` : ''}`),
     rows.length ? el('ul', { class: 'lines' }, list.map(missRow)) : el('p', { class: 'none' }, '지금은 못 읽은 말이 없어요.'),
     rows.length > 5 && el('button', { type: 'button', class: 'more', click: () => { more.missed = !more.missed; draw(); } }, more.missed ? '접기' : `${rows.length}개 모두 보기`),
-    words.length > 0 && el('div', { class: 'taught' }, el('h3', {}, `배운 말 ${words.length}개`), el('ul', { class: 'lines' }, words.map(w => el('li', {}, el('span', {}, el('b', {}, w.word + ' '), /^store:/.test(w.means) ? w.say : meanText(w.means)), el('small', {}, `${md(w.day)}, ${w.via === '스스로' ? '스스로 배움' : '확인하고 배움'}`), el('button', { type: 'button', class: 'act', click: () => act({ act: 'forget', word: w.word }, `${obj(w.word)} 잊었어요.`) }, '잊기'))))));
+    words.length > 0 && el('div', { class: 'taught' }, el('h3', {}, `배운 말 ${words.length}개`), el('ul', { class: 'lines' }, words.map(w => el('li', {}, el('span', {}, el('b', {}, w.word + ' '), /^store:/.test(w.means) ? w.say : meanText(w.means)), el('small', {}, `${md(w.day)}, ${w.via === '스스로' ? '스스로 배움' : '확인하고 배움'}`), el('button', { type: 'button', class: 'act', click: () => act({ act: 'forget', word: w.word }, `${obj(w.word)} 잊었어요.`) }, '잊기'))))),
+    picks.length > 0 && el('div', { class: 'taught' }, el('h3', {}, `Solar에 보여 줄 예문 ${picks.length}개`), el('p', { class: 'help' }, '사용자가 한 줄로 적고 결과를 직접 고른 말이에요. 30일 동안만 두고, 사람마다 다르게 고른 말은 쓰지 않아요.'), el('ul', { class: 'lines' }, picks.slice(0, 20).map(x => el('li', {}, el('span', {}, el('b', {}, x.text + ' '), PICKED[x.result]), el('small', {}, `${x.n}번`), el('button', { type: 'button', class: 'act', click: () => act({ act: 'unpick', text: x.text }, '예문에서 뺐어요.') }, '지우기'))))));
 };
 
 const recent = () => {

@@ -65,18 +65,20 @@ function show(a, { note = '', web = {}, kept = false } = {}) {
   const { q, top, total, page, pages } = a, next = pageOf(a);
   const line = [`${a.start.name}에서 ${R.distText(q.dist)} 안`, `${R.won(q.budget)} 이하`, ...Ask.tell(q)].join(', '), maybe = a.maybe.map(x => `${x.s.name}, ${R.distText(x.d)}, [카카오맵](https://map.kakao.com/link/map/${spotUrl(x.s)})`);
   const far = a.far.map(x => `${x.s.name}(${R.distText(x.d)})${R.menuText(x.s) ? ', ' + R.menuText(x.s) : ''}, [카카오맵](https://map.kakao.com/link/map/${spotUrl(x.s)})`), known = [...top, ...a.far];
-  if (!known.length && !maybe.length) return info('조건에 맞는 곳이 없어요', [note, line, '거리를 1km로 넓히거나 조건을 줄여 보세요.'].filter(Boolean).join('\n'), link('웹에서 찾기', web));
+  const zero = a.zero.map(x => `${x.s.name}, ${R.distText(x.d)}${x.s.main ? ', ' + x.s.main : ''}, [카카오맵](https://map.kakao.com/link/map/${spotUrl(x.s)})`);
+  if (!known.length && !maybe.length && !zero.length) return info('조건에 맞는 곳이 없어요', [note, line, '거리를 1km로 넓히거나 조건을 줄여 보세요.'].filter(Boolean).join('\n'), link('웹에서 찾기', web));
   const title = !top.length ? a.far.length ? `${R.distText(q.dist)} 안에는 없어요` : '식권이 되는 곳은 아직 없어요' : a.dish ? '이 메뉴는 어때요?' : pages > 1 ? `식권 되는 곳 ${total}곳 중 ${page ? '다른 ' : ''}${top.length}곳` : `식권 되는 곳 ${total}곳`;
   const fields = top.map((x, i) => {
     const n = page * 3 + i + 1, walk = `${x.d}m 걸어서 약 ${R.walkMin(x.d)}분`;
     return x.dish ? { name: `${n}. ${menuLine(x.dish)}`, value: [`**${x.s.name}**, ${walk}`, R.when(x.s), maps(x.s)].join('\n') } : { name: `${n}. ${x.s.name}`, value: [R.menuText(x.s), `${R.priceText(x.s)}, ${walk}`, R.when(x.s), maps(x.s)].join('\n') };
   });
+  if (q.zero) fields.push({ name: '제로페이만 확인된 곳', value: zero.length ? ['비플페이는 아직 몰라요. 주문 전에 물어보세요.', ...zero].join('\n') : '조건에 맞는 곳을 1km 안에서 찾지 못했어요.' });
   if (far.length) fields.push({ name: '조금 더 걸으면 되는 곳', value: far.join('\n') });
   if (maybe.length) fields.push({ name: '결제를 아직 모르는 곳', value: [a.ask, ...maybe].join('\n') });
   const ids = L => L.map(x => x.s.id).join(',');
   return {
     embeds: [{ color: known.length ? COLOR.ok : COLOR.check, title, description: [note, line, top.length ? a.how : ''].filter(Boolean).join('\n'), fields, ...(kept && NOTE) }],
-    components: rows([pages > 1 && next.length <= 100 && press('다른 곳 보기', next, 1), link('지도에서 보기', web), link('내 위치로 찾기', { ...web, here: 1 })].filter(Boolean), [known.length && press('결제가 안 됐어요', 'a|' + ids(known)), maybe.length && press('모르는 곳에서 결제해 봤어요', 'a|' + ids(a.maybe))].filter(Boolean)),
+    components: rows([pages > 1 && next.length <= 100 && press('다른 곳 보기', next, 1), link('지도에서 보기', web), link('내 위치로 찾기', { ...web, here: 1 })].filter(Boolean), [known.length && press('결제가 안 됐어요', 'a|' + ids(known)), (maybe.length || zero.length) > 0 && press('모르는 곳에서 결제해 봤어요', 'a|' + ids([...a.zero, ...a.maybe].slice(0, 5)))].filter(Boolean)),
   };
 }
 // 한 가게의 메뉴. 지점이 여럿이면 가까운 세 곳
@@ -98,11 +100,11 @@ async function reco(shops, o, lunch) {
   if (pick && !pick.length) { await lunch.learn.name(typed); return lost(cleanName(typed)); }
   const x = pick ? { shop: { name: pick.length > 1 ? cleanName(typed) : pick[0].name, list: pick }, cond: R.toCondition(text) } : Ask.read(shops.all, text);
   if (x.shop) { await lunch.count('bot'); return showMenu(Ask.about(shops.all, DATA.campus, x)); }
-  const c = x.from ? x.cond : await readMeaning('추천', text, undefined, lunch.learn, shops.stores), miss = x.from ? '' : R.missed(text, c), kept = Boolean(text) && !x.from && R.needCondition(text);
+  const c = x.from ? x.cond : await readMeaning('추천', text, undefined, lunch.learn, shops.stores), miss = x.from ? '' : R.missed(text, c), kept = Boolean(text) && !x.from && Boolean(R.whyNot(text));
   if (o['종류']) c.cat = o['종류'];
   if (o['거리']) c.dist = o['거리'];
   await lunch.count('bot', c.by === 'Solar' && !c.old && 'solar', c.slow && 'slow', miss && 'miss');
-  return show(Ask.picks(shops.all, DATA.campus, { from: x.from, cond: c }, { seed: randomInt(1, 99999) }), { note: miss || Ask.wish(text), web, kept });
+  return show(Ask.picks(shops.all, DATA.campus, { from: x.from, cond: c }, { seed: randomInt(1, 99999) }), { note: miss || Ask.wish(text, c), web, kept });
 }
 
 const tag = s => s.place ? '결제 제보 없음' : R.zeroOnly(s) ? '제로페이만 확인' : SHORT[s.status];

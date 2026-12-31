@@ -1,10 +1,10 @@
 // 20건을 이해, 결과, 안전, 설명으로 나눠 채점한다. 사용법: node eval/score20.js [new|last|report] [solar]
-// new는 새 문장 20건(cases-new.js), last는 규칙을 넓힌 뒤 처음 채점하는 20건(cases-last.js), report는 섞인 결과와 줄임말이 든 제보 20건(cases-report.js), solar는 규칙이 놓친 문장을 Solar에 물어본다. 이 컴퓨터에 UPSTAGE_API_KEY가 없으면 배포한 서버에 물어본다
+// new는 새 문장 20건(cases-new.js), last는 규칙을 넓힌 뒤 처음 채점하는 20건(cases-last.js), report는 섞인 결과와 줄임말이 든 제보 20건(cases-report.js), solar는 Solar가 읽을 문장(한 줄 제보 모두, 모르는 말이나 빼 달라는 말이 있는 추천 질문)을 Solar에 물어본다. 이 컴퓨터에 UPSTAGE_API_KEY가 없으면 배포한 서버에 물어본다
 const fs = require('fs'), path = require('path');
 const R = require('../src/rules.js'), DATA = require('../src/data.js'), { readMeaning } = require('../server/solar.js'), cells = require('./cells.js');
 const SET = ['new', 'last', 'report'].find(x => process.argv.includes(x)), SOLAR = process.argv.includes('solar'), CASES = require(SET ? `./cases-${SET}.js` : './cases20.js');
-const SERVER = 'https://meal-ticket-opal.vercel.app/api/read', need = c => c.kind === '추천' ? R.needCondition(c.text) : R.needReport(c.text, DATA.stores);
-// 규칙이 읽은 문장은 이 컴퓨터에서, 놓친 문장만 서버에서 읽는다. 1분 한도에 닿으면 1분 기다렸다가 한 번 더 묻고, 그래도 답을 받지 못하면 채점을 멈춘다
+const SERVER = 'https://meal-ticket-opal.vercel.app/api/read', need = c => c.kind === '추천' ? R.needCondition(c.text) : R.talks(c.text, DATA.stores);
+// 규칙만으로 읽는 문장은 이 컴퓨터에서, Solar가 읽을 문장은 서버에서 읽는다. 1분 한도에 닿으면 1분 기다렸다가 한 번 더 묻고, 그래도 답을 받지 못하면 채점을 멈춘다
 async function ask(c, again) {
   if (process.env.UPSTAGE_API_KEY || !need(c)) return readMeaning(c.kind, c.text);
   const r = await fetch(SERVER, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lunch-key': 'score-check-000000000000' }, body: JSON.stringify({ kind: c.kind, text: c.text }) }), x = await r.json();

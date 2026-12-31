@@ -62,6 +62,12 @@ const Ask = ((R, N) => {
   const KIN = [[/짜장|짬뽕|탕수육|볶음밥/, '중식', /반점|짬뽕|짜장|중화|중국|[루각성원]$/], [/라면|떡볶이|쫄면|라볶이|순대|튀김|어묵/, '분식'], [/라멘|우동|소바|텐동|규동|덮밥|돈까스|가츠|초밥|연어/, '일식'], [/파스타|스파게티|스테이크|리[조소]또|피자/, '양식'], [/찌개|백반|제육|불고기|비빔밥/, '한식', /찌개|백반|밥상|집밥|가정식/]];
   const HOUSE = { 카페: '카페', 베이커리: '베이커리', 편의점: '편의점', 패스트푸드: '패스트푸드점' };
   const kin = q => { const [, cat, look] = KIN.find(([rx]) => rx.test(q.menu)) || []; return q.cat ? { cat: q.cat } : cat ? { cat, look } : null; };
+  // 제로페이를 물었을 때 따로 보여 줄 곳. 제로페이만 확인된 가게 가운데 조건에 맞는 가까운 곳이고, 비플페이로 추천하는 곳과 섞지 않는다
+  const zeros = (list, from, q, n = 3) => {
+    const fit = s => R.zeroOnly(s) && s.lat && (R.fits(s, { ...q, meal: false }) || Boolean(q.menu && !q.not.some(w => R.fits(s, { not: [], words: [], menu: w })) && N.plain(s.name).includes(N.plain(q.menu))));
+    const L = list.filter(fit).map(s => ({ s, d: R.meters(s, from) })).sort((a, b) => a.d - b.d), near = L.filter(x => x.d <= q.dist);
+    return (near.length ? near : L.filter(x => x.d <= 1000)).slice(0, n);
+  };
   // 결제를 아직 모르는 곳과, 그 위에 적을 말
   const unsure = (list, from, q) => {
     const L = maybe(list, from, q), k = !L.length && q.menu ? kin(q) : null;
@@ -71,7 +77,7 @@ const Ask = ((R, N) => {
 
   const tell = q => [q.cat, q.menu, ...(q.words || []), ...(q.not || []).map(x => N.label(x) + ' 빼고')].filter(Boolean);
   // 뜻은 알지만 자료가 없어 빼고 고른 말
-  const wish = text => { const L = R.wishes(text), [, at] = (text || '').match(R.PLACE) || []; return [/제로\s?페이/.test(text || '') && '제로페이만 확인된 곳은 제보 화면에 모아 두었어요. 여기서는 비플페이가 되는 곳만 골랐어요.', /채식|비건/.test(text || '') && R.toCondition(text).menu === '샐러드' && '채식 메뉴인지는 아직 몰라서 샐러드를 파는 곳으로 찾았어요. 들어가는 재료는 주문 전에 물어보세요.', (/알[레러]르?[기지]/.test(text || '') || R.toCondition(text).not.some(n => /^(?:고기|해물|생선)$/.test(n))) && '음식에 들어가는 재료까지는 몰라요. 못 먹는 재료는 주문 전에 꼭 물어보세요.', at && !spotIn(at) && `${R.josa('‘' + at, '’은', '’는')} 위치를 아직 몰라서 캠퍼스에서 찾았어요.`, L.length && `${R.josa(L.join(', '), '은', '는')} 아직 자료가 없어서 빼고 골랐어요.`].filter(Boolean).join(' '); };
+  const wish = (text, c = {}) => { const L = R.wishes(text), [, at] = (text || '').match(R.PLACE) || []; return [R.toCondition(text).zero && '제로페이만 확인된 곳은 아래에 따로 보여 드려요. 먼저 나온 곳은 비플페이가 되는 곳이에요.', /채식|비건/.test(text || '') && R.toCondition(text).menu === '샐러드' && '채식 메뉴인지는 아직 몰라서 샐러드를 파는 곳으로 찾았어요. 들어가는 재료는 주문 전에 물어보세요.', (/알[레러]르?[기지]|못\s*먹|안\s*(?:들어[가간갈]|든|넣)/.test(text || '') || R.toCondition(text).not.some(n => /^(?:고기|해물|생선|밀가루)$/.test(n)) || (c.by === 'Solar' && (c.not || []).some(n => !R.eats(n, '국물') && !R.readMenu(n) && !/식$|카페|베이커리|편의점|패스트푸드|국물|매콤|빨리/.test(n) && !R.toCondition(text).not.includes(n)))) && '음식에 들어가는 재료까지는 몰라요. 못 먹는 재료는 주문 전에 꼭 물어보세요.', at && !spotIn(at) && `${R.josa('‘' + at, '’은', '’는')} 위치를 아직 몰라서 캠퍼스에서 찾았어요.`, L.length && `${R.josa(L.join(', '), '은', '는')} 아직 자료가 없어서 빼고 골랐어요.`].filter(Boolean).join(' '); };
 
   // 가게를 묻는 말의 답: 가까운 지점 세 곳과 메뉴, 결제되는 곳이 없으면 대신 갈 곳
   const rank = s => R.usable(s) ? 0 : s.status === 'no' ? 3 : s.place ? 2 : 1;
@@ -91,7 +97,7 @@ const Ask = ((R, N) => {
     const known = list.filter(s => !s.place), r = R.recommend(known, start, c, { seed: mixed ? seed : 0, page, ...(dish && { only: s => first(s).length > 0 }) });
     const top = dish ? r.top.map(v => { const L = first(v.s); return { ...v, dish: L[seed % L.length] }; }) : r.top;
     const lack = 3 - r.total, far = lack > 0 && !dish && r.q.dist < 1000 ? R.recommend(known, start, { ...c, dist: 1000 }).top.filter(x => !top.some(t => t.s === x.s)).slice(0, lack) : [];
-    return { ...r, top, far, seed, start, dish, ...(lack > far.length ? unsure(list, start, r.q) : { maybe: [], ask: '' }), how: `${start.name}에서 ${mixed ? '걸어갈 만한 곳을 섞어서' : c.cheap ? '가격이 낮은 곳부터' : '가까운 순으로'} 골랐어요.` };
+    return { ...r, top, far, seed, start, dish, ...(lack > far.length ? unsure(c.zero ? list.filter(s => !R.zeroOnly(s)) : list, start, r.q) : { maybe: [], ask: '' }), zero: c.zero ? zeros(known, start, r.q) : [], how: `${start.name}에서 ${mixed ? '걸어갈 만한 곳을 섞어서' : c.cheap ? '가격이 낮은 곳부터' : '가까운 순으로'} 골랐어요.` };
   };
   // 한 줄 제보에서 가게와 결제 결과를 함께 읽는다. 음식점 목록에서 찾은 곳도 아는 가게처럼 이름을 빼고 읽어야 뒤에 붙은 메뉴와 '맛있어요'를 놓치지 않는다
   const line = (list, stores, text) => {

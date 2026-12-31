@@ -16,6 +16,8 @@ const SETUP = [
   `CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, last TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (day, what))`,
   // 규칙이 못 읽은 말과 Solar가 읽은 뜻(got). 이름과 연락처를 지운 글만 담고 누가 적었는지는 담지 않는다
   `CREATE TABLE IF NOT EXISTS missed (kind TEXT NOT NULL, text TEXT NOT NULL, got JSONB, n INTEGER NOT NULL DEFAULT 1, last TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, text))`,
+  // 사용자가 결제 결과를 직접 골라 보낸 말. 가게 이름, 사람 이름, 연락처를 지우고 담아 Solar에 예문으로 보여 준다
+  `CREATE TABLE IF NOT EXISTS picks (text TEXT NOT NULL, result TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, last TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (text, result))`,
   // 배운 말과 그 뜻
   `CREATE TABLE IF NOT EXISTS lessons (word TEXT PRIMARY KEY, means TEXT NOT NULL, via TEXT NOT NULL, day TEXT NOT NULL)`,
 ];
@@ -27,6 +29,9 @@ const MISS = `WITH old AS (DELETE FROM missed WHERE (kind, text) <> ($1, $2) AND
   INSERT INTO missed (kind, text) VALUES ($1, $2) ON CONFLICT (kind, text) DO UPDATE SET n = missed.n + 1, last = now() RETURNING got`;
 const GOT = 'UPDATE missed SET got = $3::jsonb WHERE kind = $1 AND text = $2';
 const MISSES = "SELECT kind, text, got, n, last FROM missed WHERE last >= now() - interval '30 days' ORDER BY last DESC LIMIT 500";
+const PICK = `WITH old AS (DELETE FROM picks WHERE (text, result) <> ($1, $2) AND (last < now() - interval '30 days' OR (text, result) IN (SELECT text, result FROM picks ORDER BY last DESC OFFSET 500)))
+  INSERT INTO picks (text, result) VALUES ($1, $2) ON CONFLICT (text, result) DO UPDATE SET n = picks.n + 1, last = now()`;
+const PICKS = "SELECT text, result, n, last FROM picks WHERE last >= now() - interval '30 days' ORDER BY last DESC LIMIT 500";
 const LEARN = 'INSERT INTO lessons (word, means, via, day) VALUES ($1, $2, $3, $4) ON CONFLICT (word) DO UPDATE SET means = EXCLUDED.means, via = EXCLUDED.via, day = EXCLUDED.day';
 // 여러 줄을 한 문장으로 넣어서, 중간에 멈추면 하나도 저장되지 않는다
 const ADD = `INSERT INTO events (type, store, ref, who, via, day, data)
@@ -52,6 +57,10 @@ function wrap({ query, setup }) {
     miss: async (kind, text) => (await run(MISS, [kind, text]))[0].got || null, // 전에 Solar가 읽은 뜻이 있으면 돌려준다
     got: async (kind, text, x) => { await run(GOT, [kind, text, JSON.stringify(x)]); },
     misses: async () => (await run(MISSES, [])).map(r => ({ ...r, n: Number(r.n) })),
+    doubt: async (kind, text, result) => { await run("UPDATE missed SET got = NULL WHERE kind = $1 AND text = $2 AND got->>'result' <> $3", [kind, text, result]); }, // 사용자가 다르게 골랐으면 전에 읽은 뜻을 버리고 다시 묻는다
+    pick: async (text, result) => { await run(PICK, [text, result]); },
+    picks: async () => (await run(PICKS, [])).map(r => ({ ...r, n: Number(r.n) })),
+    unpick: async text => { await run('DELETE FROM picks WHERE text = $1', [text]); },
     drop: async (kind, text) => { await run('DELETE FROM missed WHERE kind = $1 AND text = $2', [kind, text]); },
     words: async () => run('SELECT word, means, via, day FROM lessons ORDER BY day DESC, word', []),
     learn: async x => { await run(LEARN, [x.word, x.means, x.via, x.day]); },

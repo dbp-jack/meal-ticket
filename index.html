@@ -605,8 +605,31 @@ th:last-child,td:last-child{white-space:nowrap}
           <td data-label="고치기 전">흔한 말 16건 중 1건</td>
           <td data-label="지금"><div>16건<br><span class="tag plan">처음 읽은 점수</span></div></td>
         </tr>
+        <tr>
+          <td data-label="문제">‘퇴짜 맞았어요’ 같은 제보가 Solar까지 가지 못하고, ‘빠꾸먹음’은 됐다고 읽었다</td>
+          <td data-label="까닭">규칙이 먼저 읽고, 아는 낱말이 있는 애매한 문장만 Solar에 물었다</td>
+          <td data-label="고친 방법">한 줄 제보는 모두 Solar와 규칙이 함께 읽고, 뜻이 반대면 사용자에게 묻기</td>
+          <td data-label="고치기 전">새 제보 35건 중 28건</td>
+          <td data-label="지금"><div>34건<br><span class="tag plan">처음 읽은 점수</span></div></td>
+        </tr>
+        <tr>
+          <td data-label="문제">‘국밥은 이제 그만’에 국물 있는 곳을 찾았다</td>
+          <td data-label="까닭">빼 달라는 말을 규칙이 찾는 말로 읽었고 Solar에 묻지 않았다</td>
+          <td data-label="고친 방법">빼 달라는 말이 있으면 Solar도 읽고, 돌려 한 말의 뜻도 읽기</td>
+          <td data-label="고치기 전">새 질문 35건 중 24건</td>
+          <td data-label="지금"><div>30건<br><span class="tag plan">처음 읽은 점수</span></div></td>
+        </tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="sub">
+    <h2>말을 읽는 순서</h2>
+    <p>제보는 Solar와 규칙이 함께 읽고, 뜻이 반대면 정하지 않고 사용자에게 묻습니다.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+    <a class="card" href="talk/03-read-before.png" target="_blank" rel="noopener" style="display:block;overflow:hidden"><img src="talk/03-read-before.png" width="3840" height="2160" loading="lazy" style="display:block;width:100%;height:auto" alt="개선 전: 규칙이 먼저 읽고, 아는 낱말이 있는 애매한 제보만 Solar에 물었다. 처음 보는 제보는 Solar까지 가지 못했다"></a>
+    <a class="card" href="talk/04-read-after.png" target="_blank" rel="noopener" style="display:block;overflow:hidden"><img src="talk/04-read-after.png" width="3840" height="2160" loading="lazy" style="display:block;width:100%;height:auto" alt="개선 후: 한 줄 제보는 모두 Solar와 규칙이 함께 읽는다. 뜻이 같거나 한쪽만 알면 골라 두고 맞는지 묻고, 반대이거나 모르면 사용자가 고른다"></a>
   </div>
 
   <div class="sub">
@@ -624,9 +647,9 @@ th:last-child,td:last-child{white-space:nowrap}
       </thead>
       <tbody>
         <tr>
-          <td data-label="차례">1. 규칙이 읽기</td>
-          <td data-label="하는 일">뜻을 모르는 말이 있을 때만 Solar에 묻는다</td>
-          <td data-label="지키는 것" style="white-space:normal">규칙이 확실히 읽은 문장은 보내지 않는다</td>
+          <td data-label="차례">1. 함께 읽기</td>
+          <td data-label="하는 일">한 줄 제보는 모두, 추천 질문은 모르는 말이나 빼 달라는 말이 있을 때 Solar도 읽는다</td>
+          <td data-label="지키는 것" style="white-space:normal">제보는 사용자가 눌러야 저장한다. 고른 답은 이름을 지우고 다음에 예문으로 보여 준다</td>
         </tr>
         <tr>
           <td data-label="차례">2. 까닭과 함께 모으기</td>
@@ -814,6 +837,12 @@ th:last-child,td:last-child{white-space:nowrap}
           <td data-label="상태"><span class="tag done">작업 완료</span></td>
         </tr>
         <tr>
+          <td data-label="일정">추가</td>
+          <td data-label="목표">제보를 Solar와 함께 읽기</td>
+          <td data-label="작업 내용">한 줄 제보는 모두 Solar와 규칙이 읽고 뜻이 반대면 묻는다. 고른 답은 이름을 지우고 예문으로 모은다. 제로페이를 물으면 제로페이만 확인된 곳을 따로 보여 준다</td>
+          <td data-label="상태"><span class="tag done">작업 완료</span></td>
+        </tr>
+        <tr>
           <td data-label="일정">Day 6</td>
           <td data-label="목표">5분 발표</td>
           <td data-label="작업 내용">과제 소개, 제작 과정과 작업 흐름, 서비스 시연, 디스코드와 메일, 평가와 로드맵 순서로 발표했다</td>
@@ -861,7 +890,7 @@ th:last-child,td:last-child{white-space:nowrap}
     </div>
     <div class="help-card">
       <h3>5) 뜻을 알아야 읽을 수 있는 말은 어디까지 AI에 맡길까?</h3>
-      <p>&lsquo;매운 거 말고&rsquo;, &lsquo;속 풀리는 거&rsquo; 같은 말은 규칙을 넓혀 읽습니다. 규칙이 못 읽은 문장만 Solar에 보내고, 세 번 같은 뜻으로 읽힌 낱말은 규칙이 배웁니다. 결제가 됐는지를 가르는 말은 사람이 확인해야 배웁니다.</p>
+      <p>&lsquo;매운 거 말고&rsquo;, &lsquo;속 풀리는 거&rsquo; 같은 말은 규칙을 넓혀 읽습니다. 빼 달라는 말과 모르는 말, 한 줄 제보는 Solar도 읽고, 세 번 같은 뜻으로 읽힌 낱말은 규칙이 배웁니다. 결제가 됐는지를 가르는 말은 사람이 확인해야 배웁니다.</p>
       <p class="q">스스로 배울 말과 사람이 확인할 말을 이렇게 나눠도 괜찮을까요?</p>
     </div>
   </div>
