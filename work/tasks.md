@@ -77,3 +77,4 @@ DB와 디스코드 시험 채널은 2026-12-29에 연결했습니다.
 | 47 | 리드미 본문을 Solar Works가 다시 쓰기 | README.md, draft.md | README.md, work/ | 본문을 Solar Works가 쓴다. 숫자, 그림, 링크가 바뀌지 않고 사실과 다른 문장이 없다 | 식권 문서 담당 | 46 |
 | 48 | 추천과 제보 플로우 그림 넣기 | 웹과 런치봇을 나란히 그린 플로우 그림 2장 | README.md, images/flow-bot-reco.png, images/flow-bot-report.png, work/ | 리드미에서 두 그림을 볼 수 있다. 그림과 설명이 지금 코드와 같다 | 식권 문서 담당 | 47 |
 | 49 | 만든 환경의 제한 밝히기 | 작업 기록 PDF, Solar Works 대화 기록 | README.md, images/flow-bot-report.png, work/ | 리드미에서 Solar Works의 제한과 그에 맞춰 바꾼 방법을 알 수 있다. 제보 그림의 예시에 실제 가게 이름이 없다 | 식권 문서 담당 | 48 |
+| 50 | 발표용 그림의 가게 이름 바꾸기 | talk/03-read-before.png, talk/04-read-after.png | talk/03-read-before.png, talk/04-read-after.png, work/ | 두 그림의 예시에 실제 가게 이름이 없다. 나머지 화면은 이전과 같다 | 식권 문서 담당 | 49 |
