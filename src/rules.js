@@ -286,6 +286,7 @@ const Rules = (() => {
     ['맥주', /맥주|술집|호프집|소주|막걸리|안주/, /^(?!.*커피).*(?:맥주|호프|비어|포차|주점)/],
     ['샐러드', /다이어트|채식|비건/, /샐러드|포케/],
     ['가벼운 음식', /가볍게|가벼운\s*(?:거|것|걸|게|음식|메뉴|요리|점심|저녁|식사|한\s*끼)/, /샐러드|포케|샌드위치|토스트|김밥|죽(?![가-힣])/],
+    ['부드러운 음식', /부드러운\s*(?:거|것|걸|게|음식|메뉴)|안\s*씹어도/, /죽(?![가-힣])|순두부(?!.*정식)|계란찜|[수스]프(?![가-힣])/],
     ['시원한 음식', /살얼음|(?:시원한|차가운)\s*(?:거|것|걸|게|음식|메뉴|요리|점심|면)/, /^(?!.*마제).*(?:냉면|막국수|밀면|콩국수|소바|메밀|[모메]밀|물회)/],
   ];
   const kindOf = n => KINDS.find(x => x[0] === n), eats = (name, n, off) => { const k = kindOf(n), t = String(name).replace(/\s/g, ''); return k ? k[2].test(t) || Boolean(off && k[3] && k[3].test(t)) : tidy(name).replace(/\s/g, '') === n || tidy(name).replace(/수육(?=개장)|짬뽕(?=라면|순두부)/g, '').includes(n); }; // 메뉴나 가게 이름이 찾는 음식에 드는지
@@ -312,6 +313,7 @@ const Rules = (() => {
     if (/메뉴|[점저아]메추/.test(text)) result.dish = true; // 가게보다 메뉴를 골라 달라는 말
     if (/가성비|저렴|(^|\s)돈(이|도)?\s*없|(^|\s)싼\s|싸고|값싼|안\s*비싼|비싸지\s*(?:않|안)|부담\s*없/.test(text)) result.cheap = true; // 가격이 낮은 곳부터 본다
 
+    if (/꽉|채워서?\s*(?:쓰|쓸)|딱\s*맞[춰추]\S*\s*(?:쓰|쓸)/.test(text) && !/배|속이|막/.test(text)) result.full = true; // 식권 금액을 남기지 않게 값이 가까운 곳부터 본다
     if (/제로\s?페이(?!\s*(?:는|은|도)?\s*(?:안|못))/.test(text)) result.zero = true; // 제로페이만 확인된 곳을 따로 보여 준다
 
     // budget: 거리 단어 제거 후 readPrice
@@ -406,9 +408,11 @@ const Rules = (() => {
   };
   // 식당 → 패스트푸드 → 편의점과 베이커리 → 카페 묶음
   const groupOf = s => ['한식', '분식', '중식', '일식', '양식'].includes(s.cat) ? 0 : s.cat === '패스트푸드' ? 1 : s.cat === '베이커리' || s.cat === '편의점' ? 2 : s.cat === '카페' ? 3 : 4;
-  const FLAGS = ['near', 'meal', 'cheap', 'dish', 'zero']; // 가까운 곳, 밥집만, 싼 곳부터, 메뉴로 고르기, 제로페이를 물음
+  const FLAGS = ['near', 'meal', 'cheap', 'dish', 'zero', 'full', 'various']; // 가까운 곳, 밥집만, 싼 곳부터, 메뉴로 고르기, 제로페이를 물음, 식권 금액에 가까운 곳부터, 메뉴가 여러 가지인 곳부터. 첫 글자가 서로 달라야 한다(런치봇의 단추)
+  // 식권 금액 안에서 가장 비싼 메뉴와, 메뉴판에 적힌 것의 수
+  const topMenu = (s, most = 12000) => (s.menus || []).filter(m => !m.side && m.price && m.price <= most).sort((a, b) => b.price - a.price)[0], worth = (s, most) => (topMenu(s, most) || { price: priceOf(s) ?? 0 }).price, kinds = s => (s.menus || []).filter(m => !m.side).length;
   // 종류도 메뉴도 특징도 말하지 않은 넓은 질문. 늘 같은 세 곳만 나오지 않게 순서를 섞는다
-  const broad = c => !c.cat && !c.menu && !(c.words || []).length && !c.near && !c.cheap;
+  const broad = c => !c.cat && !c.menu && !(c.words || []).length && !c.near && !c.cheap && !c.full && !c.various;
   const mix = (seed, id) => [...String(id)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0, seed >>> 0);
   // seed가 있으면 같은 묶음 안에서 순서를 섞고, page는 몇 번째 세 곳인지, only는 더 거르는 조건. 끝까지 보여 줬으면 처음으로 돌아간다
   const recommend = (stores, origin, cond, { seed = 0, page = 0, only = () => true } = {}) => {
@@ -460,7 +464,7 @@ const Rules = (() => {
     const known = s => (order && q.budget < 12000 && priceOf(s) == null ? 1 : 0); // 식권 금액보다 낮게 적었으면 가격을 아는 곳부터 보여 준다
     const sorted = [...filtered].sort((a, b) =>
       known(a) - known(b) || (q.cat ? 0 : groupOf(a) - groupOf(b)) || (order ? order.get(a) - order.get(b) : 0) ||
-      (q.cheap ? (priceOf(a) ?? 1e9) - (priceOf(b) ?? 1e9) : 0) || statusOrder[a.status] - statusOrder[b.status] || meters(a, origin) - meters(b, origin));
+      (q.cheap ? (priceOf(a) ?? 1e9) - (priceOf(b) ?? 1e9) : 0) || (q.full ? worth(b, q.budget) - worth(a, q.budget) : 0) || (q.various ? kinds(b) - kinds(a) : 0) || statusOrder[a.status] - statusOrder[b.status] || meters(a, origin) - meters(b, origin));
 
     const pages = Math.max(1, Math.ceil(sorted.length / 3)), at = page % pages;
     const top = sorted.slice(at * 3, at * 3 + 3).map(s => {
@@ -476,6 +480,7 @@ const Rules = (() => {
         }
       }
       if (q.cat) whyParts.push({ 패스트푸드: '햄버거 같은 패스트푸드', 카페: '커피를 파는 카페', 베이커리: '빵을 파는 베이커리' }[q.cat] || q.cat);
+      if (q.various && kinds(s) > 1) whyParts.push('메뉴 ' + kinds(s) + '가지');
       if (q.not.length) whyParts.push(q.not.join('·') + ' 뺌');
       if (q.words.includes('국물')) {
         whyParts.push('국물 메뉴(' + s.main + ')');
@@ -488,7 +493,8 @@ const Rules = (() => {
         whyParts.push('매콤한 메뉴(' + (spicyMenu ? spicyMenu.name : s.main) + ')');
       }
       // 가격 조각
-      if (q.menu) {
+      if (q.full && !q.menu && topMenu(s, q.budget)) whyParts.push(topMenu(s, q.budget).name + ' ' + won(topMenu(s, q.budget).price));
+      else if (q.menu) {
         const menuItem = menuHit(s, q.menu, q.budget);
         if (menuItem && menuItem.price != null) {
           whyParts.push(s.price != null ? won(menuItem.price) + '이라 식권 안에서 결제' : '참고 가격 ' + won(menuItem.price));
@@ -595,8 +601,20 @@ const Rules = (() => {
   // 비플페이 말고 다른 것으로 냈다는 말, 두 번 뒤집은 말. 규칙이 확실히 읽지 못했으면 Solar의 답도 받지 않고 묻는다
   const OTHERPAY = /카드|현금|이체|상품권|(?:네이버|카카오|삼성|애플|서울|제로|토스|페이코)\s*페이|페이코|토스(?!트)|(?:내|제|자기)\s*돈|사비/, TWICE = /안\s*(되|돼|된|받)\S*\s*(건|것은|거는|게|것도)\s*아[니닌]/, GAVEUP = /결국|막(?:혀|혔|힘)|오류|에러|어쩔\s*수\s*없이|할\s*수\s*없이/;
   // sure는 규칙이 확실히 읽었다는 뜻. 확실하지 않으면 정하지 않고(check) 짐작(guess)만 남겨 Solar의 답과 맞춰 본다. mine은 이 가게, rest는 문장에 함께 나온 다른 가게의 이름
+  // '나머지는 카드로'처럼 넘는 돈만 다르게 낸 말. 비플페이가 안 됐다는 말이 아니다. '잔액이 모자라서'는 아니다
+  const SPLIT = /(?:나머[지진]\S*|모자란\s*(?:건|거|돈|금액|만큼)\S*|부족한\s*(?:건|거|돈|금액|만큼)\S*|차액\S*|초과(?:분|한|된)\S*|넘[는은친]\s*(?:건|거|돈|금액|만큼)\S*|[0-9,일이삼사오육칠팔구천만]+\s*원(?:은|만)(?=\s))(?:\s*[0-9,일이삼사오육칠팔구십천만]+\s*원\S*)?[^.!?\n]{0,8}?(?:카드|현금|이체|페이|내\s*돈|사비|따로)\S*/g;
+  // 나눠 냈다는 말이면 결제된 것이다. 나머지를 뺀 말에 안 됐다거나 묻는 말, 다른 페이가 있으면 여기서 정하지 않는다. 얼마를 다르게 냈다고만 했으면 짐작으로 남긴다
+  const readSplit = raw => {
+    const part = raw.match(SPLIT), text = raw.replace(SPLIT, ' ');
+    if (!part || OTHERPAY.test(text) || text.search(FAIL) >= 0 || ASKING.test(raw) || /\?|까\s*$|나요/.test(raw) || !/식권|비플|[되됐된]|긁|찍/.test(text)) return null;
+    return /나머|모자|부족|차액|초과|넘/.test(part[0]) ? { result: 'ok', sure: true } : { result: 'check', sure: false, guess: 'ok' };
+  };
+  // '팔천 원 넘어야 찍어 준대'처럼 얼마부터 된다는 말. 비플페이가 안 된다는 말이 아니므로, 됐다고 확실히 읽은 것이 아니면 Solar가 안 된다고 해도 묻는다
+  const FLOOR = /(?:최소|기본)\s*(?:주문|결제|금액)|(?:[0-9,일이삼사오육칠팔구십백천만]+\s*원|[0-9한두세네]+\s*(?:개|그릇|인분|명))\s*(?:은|는|을|를|이|도)?\s*(?:넘어야|넘겨야|넘어가야|넘게|채워야|이상|부터|어치는|미만|이하|밑|아래|(?:안|못)\s*(?:넘(?!겨서|어서|겼|었|긴)|되면|채우))/;
   const readPay = (text, mine = '', rest = []) => {
-    const r = readSaid(text, mine, rest), t = String(text || '').replace(/(비플\S*|식권)\s*카드/g, '비플');
+    const split = readSplit(String(text || '')); if (split) return split;
+    const r = readSaid(text, mine, rest); if (FLOOR.test(String(text || '')) && !(r.sure && r.result !== 'no')) return { result: 'check', sure: false, hold: true };
+    const t = String(text || '').replace(/(비플\S*|식권)\s*카드/g, '비플');
     if (r.sure || !(OTHERPAY.test(t) || TWICE.test(t))) return r;
     return GAVEUP.test(t) && !TWICE.test(t) && !r.guess ? { ...r, guess: 'no' } : { ...r, hold: true }; // '결국 카드로 냈어요'는 막혔다는 말로 짐작하고 Solar와 맞춰 본다
   };
@@ -687,8 +705,13 @@ const Rules = (() => {
     '가까운|가까이|근처|캠퍼스|금천\\S*|독산\\S*|동네|회사|학교|학원|교육장|강의장|바로|코앞|걸어서|도보|안에서|안에|안으로|이내|이하|미만|아래|밑으로|정도|추천\\S*|찾아\\S*|알려\\S*|골라\\S*|점심|저녁|식당|식권|비플페이|비플|결제|가게|음식|메뉴|먹을\\S*|먹고|먹지|만한|싶\\S*|오늘|지금|여기|어디\\S*|뭐\\S*|무엇|있어|있나|있을까|되는|아무\\S*|조건|없이|해줘|해주세요|주세요|부탁\\S*|걸로|곳|데|거|것|좀|요|은|는|이|가|을|를|로|에|서|만원|천원|원|분|안',
   ].join('|'), 'g');
   // 뜻은 알지만 자료가 없어 고르는 데 쓰지 못하는 말
-  const WISH = [[/조용|분위기/, '분위기'], [/양\s?(이\s?)?많|푸짐|배부[르른]|든든/, '양'], [/혼밥|혼자/, '혼자 먹기 좋은지'], [/친절/, '친절한지'], [/넓|단체|회식/, '자리 크기'], [/깔끔|깨끗/, '깔끔한지'], [/포장(?!마차)|테이크\s?아웃/, '포장되는지']];
-  const wishes = text => WISH.filter(([rx]) => rx.test(text || '')).map(x => x[1]);
+  const WISH = [[/조용|분위기/, '분위기'], [/양\s?(이\s?)?많|푸짐|배부[르른]|든든/, '양'], [/혼밥|혼자/, '혼자 먹기 좋은지'], [/친절/, '친절한지'], [/넓|단체|회식/, '자리 크기'], [/깔끔|깨끗/, '깔끔한지'], [/포장(?!마차)|테이크\s?아웃/, '포장되는지'],
+    [/영업|문\s*(?:을\s*)?(?:연|여는|열)|브레이크\s*타임/, '지금 여는지'], [/계단|엘리베이터|휠체어/, '계단이 있는지'], [/웨이팅|줄\s*(?:안\s*)?서/, '얼마나 기다리는지']];
+  // Solar가 알아들은 바람(c.unknown). 이름은 server/solar.js의 UNKNOWN과 같다
+  const UNSURE = { 분위기: '분위기', 양: '양', 혼자: '혼자 먹기 좋은지', 친절: '친절한지', 자리: '자리 크기', 깔끔: '깔끔한지', 포장: '포장되는지', 영업시간: '지금 여는지', 계단: '계단이 있는지', 기다림: '얼마나 기다리는지' };
+  const wishes = (text, c = {}) => [...new Set([...WISH.filter(([rx]) => rx.test(text || '')).map(x => x[1]), ...(c.unknown || []).map(k => UNSURE[k]).filter(Boolean)])];
+  // 음식 이름은 없어도 Solar가 뜻을 알아들은 말인지: 고르는 순서, 자료가 없는 바람, 점심이 아닌 말
+  const got = c => c.by === 'Solar' && Boolean(c.cheap || c.near || c.full || c.various || c.any || c.talk || (c.unknown || []).length);
   // '마리오아울렛 근처'처럼 어디 가까이인지 적은 말. 위치를 아는 곳은 ask.js의 SPOTS에 있다
   const PLACE = /((?!\S*(?:지역|구역))[가-힣A-Za-z0-9]{2,}(?:역|아울렛|백화점|사거리|공원|타워|빌딩|마트|플러스))(?=\s*(?:\d번\s*출구)?\s*(?:근처|옆|앞|주변|쪽|에서|안|$|\s))/;
   const rest = text => text.replace(DIST, ' ').replace(WALK, ' ').replace(PLACE, ' ').replace(PLAIN, '').replace(/[^가-힣a-z]/gi, '');
@@ -711,18 +734,30 @@ const Rules = (() => {
     [/지갑|통장|잔고|주머니|월급|용돈|비싸|비싼|부담|(?:^|\s)돈(?!\s?[까가])/, c => c.cheap || c.budget],
     [/시간|수업|강의|늦[어었으지는]|뛰어|바빠|바쁘|쫓기|쉬는/, c => c.words.includes('빨리')],
     [/멀리|멀어|먼\s|걷|걸어|걸을|다리\S*\s*아|발\S*\s*아|우산|나가기|움직이/, c => c.near || c.dist],
-    [/질색|별로|싫|자극|못\s*먹|금지|피하|끊/, c => c.not.length],
+    [/질색|별로|싫|자극|못\s*먹|금지|피하|끊|줄[여이]|안\s*[돼되]|무리|곤란|큰일|좀\s*[.…~]+\s*$/, c => c.not.length],
   ];
-  const extra = text => { const c = toCondition(text); return !whyNot(text) && Boolean(c.cat || c.menu || c.words.length) && HINTS.some(([rx, got]) => rx.test(splitAway(text).want) && !got(c)); };
+  // 음식에 '은, 는, 도, 만, 로는'이 붙었는데 찾는 말이 없다. '또 국밥은 좀…', '떡볶이만 아니면 돼'처럼 그 음식을 빼 달라는 말일 수 있어 Solar에 묻는다
+  const FOODS = new RegExp(`(?:${[...MENU_LIST, ...Object.keys(CAT_MAP), '국물', '국밥', '찌개', '전골', '중국집', '회', '고기', '해산물', '해물', '생선', '튀김'].sort(long(x => x)).join('|')}|${MORE.source})[가-힣]{0,2}?(?:\\s*(?:거|것|음식|국물|육수))?(?:은|는|도|만|로는|이면)\\s+\\S`), WANTED = /추천|싶|땡|당기|필요|먹자|먹을|어디|어때|뭐|[데곳]|줘|주세|없나|있[나어을]|되나|[될되]까|콜|최고|좋/;
+  const doubt = text => { const t = splitAway(text).want; return !WANTED.test(t) && (FOODS.test(t) || ATEIT.test(t)); };
+  const ATEIT = /(?:먹|마)(?:었|셨|셔서|어서|은\s*지|다가|고\s*(?:체|탈|토))|[깠깐]|들이부|비우고|줄[여이]|못\s/; // 이미 먹고 마신 이야기이거나 먹지 않겠다는 말
+  // 사람마다 먹고 싶은 것이 다른 말('한 명은 면, 한 명은 밥'). 한 사람의 것만 읽고 고르지 않게 Solar에 묻는다
+  const apart = text => (text.match(/(?:^|[\s,.])(?:(?:한|두|다른)\s*(?:명|사람|분)|친구|동기|언니|오빠|형|누나|동생|얘|걔|쟤|나|저)(?:은|는)(?=\s)|(?:^|[\s,.])(?:난|전)(?=\s)/g) || []).length > 1;
+  const extra = text => { const c = toCondition(text); return !whyNot(text) && Boolean(c.cat || c.menu || c.words.length) && (doubt(text) || apart(text) || HINTS.some(([rx, got]) => rx.test(splitAway(text).want) && !got(c))); };
+  // 추천 칸에 적은 결제 이야기. 확실하면 'yes', 그럴 수도 있으면 'maybe'('어제 간 분식집 카드만 받더라'), 찾거나 묻는 말이면 ''
+  const payTalk = text => {
+    if (!/카드|현금|결제|비플|식권|긁|승인/.test(text) || /추천|찾|어디|뭐|먹을|먹고\s*싶|땡|당기|갈\s*만|있[나어을는]|좋|[되된될]\s*(?:는|만한)?\s*(?:데|곳|집|가게|식당|카페|거)|[가-힣]는\s*(?:데|곳|집)|\?|까\s*$/.test(text)) return '';
+    const r = readPay(text);
+    return r.sure && r.result !== 'check' && !r.taste ? 'yes' : r.guess || r.hold ? 'maybe' : '';
+  };
   // Solar에 물을 추천 질문: 모르는 말이 있거나, 빼 달라는 말이 있을 때. 빼 달라는 말은 규칙이 거꾸로 읽기 쉬워 한 번 더 읽힌다
-  const needCondition = text => Boolean(whyNot(text)) || splitAway(text).off.length > 0 || extra(text);
+  const needCondition = text => Boolean(whyNot(text)) || splitAway(text).off.length > 0 || extra(text) || payTalk(text) === 'maybe' || /(?:^|\s)(?:너|넌|널|너는|너도|너랑|네가|니가)(?=\s|$)/.test(text); // 이 서비스에 거는 말
   const josa = (w, a, b) => w + (ends(w) ? a : b);
   // 질문에 적은 음식 이름. '돼지국밥'을 '국물'로만 읽고 다른 음식을 고르지 않게 통째로도 찾아본다
   const DISH = /^[가-힣]{1,7}(?:국밥|탕|찌개|전골|볶음|구이|조림|찜|덮밥|비빔밥|볶음밥|주먹밥|김밥|초밥|국수|우동|냉면|라면|만두|까스|버거|피자|파스타|떡볶이|순두부|불고기|정식|라떼|토스트|샐러드|케이크|죽|떡|빵|짬뽕|튀김|갈비|스테이크|커피)$|^(?:순대|육회|쫄면|케이크|와플|빙수|마카롱|아이스크림|도넛|베이글|크루아상|스콘|스무디|에이드|튀김|떡국|북엇국|미역국|순두부|두부|수육|술국|라볶이|삼각김밥|컵라면|쌀국수|청국장|뼈해장국|뼈다귀해장국|간짜장|요거트|크로플)$/;
   const dishes = text => splitAway(text).want.split(/[\s,.!?~]+/).map(w => stem(w).replace(/(?:맛집|전문점|집)$/, '')).filter(w => DISH.test(w) && !nameIn(w) && !/빵빵|생일|회식|가정식|일정식/.test(w));
   // 규칙도 Solar도 다 읽지 못했을 때 알리는 말. 읽었으면 빈 글자
   const missed = (text, c) => {
-    const none = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length && !(c.by === 'Solar' && (c.cheap || c.near)), no = text && whyNot(text);
+    const none = !c.cat && !c.menu && !(c.words || []).length && !(c.not || []).length && !got(c), no = text && whyNot(text);
     if (!no || (c.by === 'Solar' && !none)) return '';
     const what = no.words.length ? `${josa('‘' + no.words.slice(0, 3).join(', '), '’은', '’는')} 아직 모르는 말이라` : none ? '이 말은 읽지 못해' : '읽지 못한 말이 있어';
     return none ? `${what} 맞는 곳을 찾지 못했어요. 음식 이름으로 다시 적거나 조건 없이 골라 보세요.` : `${what} 읽은 조건으로만 골랐어요.`;
@@ -769,7 +804,7 @@ const Rules = (() => {
     won, md, meters, walkMin, distText,
     priceOf, usable, zeroOnly, priceText, menuText, when,
     readPrice, readMenu, toCondition,
-    recommend, fits, broad, FLAGS, readReport, reflect, needCondition, extra, needReport, talks, isKind: n => Boolean(kindOf(n)), away: text => splitAway(text).off.length > 0, whyNot, missed, dishes, tidy, menuList, menuHit, wishes, eats, PLACE, longMenu, nameRx, know, josa,
+    recommend, fits, broad, FLAGS, readReport, reflect, needCondition, extra, needReport, talks, isKind: n => Boolean(kindOf(n)), away: text => splitAway(text).off.length > 0, whyNot, missed, got, payTalk, doubt, dishes, tidy, menuList, menuHit, wishes, eats, PLACE, longMenu, nameRx, know, josa,
   };
 })();
 

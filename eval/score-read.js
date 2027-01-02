@@ -13,8 +13,8 @@ async function read(kind, text) {
 }
 async function 추천(want, text) {
   const x = A.read(all, text), c = x.shop || x.from ? x.cond : await read('추천', text), p = A.picks(all, D.campus, { from: x.from, cond: c, text }, { seed: 7 });
-  const got = [c.cat && '종류 ' + c.cat, c.menu && '메뉴 ' + c.menu, ...(c.words || []).map(w => '특징 ' + w), ...(c.not || []).map(w => '제외 ' + w), c.budget && '예산 ' + c.budget, c.cheap && '싼순', (c.near || (c.dist && c.dist <= 300)) && '가까이', p.zero.length && '제로'].filter(Boolean);
-  const tell = Boolean(R.missed(text, c)) || /몰라|모르/.test(A.wish(text) || ''), fit = w => { const L = w.split(', '); return w === '-' ? !got.length && !R.missed(text, c) : w === '알림' ? !got.length && tell : L.every(t => got.includes(t)) && got.every(t => L.includes(t)); };
+  const got = [c.cat && '종류 ' + c.cat, c.menu && '메뉴 ' + (c.menu === '부드러운 음식' ? '죽' : c.menu), ...(c.words || []).map(w => '특징 ' + w), ...(c.not || []).map(w => '제외 ' + w), c.budget && '예산 ' + c.budget, c.cheap && '싼순', (c.near || (c.dist && c.dist <= 300)) && '가까이', p.zero.length && '제로'].filter(Boolean);
+  const tell = Boolean(R.missed(text, c)) || Boolean(c.talk) || /몰라|모르|아직 없어요/.test(A.wish(text, c) || ''), fit = w => { const L = w.split(', '); return w === '-' ? !got.length && !R.missed(text, c) && !c.talk : w === '알림' ? !got.length && tell : L.every(t => got.includes(t)) && got.every(t => L.includes(t)); };
   return { got: got.join(', '), mark: want.split('|').some(fit) ? '맞음' : got.length ? '다름' : '못 읽음' };
 }
 async function 제보(want, text) { const { result: got } = await read('제보', text); return { got, mark: want.split(' ').includes(got) ? '맞음' : got === 'check' ? '사용자에게 물음' : '거꾸로' }; }

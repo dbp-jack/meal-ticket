@@ -7,7 +7,7 @@ const State = require('../src/state.js'), { handle } = require('./bot.js'), { re
 let good = 0, bad = 0;
 const ok = (name, pass, more = '') => { if (pass) good++; else bad++; console.log(`${pass ? '통과' : '실패'} | ${name}${pass ? '' : ' | ' + JSON.stringify(more)}`); };
 const same = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), { 나온값: a, 기대값: b });
-const says = x => async () => x, blank = { cat: '없음', menu: '', want: [], avoid: [], avoid_menu: '' };
+const says = x => async () => x, blank = { mean: '', talk: '점심', cat: '없음', menu: '', want: [], avoid: [], avoid_menu: '', unknown: [] };
 const mute = async f => { const e = console.error; console.error = () => {}; try { return await f(); } finally { console.error = e; } };
 
 (async () => {
@@ -105,6 +105,28 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
   same('키가 없으면 제보의 결과를 정하지 않는다', (await readMeaning('제보', '진영면옥 스무스하게 넘어감')).result, 'check');
   await mute(async () => { for (const [n, f] of [['오류', async () => { throw new Error('x'); }], ['빈 답', async () => null]]) same(`Solar ${n}이면 규칙으로 읽는다`, (await readMeaning('추천', '느끼한 거 말고 한식', f)).by, '규칙'); });
   same('키가 없으면 규칙으로 읽는다', (await readMeaning('추천', '이국적인 데')).by, '규칙');
+
+  // 상황만 말한 질문: 고르는 데 쓰는 칸, 모른다고 답하는 칸, 점심이 아닌 말
+  {
+    const all = Ask.all(DATA.stores, [], DATA.campus), go = async (t, x) => { const c = await readMeaning('추천', t, says({ ...blank, ...x })), f = Ask.refine(all, t, c), a = Ask.picks(all, DATA.campus, { cond: f.cond }, { seed: 7 }); return { c, a, note: f.note || Ask.wish(t, c), missed: R.missed(t, c) }; };
+    const solo = await go('오늘 나만 남았네', { unknown: ['혼자'] }); same('알아들었지만 자료가 없으면 모른다고 말하고 추천은 한다', [solo.note, solo.missed, solo.a.top.length], ['혼자 먹기 좋은지는 아직 몰라요. 아는 조건으로만 골랐어요.', '', 3]);
+    const full = await go('오늘 나 합격했어!', { want: ['가격높은'] }); ok('식권 금액에 가까운 메뉴가 있는 곳부터 고른다', full.a.top.length === 3 && full.a.top[0].s.menus.some(m => m.price === 12000) && /식권 금액에 가까운/.test(full.a.how), full.a.how);
+    same('꽉 채워 쓰고 싶다는 말은 Solar 없이 읽는다', [R.toCondition('꽉 채워서 쓰고 싶어').full, R.needCondition('꽉 채워서 쓰고 싶어'), R.toCondition('배를 꽉 채울 국밥').full], [true, false, undefined]);
+    const both = await go('한 명은 매운 거, 난 못 먹어', { want: ['골고루', '매콤'], avoid: ['매콤'] }); same('입맛이 다르면 한쪽 맛으로 고르지 않고 메뉴가 많은 곳부터 고른다', [both.c.words, both.c.not, both.a.top[0].s.name], [[], [], '수앤지 김밥천국']);
+    const soft = await go('이 뽑아서 씹질 못해', { want: ['부드러운'] }); ok('부드러운 음식을 파는 곳만 고른다', soft.a.top.length > 0 && soft.a.top.every(x => x.s.menus.some(m => /죽|순두부/.test(m.name))), soft.a.top.map(x => x.s.name));
+    const near = await go('우산 없는데', { mean: '비가 와서 가까운 곳이 필요함', want: ['가까이'] }); same('상황에서 읽은 까닭으로 가까운 곳을 고른다', near.c.near, true);
+    const turn = await go('또 국밥은 좀…', { avoid_menu: '국밥' }); same('규칙이 거꾸로 읽은 음식은 Solar를 따라 뺀다', [turn.c.words, turn.c.not.includes('국물'), turn.a.top.some(x => x.s.tags.includes('국물'))], [[], true, false]);
+    for (const talk of ['결제', '불만', '식권', '잡담']) { const x = await go('남은 금액은 없어져?', { talk, want: ['저렴'] }); same(`점심이 아닌 말에는 가게를 늘어놓지 않는다: ${talk}`, [x.a.top.length, x.a.maybe.length, x.a.talk.say === x.note], [0, 0, true]); }
+    same('음식을 찾는 말을 잡담으로 읽어도 추천은 한다', (await go('매운 거 말고 한식', { talk: '잡담' })).a.top.length > 0, true);
+    same('먹을 곳을 찾는 말은 식권 질문으로 넘기지 않는다', (await go('차액 안 내고 먹을 수 있는 데', { mean: '차액을 내지 않고 먹을 곳이 필요함', talk: '식권' })).a.top.length, 3);
+    same('추천 칸에 적은 결제 이야기를 가려낸다', ['국밥집에서 비플 결제 됐어요', '어제 간 분식집 카드만 받더라', '비플페이 되는 카페', '식권으로 먹기 좋은 국밥'].map(R.payTalk), ['yes', 'maybe', '', '']);
+    const old = { ask: async () => ({ cat: '없음', menu: '', want: ['국물'], avoid: [], avoid_menu: '' }), keep: async () => {}, hints: async () => [] }; let n = 0; await readMeaning('추천', '이국적인 데', async () => { n++; return blank; }, old); same('새 칸이 없던 때에 담아 둔 뜻은 다시 묻는다', n, 1);
+  }
+  same('나머지만 다르게 낸 말은 결제된 것이고, 안 됐거나 묻는 말은 아니다', ['만 원까진 되고 나머진 카드', '초과한 이천 원만 현금으로 내고 식권 찍었어', '비플 안 돼서 만 원은 카드로 냈어', '잔액이 모자라서 카드로 냈어', '나머지는 카드로 내도 되나요', '반은 네이버페이 나머지는 카드로 냈어'].map(t => (r => r.result)(R.readReport(t, DATA.stores))), ['ok', 'ok', 'no', 'check', 'check', 'check']);
+  same('얼마를 다르게 냈다는 말은 Solar가 반대로 읽어도 안 된다고 정하지 않는다', (await Promise.all(['ok', 'no'].map(result => readMeaning('제보', '식권 금액만큼만 긁고 삼천 원은 현금', says({ result, shop: '', menu: '' }))))).map(x => x.result), ['ok', 'check']);
+  same('얼마부터 된다는 말은 규칙도 Solar도 안 된다고 정하지 않는다', (await Promise.all(['팔천 원 넘어야 찍어 준대', '만원 안 넘으면 비플 안 받는대', '최소 금액 안 되면 결제 안 해 준대', '오천원부터 결제 가능하대', '비플 결제 안 됐어요'].map(t => readMeaning('제보', t, says({ result: 'no', shop: '', menu: '' }))))).map(x => x.result), ['check', 'check', 'check', 'check', 'no']);
+  same('음식 이름이 나와도 찾는 말이 아니면 Solar의 뜻을 따르고, 찾는 말이면 규칙을 따른다', await Promise.all([['소주를 몇 병을 깠는지 기억도 안 나', { want: ['국물'] }], ['카레 먹고 싶은데 지갑이 얇아', { want: ['저렴', '국물'] }]].map(async ([t, x]) => (c => [c.menu || '', c.words])(await readMeaning('추천', t, says({ ...blank, ...x }))))), [['', ['국물']], ['카레', []]]);
+  same('이미 먹은 이야기와 이 서비스에 거는 말은 Solar에 묻는다', ['카레를 사흘 내리 먹었더니', '넌 이름이 뭐야', '카레 먹고 싶어'].map(R.needCondition), [true, true, false]);
 
   // 추천에서 돌려 말한 조건과 빼 달라는 말
   { const f = (t, x) => readMeaning('추천', t, says({ ...blank, ...x })), a = await f('월말이라 지갑이 얇아요', { want: ['저렴'] }), b = await f('비 와서 멀리 못 가', { want: ['가까이'] }), c = await f('국밥은 이제 그만', { avoid: ['국물'], avoid_menu: '국밥' }), d = await f('매운 거 말고 한식', { cat: '중식', want: ['빨리'], avoid: ['매콤'] });

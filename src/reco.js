@@ -64,15 +64,15 @@ const turn = t => {
   const wrap = x => `<section class="turn" id="turn${t.id}"><div class="bub me">${esc(t.text)}</div>${x}</section>`;
   if (!t.res) return wrap('<div class="bub bot dots" aria-label="찾는 중"><i></i><i></i><i></i></div>');
   if (t.res.items) return wrap(shopTurn(t.res));
-  const { q, top, total, page, pages, dish, how, far, maybe, zero, lost, dear } = t.res, note = t.miss || t.wish;
+  const { q, top, total, page, pages, dish, how, far, maybe, zero, lost, dear, talk } = t.res, note = t.miss || t.wish;
   if (top.length) {
     const title = dish ? '이 메뉴는 어때요?' : pages < 2 ? `${total}곳 찾았어요` : `${total}곳 중 ${page ? '다른' : '먼저 가 볼'} ${top.length}곳이에요`;
     return wrap(`<div class="bub bot"><b>${title}</b><p>${esc(note || how)}</p><div class="tags">${tagsOf(q)}</div></div><div class="list">${top.map((x, i) => card({ ...x, rank: page * 3 + i + 1, want: q.menu }, i)).join('')}</div>${pages > 1 ? `<button class="btn s sub again" data-act="nextpick" data-v="${t.id}">다른 곳 보기</button>` : ''}${zeroBox(q, zero)}${farBox(far)}${dearBox(q, dear)}${lostBox(lost)}${maybeBox(maybe, t.res.ask)}${allBtn(q)}`);
   }
   const food = q.menu && !far.length;
-  const title = far.length ? Rules.distText(q.dist) + ' 안에는 없어요' : t.x.cond.stuck ? '맞는 곳을 찾지 못했어요' : dear.length ? '식권 금액 안에서는 없어요' : lost.length ? '위치를 모르는 곳만 찾았어요' : maybe.length ? '식권이 되는 곳은 아직 없어요' : food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
+  const title = far.length ? Rules.distText(q.dist) + ' 안에는 없어요' : talk ? talk.title : t.x.cond.stuck ? '맞는 곳을 찾지 못했어요' : dear.length ? '식권 금액 안에서는 없어요' : lost.length ? '위치를 모르는 곳만 찾았어요' : maybe.length ? '식권이 되는 곳은 아직 없어요' : food ? q.menu + josa(q.menu, '이', '가') + ' 확인된 가게가 아직 없어요' : '딱 맞는 곳이 없어요';
   const say = far.length ? '조금 더 걸으면 식권이 되는 곳이 있어요.' : dear.length ? '조금 더 내면 먹을 수 있는 곳이 있어요.' : lost.length ? '식권으로 결제됐다는 제보가 있는 곳이에요.' : maybe.length ? '결제를 아직 모르는 곳을 찾았어요.' : food ? '아직 메뉴를 모르는 가게도 있어요. 다른 음식으로 찾아보세요.' : '음식 종류나 가격 조건을 빼 보세요.';
-  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(note || say)}</p>${t.x.cond.stuck ? '' : `<div class="tags">${tagsOf(q)}</div>`}<div class="acts"><button class="btn s" data-act="${far.length ? 'widen' : 'loose'}">${far.length ? '1km까지 찾기' : '조건 없이 찾기'}</button></div></div>${zeroBox(q, zero)}${farBox(far)}${dearBox(q, dear)}${lostBox(lost)}${maybeBox(maybe, t.res.ask)}${allBtn(q)}`);
+  return wrap(`<div class="bub bot"><b>${esc(title)}</b><p>${esc(note || say)}</p>${t.x.cond.stuck ? '' : `<div class="tags">${tagsOf(q)}</div>`}<div class="acts">${talk && talk.to === '제보' ? '<button class="btn s" data-act="tab" data-v="report">제보하러 가기</button>' : `<button class="btn s" data-act="${far.length ? 'widen' : 'loose'}">${far.length ? '1km까지 찾기' : '조건 없이 찾기'}</button>`}</div></div>${zeroBox(q, zero)}${farBox(far)}${dearBox(q, dear)}${lostBox(lost)}${maybeBox(maybe, t.res.ask)}${allBtn(q)}`);
 };
 
 const vReco = () => {

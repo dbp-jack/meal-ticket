@@ -77,7 +77,7 @@ function show(a, { note = '', web = {}, kept = false, asked = '', n = 0 } = {}) 
   const lost = a.lost.map(s => `${s.name}${R.menuText(s) ? ', ' + R.menuText(s) : ''}, [지도에 위치 찍기](${link('', { spot: s.id }).url})`);
   const dear = a.dear.map(x => `${x.s.name}, ${R.distText(x.d)}, ${q.menu ? menuLine(R.menuHit(x.s, q.menu) || { name: x.s.main, price: x.price }) : R.priceText(x.s)}`), said = asked && { author: { name: `물어본 말: ${asked}`.slice(0, 200) } };
   if (!known.length && !maybe.length && !zero.length && !lost.length && !dear.length) { // 물은 음식을 찾지 못했을 때 상관없는 가게를 대신 고르지 않는다
-    const none = info(a.stuck ? '맞는 곳을 찾지 못했어요' : '조건에 맞는 곳이 없어요', (a.stuck ? [note] : [note, line, '거리를 1km로 넓히거나 조건을 줄여 보세요.']).filter(Boolean).join('\n'), press('조건 없이 추천받기', `n|${randomInt(1, 99999)}|0|500|12000||||||`, 1), text2find(asked) ? link('가게 검색하기', { find: text2find(asked) }) : link('웹에서 찾기', web));
+    const none = a.talk ? info(a.talk.title, note + (a.talk.to === '제보' ? '\n`/제보` 명령으로 바로 알릴 수 있어요.' : ''), a.talk.to === '제보' ? link('웹에서 제보하기', { tab: 'report' }) : press('조건 없이 추천받기', `n|${randomInt(1, 99999)}|0|500|12000||||||`, 1)) : info(a.stuck ? '맞는 곳을 찾지 못했어요' : '조건에 맞는 곳이 없어요', (a.stuck ? [note] : [note, line, '거리를 1km로 넓히거나 조건을 줄여 보세요.']).filter(Boolean).join('\n'), press('조건 없이 추천받기', `n|${randomInt(1, 99999)}|0|500|12000||||||`, 1), text2find(asked) ? link('가게 검색하기', { find: text2find(asked) }) : link('웹에서 찾기', web));
     Object.assign(none.embeds[0], said || {}, kept ? NOTE : {});
     return none;
   }

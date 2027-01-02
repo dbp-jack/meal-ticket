@@ -19,7 +19,7 @@ function whyMiss(kind, text, stores, got) {
 function meant(kind, got, word) {
   if (!got || !word) return '';
   if (kind === '제보') return ['ok', 'no'].includes(got.result) ? 'pay:' + got.result : '';
-  if ((got.avoid || []).length || got.avoid_menu) return '';
+  if ((got.avoid || []).length || got.avoid_menu || (got.unknown || []).length || (got.talk && got.talk !== '점심')) return '';
   const menu = String(got.menu || '').trim(), L = [CATS.includes(got.cat) && 'cat:' + got.cat, menu && 'menu:' + menu, ...(got.want || []).map(w => 'word:' + w)].filter(Boolean);
   return L.length === 1 && MEANS.test(L[0]) ? L[0] : '';
 }

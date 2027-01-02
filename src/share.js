@@ -101,7 +101,7 @@ const Share = {
     this.keep(this.off(BOX.get('ticketEvents'), id));
   },
 
-  /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?spot=위치를 찍을 가게, ?new=새 가게 이름 */
+  /* 런치봇이 연 주소를 이어 간다: ?q=찾는 말, ?store=가게, ?report=가게, ?spot=위치를 찍을 가게, ?new=새 가게 이름, ?tab=report는 제보 화면 */
   async link() {
     const q = new URLSearchParams(location.search), id = q.get('store') || q.get('report') || q.get('spot');
     if (/^p/.test(id || '')) await Promise.race([Places.load(), pause(3000)]); // 결제 제보가 없는 음식점
@@ -111,6 +111,7 @@ const Share = {
     else if (q.get('spot')) { S.sel = id; ACT.wrongspot(); }
     else if (q.get('report')) { const m = more(); startReport(id, m.result); Object.assign(S.rep, m); render(); }
     if (q.get('new')) { S.tab = 'report'; S.rep = { ...newReport(), manual: true, name: q.get('new'), ...more() }; render(); }
+    if (q.get('tab') === 'report') ACT.tab('report');
     if (q.get('find')) { ACT.tab('find'); S.q = q.get('find').slice(0, 40); render(); if (!Places.raw.length) Places.load().then(() => render()); }
     if (q.get('q')) { const go = () => ask(q.get('q')); if (q.get('here')) ACT.locate(null, null, go); else go(); }
     if (location.search) history.replaceState(null, '', location.pathname);
