@@ -1,4 +1,4 @@
-// solar.js: 한 줄 제보는 모두, 추천 질문은 모르는 말이나 빼 달라는 말이 있을 때 Solar에게 뜻을 물어본다. Solar는 정해진 칸만 채우고, 가게를 고르거나 결제 상태를 바꾸지 않는다
+// solar.js: 규칙이 먼저 읽고, 못 읽은 제보와 추천 질문만 Solar에게 뜻을 물어본다. Solar는 정해진 칸만 채우고, 가게를 고르거나 결제 상태를 바꾸지 않는다
 const R = require('../src/rules.js'), DATA = require('../src/data.js');
 const { noIds, cleanName, cleanMenu } = require('./clean.js');
 
@@ -50,19 +50,21 @@ const only = (l, items) => Array.isArray(l) ? [...new Set(l.filter(x => items.in
 
 const kindOf = m => { const c = R.toCondition(m); return !c.menu && c.cat; }; // 커피, 빵처럼 음식 종류로 찾는 말
 const SAYS = w => ({ 매콤: /맵|매운|매콤|얼큰|칼칼/, 국물: /국물|국|탕|찌개|뜨끈|뜨거/, 빨리: /빨리|급하/ })[w] || new RegExp(w);
+const SPICY = /맵|매[운워콤]|얼큰|칼칼|자극|순한|순하|불|혀|입|위염|위장|속/; // 매운 것을 빼는 까닭이 적혀 있을 때만
 const NEAR = /멀|걷|걸어|가까|근처|앞|비\s*[오와가]|눈\s*[오와]|다리|발|힘들|귀찮|나가|춥|추[워운]|더[워운]|피곤|급|시간|\d\s*분/; // 가까운 곳을 찾는 까닭이 적혀 있을 때만
 const awayOf = m => { const c = m && R.toCondition(m); return (c && ((!c.menu && c.cat) || (c.menu && R.isKind(c.menu) && c.menu))) || m; }; // '해산물'과 '해물'은 하나로 적는다
 
 // 거리와 가격은 규칙이 읽은 값을 쓴다. 빼 달라고 한 것은 어느 쪽이 읽었든 빼고, 원하는 조건에서도 지운다
 function mixCondition(rule, x, sentence) {
   const food = /^[밥면빵회떡]$/.test(x.avoid_menu) && sentence.includes(x.avoid_menu) ? x.avoid_menu : inside(x.avoid_menu, sentence);
-  const wide = only(x.avoid, [...WORDS, ...CATS]).filter(w => !(R.away(sentence) && (rule.cat === w || rule.words.includes(w)))).filter(w => !(food || rule.not.length) || SAYS(w).test(sentence)); // 음식 이름을 빼 달라고 했으면, 말하지 않은 종류나 맛까지 빼지 않는다
-  const not = [...new Set([...rule.not, ...wide, awayOf(food)].filter(Boolean))];
+  const wide = only(x.avoid, [...WORDS, ...CATS]).filter(w => !(R.away(sentence) && (rule.cat === w || rule.words.includes(w)))).filter(w => !(food || rule.not.length) || SAYS(w).test(sentence)).filter(w => w !== '매콤' || SPICY.test(sentence)); // 음식 이름을 빼 달라고 했으면, 말하지 않은 종류나 맛까지 빼지 않는다
+  const more = R.extra(sentence), open = more || R.whyNot(sentence); // more: 규칙이 조건을 읽었지만 돈, 시간, 거리, 싫은 것 이야기를 놓쳤다. 읽은 조건은 두고 놓친 것만 더한다
+  const not = [...new Set([...rule.not, ...wide, awayOf(food)].filter(n => n && !(more && (n === rule.cat || n === rule.menu || rule.words.includes(n)))))];
   let cat = CATS.includes(x.cat) ? x.cat : undefined, menu = inside(x.menu, sentence) || undefined;
   if (menu && kindOf(menu)) { cat = kindOf(menu); menu = undefined; }
   const mine = { cat, menu, words: only(x.want, WORDS) }, easy = only(x.want, EASY), empty = !R.whyNot(sentence) || (!mine.cat && !mine.menu && !mine.words.length); // 규칙이 다 읽은 질문에서는 뺄 것만 더한다
-  const q = empty ? { cat: rule.cat, menu: rule.menu, words: rule.words } : mine;
-  return { dist: rule.dist, budget: rule.budget, ...(R.whyNot(sentence) && { ...(easy.includes('저렴') && !rule.budget && { cheap: true }), ...(easy.includes('가까이') && NEAR.test(sentence) && { near: true, dist: rule.dist || 300 }) }), cat: not.includes(q.cat) ? undefined : q.cat, menu: not.some(n => q.menu && q.menu.includes(n)) ? undefined : q.menu, words: q.words.filter(w => !not.includes(w)), not, ...Object.fromEntries(R.FLAGS.filter(k => rule[k]).map(k => [k, true])) };
+  const q = empty ? { cat: rule.cat, menu: rule.menu, words: more && mine.words.includes('빨리') ? [...new Set([...rule.words, '빨리'])] : rule.words } : mine;
+  return { dist: rule.dist, budget: rule.budget, ...(open && { ...(easy.includes('저렴') && !rule.budget && { cheap: true }), ...(easy.includes('가까이') && NEAR.test(sentence) && { near: true, dist: rule.dist || 300 }) }), cat: not.includes(q.cat) ? undefined : q.cat, menu: not.some(n => q.menu && q.menu.includes(n)) ? undefined : q.menu, words: q.words.filter(w => !not.includes(w)), not, ...Object.fromEntries(R.FLAGS.filter(k => rule[k]).map(k => [k, true])) };
 }
 // 규칙과 Solar의 뜻이 같거나 한쪽만 알면 그 결과를 골라 둔다. 뜻이 반대이거나 둘 다 모르면 정하지 않고 사용자에게 묻는다
 // 다른 것으로 냈다는 말이나 끝까지 엇갈리는 말(hold)은 규칙이 확실히 읽지 못하면 Solar가 안다고 해도 묻는다
@@ -77,8 +79,8 @@ async function readMeaning(kind, input, call = viaSolar, learn = null, stores = 
   const sentence = noIds(input).slice(0, MAX), reco = kind === '추천', rule = reco ? R.toCondition(sentence) : R.readReport(sentence, stores);
   // 규칙만으로 답할 때. 제보는 Solar와 맞춰 보지 못했으니 결과를 정하지 않는다
   const plain = asked => reco ? { ...rule, by: '규칙' } : { result: asked ? 'check' : rule.result, name: rule.store ? rule.store.name : rule.name, menu: rule.menu, price: rule.price, by: '규칙' };
-  if (!(reco ? R.needCondition(sentence) : R.talks(sentence, stores))) return plain(false);
-  const lost = reco ? Boolean(R.whyNot(sentence)) : R.needReport(sentence, stores); // 규칙이 못 읽은 말만 담는다
+  if (!(reco ? R.needCondition(sentence) : R.needReport(sentence, stores))) return plain(false);
+  const lost = !reco || Boolean(R.whyNot(sentence)); // 규칙이 못 읽은 말만 담는다
   const mix = x => ({ ...(reco ? mixCondition : mixReport)(rule, x, sentence), by: 'Solar' }), [old, hints] = learn ? await Promise.all([lost ? learn.ask(kind, sentence) : null, reco ? [] : learn.hints(sentence, stores)]) : [null, []];
   try { if (old) return { ...mix(old), old: true }; } catch (e) { /* 담아 둔 뜻을 쓸 수 없으면 다시 묻는다 */ }
   if (call === viaSolar && !process.env.UPSTAGE_API_KEY) return plain(true);

@@ -1,9 +1,9 @@
 // 추천 질문과 한 줄 제보를 서비스와 같은 차례로 읽혀 채점한다. 사용법: node eval/score-read.js [solar]
 // solar를 붙이면 Solar가 읽을 문장을 배포한 서버에 묻는다. 1분에 10번까지라 20분쯤 걸린다. 붙이지 않으면 규칙만으로 읽는다
-const R = require('../src/rules.js'), N = require('../src/names.js'), A = require('../src/ask.js'), D = require('../src/data.js'), SETS = require('./cases-read.js'), { readMeaning } = require('../server/solar.js');
+const R = require('../src/rules.js'), N = require('../src/names.js'), A = require('../src/ask.js'), D = require('../src/data.js'), SETS = { ...require('./cases-read.js'), 다양한말: require('./cases-wild.js') }, { readMeaning } = require('../server/solar.js');
 const SOLAR = process.argv.includes('solar'), SERVER = 'https://meal-ticket-opal.vercel.app/api/read', all = A.all(D.stores, N.places(require('../app/places.json')), D.campus); A.ready(D.stores);
 async function read(kind, text) {
-  if (!(kind === '추천' ? R.needCondition(text) : R.talks(text, D.stores)) || !SOLAR) return readMeaning(kind, text, async () => { throw new Error('묻지 않음'); });
+  if (!(kind === '추천' ? R.needCondition(text) : R.needReport(text, D.stores)) || !SOLAR) return readMeaning(kind, text, async () => { throw new Error('묻지 않음'); });
   for (;;) {
     const r = await fetch(SERVER, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lunch-key': 'score-check-000000000000' }, body: JSON.stringify({ kind, text }) });
     if (r.status === 429) { await new Promise(f => setTimeout(f, 15000)); continue; }

@@ -120,7 +120,7 @@ function vReport() {
 /* 누르기 */
 function choose(x, anew, read) {
   const r = S.rep, d = readDraft(), p = d && d.said ? d.p : null, here = storeById(x.id), m = anew || !here ? null : Mine.now(x), good = Rules.usable(x);
-  const want = r.result || null, // 적은 문장의 결과는 guess가 Solar와 규칙을 맞춰 본 뒤에 넣는다
+  const want = r.result || null, // 적은 문장의 결과는 guess가 읽은 뒤에 넣는다
     eat = p ? { menu: p.menu || '', price: p.price ? Rules.won(p.price) : '' } : {};
   S.open = false;
   if (m) { // 오늘 이미 알린 가게: 다르게 적었으면 수정 전과 후를, 아니면 알린 내용을 보여 준다
@@ -133,16 +133,18 @@ function choose(x, anew, read) {
   Object.assign(r, eat, { step: known ? 1 : trouble ? 3 : 2, pick: x, pos: x.lat ? { lat: x.lat, lon: x.lon } : null, move: !x.lat, spot: null, result: want, why: null, known, trouble, guess: read ? r.guess : '' });
   render(); if (!read) guess(r, r.q, d && d.known);
 }
-/* 한 줄 제보를 Solar와 규칙이 함께 읽는다. 뜻이 맞으면 골라 두고 맞는지 묻고, 아니면 비워 둔다. 사용자가 이미 고른 것은 바꾸지 않는다 */
+/* 한 줄 제보를 규칙이 먼저 읽고, 못 읽은 것만 Solar에 묻는다. 읽었으면 골라 두고 맞는지 묻고, 아니면 비워 둔다. 사용자가 이미 고른 것은 바꾸지 않는다 */
 async function guess(r, q, known) {
-  const text = q.trim();
-  if (!text || r.asked === text || !Share.needs('제보', text, known)) return;
-  Object.assign(r, { asked: text, asking: true });
-  if (r.step === 3 || r.known) render();
-  const taste = Rules.readReport(text, known || DATA.stores).taste, x = await Share.read('제보', text, known);
+  const text = q.trim(), stores = known || DATA.stores;
+  if (!text || r.asked === text || !Rules.talks(text, stores)) return;
+  const own = Rules.readReport(text, stores), { taste } = own, ask = Rules.needReport(text, stores);
+  if (ask && !Share.needs('제보', text, known)) return;
+  Object.assign(r, { asked: text, asking: ask });
+  if (ask && (r.step === 3 || r.known)) render();
+  const x = ask ? await Share.read('제보', text, known) : { result: own.result, menu: own.menu, price: own.price };
   r.asking = false;
   if (S.rep !== r || r.step === 4 || r.touched) return;
-  const s = r.pick && storeById(r.pick.id), sure = x && x.by === 'Solar' && x.result !== 'check' && !(taste && s && s.status === 'no'); // 안 된다고 알려진 곳은 맛있다는 말만으로 결제됐다고 보지 않는다
+  const s = r.pick && storeById(r.pick.id), sure = x && (!ask || x.by === 'Solar') && x.result !== 'check' && !(taste && s && s.status === 'no'); // 안 된다고 알려진 곳은 맛있다는 말만으로 결제됐다고 보지 않는다
   if (x && !r.menu && x.menu) r.menu = x.menu;
   if (x && !r.price && x.price) r.price = Rules.won(x.price);
   if (x && r.manual && !r.pick && !r.name && x.name) r.name = x.name;

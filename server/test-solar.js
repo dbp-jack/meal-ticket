@@ -52,7 +52,12 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
   for (const t of ['만원 이하 한식', '순대국 되는 데 있어?', '300m 안에서 매콤한 거', '돈 없는 날 갈 만한 곳', '뭐 먹지 추천해줘']) await readMeaning('추천', t, count);
   for (const t of ['본죽', '롯데리아 독산점', '행복가득밥집']) await readMeaning('제보', t, count); same('규칙이 다 읽은 추천 질문과 가게 이름만 적은 말은 Solar에 보내지 않는다', calls, 0);
   for (const t of ['매운 거 말고 한식', '돼지고기 안 들어간 거', '국밥은 이제 그만', '새우 못 먹어요']) await readMeaning('추천', t, count); same('빼 달라는 말은 Solar도 읽는다', calls, 4); calls = 0;
-  for (const t of ['가비당 안 됐어요', '진영면옥 맛있어요', '본죽 ㄴㄴ', '본죽 됨', '진영면옥 퇴짜 맞았어요', '가비당 QR 자체가 없음']) await readMeaning('제보', t, count); same('한 줄 제보는 모두 Solar도 읽는다', calls, 6);
+  for (const t of ['가비당 안 됐어요', '진영면옥 맛있어요', '본죽 ㄴㄴ', '본죽 됨', '진영면옥 퇴짜 맞았어요', '가비당 QR 자체가 없음']) await readMeaning('제보', t, count); same('규칙이 못 읽은 제보만 Solar에 묻는다', calls, 2); calls = 0;
+  for (const t of ['주차 안 돼요', '포장 됩니다', '문 닫았던데', '전화를 안 받네요', '리필 돼요', '할인 안 돼요', '이해가 안 돼요 왜 이렇게 비싼지']) await readMeaning('제보', '진영면옥 ' + t, count); same('결제가 아닌 이야기는 결제 결과로 읽지 않고, 문을 닫았다는 말만 Solar에 묻는다', calls, 1);
+  same('주차나 포장 이야기로 결제 결과를 정하지 않는다', ['주차 안 돼요', '포장 됩니다', '예약 됐어요', '단체 불가', '와이파이 됩니다', '간판이 예쁘네요'].map(t => R.readReport('진영면옥 ' + t, DATA.stores).result), Array(6).fill('check'));
+  same('규칙이 읽은 제보는 Solar 없이 결과를 골라 둔다', await Promise.all(['가비당 안 됐어요', '본죽 포장은 되는데 식권은 안 됨', '본죽 됨'].map(async t => { const x = await readMeaning('제보', t, count); return [x.result, x.by]; })), [['no', '규칙'], ['no', '규칙'], ['ok', '규칙']]); calls = 0;
+  for (const t of ['돈까스 먹고 싶은데 지갑이 얇아', '국밥 먹을 건데 곧 수업', '커피 마시고 싶은데 다리 아파서 멀리 못 가']) await readMeaning('추천', t, count); for (const t of ['10분 안에 먹고 들어가야 돼', '아무거나 빨리', '든든한 국밥집']) await readMeaning('추천', t, count); same('읽은 조건 말고 돈, 시간, 거리 이야기가 남았을 때만 Solar에 묻는다', calls, 3);
+  same('읽은 조건은 두고 놓친 것만 더한다', (q => [q.menu, q.cat, q.words, q.cheap])(await readMeaning('추천', '돈까스 먹고 싶은데 지갑이 얇아', says({ ...blank, cat: '한식', menu: '', want: ['저렴', '국물'] }))), ['돈까스', undefined, [], true]);
   let got = ''; await readMeaning('추천', '010-1234-5678 a@b.com 이국적인 데', async (k, t) => { got = t; return blank; }); same('연락처를 지우고 보낸다', /010|@/.test(got), false);
 
   // 3. 추천: 정해진 값만 받는다
@@ -70,7 +75,7 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
   same('다른 것으로 냈다는 말과 두 번 뒤집은 말은 Solar가 안다고 해도 정하지 않는다', [await each('진영면옥 네이버페이는 받네요'), await each('진영면옥 맛있어요 계좌이체 했어요'), await each('진영면옥 결제가 안 되는 건 아닌데 사장님이 싫어해요')], [['check', 'check', 'check'], ['check', 'check', 'check'], ['check', 'check', 'check']]);
   same('막혀서 카드로 냈다는 말은 Solar도 안 된다고 읽을 때만 골라 둔다', await each('진영면옥 결국 내 카드로 냄'), ['check', 'no', 'check']);
   same('규칙이 읽은 결과와 Solar의 답이 반대면 묻고, Solar가 모르겠다고만 하면 규칙의 답을 골라 둔다', await each('가산초밥 모둠초밥 1만 2천원 비플 됩니다'), ['ok', 'check', 'ok']);
-  same('규칙은 모르고 Solar만 알면 그 결과를 골라 둔다', [await each('진영면옥 퇴짜 맞았어요'), await each('진영면옥 QR 자체가 없음')], [['check', 'no', 'no'], ['ok', 'no', 'check']]);
+  same('규칙이 읽었으면 그대로 두고, 규칙은 모르고 Solar만 알면 그 결과를 골라 둔다', [await each('진영면옥 퇴짜 맞았어요'), await each('진영면옥 QR 자체가 없음')], [['no', 'no', 'no'], ['ok', 'no', 'check']]);
   same('빠꾸먹음과 묻는 말을 됐다고 읽지 않는다', ['진영면옥 빠꾸먹음', '진영면옥 비플 됨?', '진영면옥 됐어요?', '진영면옥 가능한가요?'].map(t => R.readReport(t, DATA.stores).result), ['no', 'check', 'check', 'check']);
   same('묻는 말은 Solar가 됐다고 읽어도 정하지 않는다', (await report('가산초밥 비플 되나요?', { result: 'ok' })).result, 'check');
   same('Solar 답이 없으면 확실하지 않은 결과는 정하지 않는다', (await mute(() => readMeaning('제보', vague, async () => null))).result, 'check');
@@ -96,8 +101,8 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
     same('목록에 없는 가게의 맛 이야기는 규칙만으로 정하지 않는다', (r => [r.store, r.result, r.sure])(R.readReport('새마을식당 맛있어요', DATA.stores)), [null, 'check', false]); }
 
   // 5. 실패하면 추천은 규칙으로 읽고, 제보는 정하지 않는다
-  await mute(async () => { for (const [n, f] of [['오류', async () => { throw new Error('x'); }], ['빈 답', async () => null]]) same(`Solar ${n}이면 제보의 결과를 정하지 않고 묻는다`, (x => [x.result, x.menu, x.slow])(await readMeaning('제보', '진영면옥 평양냉면 됐어요', f)), ['check', '평양냉면', true]); });
-  same('키가 없으면 제보의 결과를 정하지 않는다', (await readMeaning('제보', '진영면옥 됐어요')).result, 'check');
+  await mute(async () => { for (const [n, f] of [['오류', async () => { throw new Error('x'); }], ['빈 답', async () => null]]) same(`Solar ${n}이면 제보의 결과를 정하지 않고 묻는다`, (x => [x.result, x.menu, x.slow])(await readMeaning('제보', '진영면옥 평양냉면 스무스하게 넘어감', f)), ['check', '평양냉면', true]); });
+  same('키가 없으면 제보의 결과를 정하지 않는다', (await readMeaning('제보', '진영면옥 스무스하게 넘어감')).result, 'check');
   await mute(async () => { for (const [n, f] of [['오류', async () => { throw new Error('x'); }], ['빈 답', async () => null]]) same(`Solar ${n}이면 규칙으로 읽는다`, (await readMeaning('추천', '느끼한 거 말고 한식', f)).by, '규칙'); });
   same('키가 없으면 규칙으로 읽는다', (await readMeaning('추천', '이국적인 데')).by, '규칙');
 
@@ -118,16 +123,16 @@ const mute = async f => { const e = console.error; console.error = () => {}; try
 
   // 사용자가 고른 답을 예문으로 모으기
   { const db = memory(), L = makeLunch(db).learn; let seen = null; const ask = t => readMeaning('제보', t, async (k, s, h) => { seen = h; return { result: 'check', shop: '', menu: '' }; }, L);
-    await L.pick('진영면옥 퇴짜 맞았어요', 'no'); await L.pick('본죽에서 김민수님이랑 퇴짜 맞음 010-1234-5678', 'no'); await ask('가비당 퇴짜 맞았네요');
+    await L.pick('진영면옥 문전박대 당했어요', 'no'); await L.pick('본죽에서 김민수님이랑 문전박대 당함 010-1234-5678', 'no'); await ask('가비당 문전박대 당했네요');
     same('고른 답을 가게와 사람 이름, 연락처를 지우고 담아 닮은 말에 예문으로 보여 준다', [/진영|본죽|민수|010/.test(JSON.stringify(db.picked)), seen.map(x => x.result)], [false, ['no', 'no']]);
-    await ask('가비당 맛있어요'); same('닮지 않은 말에는 보여 주지 않는다', seen, []);
+    await ask('가비당 스무스하게 넘어감'); same('닮지 않은 말에는 보여 주지 않는다', seen, []);
     await L.pick('가비당 삑 소리 나고 끝', 'ok'); await ask('본죽 삑 소리 나고 끝'); const one = seen.length; await L.pick('롯데리아 삑 소리 나고 끝', 'no'); await ask('진영면옥 삑 소리 나고 끝'); same('사람마다 다르게 고른 말은 예문으로 쓰지 않는다', [one, seen.length], [1, 0]);
-    const n = db.picked.length; await L.pick('가비당 결제 안 됐어요', 'ok'); await L.pick('가비당', 'ok'); await L.pick('없는초밥집 퇴짜 맞았어요', 'no'); same('규칙이 확실히 읽은 뜻과 반대이거나, 이름뿐이거나, 가게를 모르면 담지 않는다', db.picked.length, n);
+    const n = db.picked.length; await L.pick('가비당 결제 안 됐어요', 'ok'); await L.pick('가비당', 'ok'); await L.pick('없는초밥집 문전박대 당했어요', 'no'); same('규칙이 확실히 읽은 뜻과 반대이거나, 이름뿐이거나, 가게를 모르면 담지 않는다', db.picked.length, n);
     same('예문만으로 결제 말을 배우지는 않는다', [db.lessons.length, R.readReport('진영면옥 QR 찍고 나옴', DATA.stores).result], [0, 'check']);
     await readMeaning('제보', '진영면옥 QR 찍고 나옴', async () => ({ result: 'no', shop: '', menu: '' }), L); await L.pick('진영면옥 QR 찍고 나옴', 'ok'); let again = 0; await readMeaning('제보', '진영면옥 QR 찍고 나옴', async () => { again++; return { result: 'ok', shop: '', menu: '' }; }, L); same('사용자가 다르게 골랐으면 담아 둔 뜻을 버리고 다시 묻는다', again, 1);
-    await readMeaning('제보', '진영면옥 결제 안 됐어요', async () => ({ result: 'ok', shop: '', menu: '' }), L); same('규칙과 Solar의 뜻이 반대인 제보도 까닭과 함께 보여 준다', (await L.list()).rows.some(x => x.why === '규칙과 Solar의 뜻이 반대'), true);
+    await readMeaning('제보', '가산초밥 결제 안 됐어요', async () => ({ result: 'ok', shop: '', menu: '' }), L); same('규칙과 Solar의 뜻이 반대인 제보도 까닭과 함께 보여 준다', (await L.list()).rows.some(x => x.why === '규칙과 Solar의 뜻이 반대'), true);
     await L.act({ act: 'unpick', text: 'QR 찍고 나옴' }); same('예문을 지울 수 있다', (await L.list()).picks.some(x => x.text === 'QR 찍고 나옴'), false);
-    const cut = makeLunch({ ...db, picks: async () => { throw new Error('끊김'); } }).learn; same('예문을 불러오지 못해도 제보는 읽는다', (await mute(() => readMeaning('제보', '진영면옥 퇴짜 맞았어요', async () => ({ result: 'no', shop: '', menu: '' }), cut))).result, 'no'); }
+    const cut = makeLunch({ ...db, picks: async () => { throw new Error('끊김'); } }).learn; same('예문을 불러오지 못해도 제보는 읽는다', (await mute(() => readMeaning('제보', '진영면옥 문전박대 당했어요', async () => ({ result: 'no', shop: '', menu: '' }), cut))).result, 'no'); }
 
   // 6. 못 읽은 말을 모아 배우기
   { const day = { at: new Date('2026-12-30T03:00:00Z') }, db = memory(() => day.at), lunch = makeLunch(db, () => day.at), L = lunch.learn; let asked = 0;

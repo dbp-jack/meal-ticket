@@ -39,8 +39,8 @@ const Share = {
     return out;
   },
 
-  /* 서버에 뜻을 물어볼 문장인지: 한 줄 제보는 모두, 추천 질문은 모르는 말이나 빼 달라는 말이 있을 때 */
-  needs(kind, text, stores = DATA.stores) { return this.on && text.length <= 100 && (kind === '추천' ? Rules.needCondition(text) : Rules.talks(text, stores)); },
+  /* 서버에 뜻을 물어볼 문장인지: 규칙이 못 읽은 제보와 추천 질문만 보낸다 */
+  needs(kind, text, stores = DATA.stores) { return this.on && text.length <= 100 && (kind === '추천' ? Rules.needCondition(text) : Rules.needReport(text, stores)); },
   /* 답이 없거나 늦으면 null이다. 그때 추천은 규칙으로 읽고, 제보는 결과를 정하지 않고 사용자에게 묻는다 */
   async read(kind, text, stores = DATA.stores) {
     if (!this.needs(kind, text, stores)) return null;
